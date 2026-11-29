@@ -70,7 +70,7 @@ const { legend, name, options } = Astro.props;
     cursor: pointer;
   }
 
-  /* 暂定（Issue #15 第 8 问）：出错时描边换成实色墨色 */
+  /* 出错时描边换成实色墨色（design/copy.md「表单的规则」） */
   .choice-group[data-invalid] .choice {
     border-color: var(--ink);
   }

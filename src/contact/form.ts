@@ -2,10 +2,11 @@
 // 页面这边的约定（src/components/contact/ContactForm.astro 和 src/components/form/）：
 // - <form data-contact-form data-fields="字段表 JSON" data-copy="提示语 JSON" data-state="…">
 // - 每个字段外面一层 [data-field="名字"]，里面有 [data-error-for="名字"] 放错误提示
-// - [data-contact-status] 放提交结果的提示语（role="status"，读屏会播报）
-// 提示语是 null 的（交接包里还没有，见 src/data/contact.ts）就不显示文字，状态照常切换。
+// - [data-contact-status] 放提交结果的提示语（role="status"，读屏会播报），一次只放一句，
+//   那一句的键名写在它的 data-message 上（提交成功那一句的颜色不一样）
+// 提示语照抄 design/copy.md，在 src/data/contact.ts。
 
-import type { ContactCopy } from '../data/contact';
+import type { ContactCopy, StatusMessage } from '../data/contact';
 import type { FieldError, FieldSpec } from '../worker/contact/schema';
 import { buildPayload, createSubmitter, type SubmitOutcome } from './submit';
 
@@ -47,12 +48,21 @@ export function initContactForm(
     const busy = state === 'submitting';
     if (busy) form.setAttribute('aria-busy', 'true');
     else form.removeAttribute('aria-busy');
-    // 提交成功后按钮一直禁用，免得同一份内容发两次
-    if (button) button.disabled = busy || state === 'success';
+    if (!button) return;
+    // 提交中：真的禁用，点不动
+    button.disabled = busy;
+    // 提交成功之后：按钮一直禁用到刷新页面，再点不发请求，显示「已经收到了」那一句
+    // （design/copy.md「表单的规则」）。这里用 aria-disabled 而不是 disabled：
+    // 真禁用的按钮点了不触发提交，回车也提交不了，那一句就永远显示不出来
+    if (state === 'success') button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
   }
 
-  function setStatus(message: string | null | undefined) {
-    if (status) status.textContent = message ?? '';
+  function setStatus(message: StatusMessage | null) {
+    if (!status) return;
+    status.textContent = message ? (copy[message] ?? '') : '';
+    if (message) status.dataset.message = message;
+    else delete status.dataset.message;
   }
 
   function setFieldError(name: string, code: FieldError | null) {
@@ -75,7 +85,7 @@ export function initContactForm(
     switch (outcome.kind) {
       case 'success':
         setState('success');
-        setStatus(copy.success);
+        setStatus('success');
         return;
       case 'invalid': {
         const names = fields
@@ -83,17 +93,17 @@ export function initContactForm(
           .filter((name) => outcome.fields[name] !== undefined);
         for (const name of names) setFieldError(name, outcome.fields[name]!);
         setState('invalid');
-        setStatus(copy.invalid);
+        setStatus('invalid');
         if (names[0]) controls(names[0])[0]?.focus();
         return;
       }
       case 'rate_limited':
         setState('rate_limited');
-        setStatus(copy.rateLimited);
+        setStatus('rateLimited');
         return;
       case 'failed':
         setState('failed');
-        setStatus(copy.failed);
+        setStatus('failed');
         return;
     }
   }
@@ -107,7 +117,7 @@ export function initContactForm(
       if (state === 'submitting') return;
       // 已经提交成功过：不再发请求，只换提示语
       if (state === 'success') {
-        if (copy.duplicate) setStatus(copy.duplicate);
+        setStatus('duplicate');
         return;
       }
 

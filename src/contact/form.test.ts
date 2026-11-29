@@ -15,9 +15,10 @@ import ContactForm from '../components/contact/ContactForm.astro';
 import { CONTACT_COPY, type ContactCopy } from '../data/contact';
 import { initContactForm } from './form';
 
-// 只给测试用的提示语，不是站点文案（站点文案还没到，见 src/data/contact.ts）
+// 只给测试用的提示语，不是站点文案：这里查的是哪种结果显示哪一句。
+// 站点文案（src/data/contact.ts）在文末「站点的提示语」里另查一遍
 const TEST_COPY: ContactCopy = {
-  privacy: null,
+  privacy: { before: '〔测试〕隐私说明，详见', link: '链接', after: '。' },
   success: '〔测试〕成功',
   invalid: '〔测试〕有字段没填对',
   rateLimited: '〔测试〕限流',
@@ -67,8 +68,9 @@ const checkbox = (name: string, value: string) =>
   form.querySelector<HTMLInputElement>(`[name="${name}"][value="${value}"]`)!;
 const button = () =>
   form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-const status = () =>
-  form.querySelector<HTMLElement>('[data-contact-status]')!.textContent;
+const statusLine = () =>
+  form.querySelector<HTMLElement>('[data-contact-status]')!;
+const status = () => statusLine().textContent;
 const errorOf = (name: string) =>
   form.querySelector<HTMLElement>(`[data-error-for="${name}"]`)!;
 const invalidFields = () =>
@@ -144,6 +146,7 @@ describe('提交成功', () => {
     finish(Response.json({ ok: true }));
     await settled('success');
     expect(status()).toBe(TEST_COPY.success);
+    expect(statusLine().dataset.message).toBe('success');
     expect(form.hasAttribute('aria-busy')).toBe(false);
   });
 });
@@ -163,14 +166,14 @@ describe('重复提交', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('提交成功后按钮一直禁用，填的内容留着', async () => {
+  it('提交成功后按钮一直标成禁用（aria-disabled），填的内容留着', async () => {
     await mount();
     fillValid();
 
     submit();
     await settled('success');
 
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
     expect(control('brand').value).toBe('Pebblesound（示例）');
   });
 
@@ -185,7 +188,22 @@ describe('重复提交', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(form.dataset.state).toBe('success');
-    expect(button().disabled).toBe(true);
+    expect(statusLine().dataset.message).toBe('duplicate');
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  // 按钮要是真的 disabled，点了不会触发提交，「已经收到了」那一句就永远显示不出来
+  it('提交成功后真的再点一下按钮：点得到，不发请求，显示重复提交的提示语', async () => {
+    await mount();
+    fillValid();
+    submit();
+    await settled('success');
+
+    expect(button().disabled).toBe(false);
+    button().click();
+    await vi.waitFor(() => expect(status()).toBe(TEST_COPY.duplicate));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -328,28 +346,78 @@ describe('发送失败', () => {
   });
 });
 
-describe('提示语还没到（现在线上的状态）', () => {
-  it('提交照常工作，状态照常切换，只是不显示任何提示语', async () => {
+describe('站点的提示语（src/data/contact.ts，照抄 design/copy.md）', () => {
+  /** 接口回什么 → 页面上显示哪一句 */
+  const replies: [string, () => Response, string][] = [
+    ['提交成功', () => Response.json({ ok: true }), CONTACT_COPY.success],
+    [
+      '提交太频繁',
+      () =>
+        Response.json({ ok: false, error: 'rate_limited' }, { status: 429 }),
+      CONTACT_COPY.rateLimited,
+    ],
+    [
+      '没发出去',
+      () => Response.json({ ok: false, error: 'send_failed' }, { status: 502 }),
+      CONTACT_COPY.failed,
+    ],
+  ];
+
+  it.each(replies)('%s：显示对应的那一句', async (_, reply, expected) => {
     await mount(CONTACT_COPY);
     fillValid();
+    fetchMock.mockImplementation(async () => reply());
 
     submit();
-    await settled('success');
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(button().disabled).toBe(true);
-    expect(status()).toBe('');
+    await vi.waitFor(() => expect(status()).toBe(expected));
   });
 
-  it('出错的字段照常标出来，提示语那一行继续藏着', async () => {
+  it('有字段没通过：整体一句，出错的字段下面各一行小字', async () => {
     await mount(CONTACT_COPY);
+    fillValid();
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          ok: false,
+          error: 'validation_failed',
+          fields: { brand: 'required', site: 'invalid', note: 'too_long' },
+        },
+        { status: 422 },
+      ),
+    );
 
     submit();
     await settled('invalid');
 
-    expect(invalidFields()).toContain('brand');
-    expect(errorOf('brand').hidden).toBe(true);
-    expect(errorOf('brand').textContent).toBe('');
-    expect(status()).toBe('');
+    expect(status()).toBe(CONTACT_COPY.invalid);
+    expect(errorOf('brand').textContent).toBe('这一项不能空着。');
+    expect(errorOf('site').textContent).toBe('格式不对，请检查一下。');
+    expect(errorOf('note').textContent).toBe('太长了，请写短一点。');
+    for (const name of ['brand', 'site', 'note']) {
+      expect(errorOf(name).hidden, name).toBe(false);
+    }
+  });
+
+  it('已经提交成功又点了一次：显示「已经收到了」那一句', async () => {
+    await mount(CONTACT_COPY);
+    fillValid();
+    submit();
+    await settled('success');
+
+    button().click();
+    await vi.waitFor(() => expect(status()).toBe(CONTACT_COPY.duplicate));
+  });
+
+  it('隐私说明一直在，提交前后都在', async () => {
+    await mount(CONTACT_COPY);
+    const note = () =>
+      form.querySelector<HTMLElement>('[data-contact-privacy]')?.textContent;
+    const sentence = Object.values(CONTACT_COPY.privacy).join('');
+
+    expect(note()?.trim()).toBe(sentence);
+    fillValid();
+    submit();
+    await settled('success');
+    expect(note()?.trim()).toBe(sentence);
   });
 });

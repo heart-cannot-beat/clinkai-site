@@ -32,8 +32,8 @@ BaseLayout 据此写出：`<title>`、描述、canonical、Open Graph（`og:type
 | `/contact/`                           | `ClinkAI 预约沟通`   | 这一页标题下面的介绍                                   | `design/copy.md`「子页面 · 预约沟通」   |
 | `/products/`                          | `ClinkAI 我们的产品` | 这一页大标题下面的那一句                               | `design/copy.md`「子页面 · 我们的产品」 |
 | `/about/`                             | `ClinkAI 关于我们`   | 这一页大标题下面的介绍                                 | `design/copy.md`「子页面 · 关于我们」   |
-| `/privacy/`                           | `ClinkAI 隐私说明`   | 草稿                                                   | `src/data/privacy.ts`，交接包里没有     |
-| 404                                   | `ClinkAI 页面不存在` | 草稿                                                   | `src/data/not-found.ts`，交接包里没有   |
+| `/privacy/`                           | `ClinkAI 隐私说明`   | copy.md 里给这一页写的描述                             | `design/copy.md`「隐私说明页」          |
+| 404                                   | `ClinkAI 页面不存在` | 标题下面的那段话                                       | `design/copy.md`「404 页」              |
 | `/parts/`、`/parts/scene/`、`/media/` | 各自的内部标题       | 没有自己的，用首屏那一句（这几页不收录，不是站点文案） |                                         |
 
 **新加一个页面：** 套 BaseLayout，传 `title` 和（照抄 `copy.md` 的）`description`，就自动有分享卡片、进站点地图。不想被收录就加 `noindex`，它会自动从站点地图里拿掉、写进 `robots.txt`。不用改 `src/seo/` 里的任何东西。
@@ -42,7 +42,7 @@ BaseLayout 据此写出：`<title>`、描述、canonical、Open Graph（`og:type
 
 全站共用一张：`public/share/clinkai.png`，1200×630，纸色底上一个标志。图上没有示例素材，所以不用标「示例」。地址不带哈希（分享平台会缓存这个地址），换图时文件名不变，或者改 `src/seo/site.ts` 的 `SHARE_IMAGE`。
 
-交接包里没有分享图，这一张是按设计规范生成的草稿，等设计侧给正式的。重新生成：
+这一张是按设计规范生成的，`design/copy.md`「分享图和首页标题」定了先用它。重新生成：
 
 ```sh
 node scripts/share-image.mjs
@@ -69,15 +69,15 @@ node scripts/share-image.mjs
 
 ## 隐私说明页
 
-`src/pages/privacy.astro`，地址 `/privacy/`，文字在 `src/data/privacy.ts`。
+`src/pages/privacy.astro`，地址 `/privacy/`，文字在 `src/data/privacy.ts`。大标题、页面标题和描述照抄 `design/copy.md`「隐私说明页」；正文以 `src/data/privacy.ts` 那一份为准，设计侧 2026-11-29 逐句看过，copy.md 里不再抄一遍。**这一页是对外的说明，上线前用户要自己读一遍。**
 
-- **页面现在没有入口。** 设计稿里没有放隐私说明链接的位置（没有页脚），所以它只在站点地图里，要知道地址才打得开。入口放哪等设计侧定（Issue #17）；预约沟通表单旁边那句隐私说明（`CONTACT_COPY.privacy`，Issue #15）也还没有文案。
+- **入口。** 预约沟通表单下面那句隐私说明，最后的「隐私说明」四个字链到这一页（`CONTACT_COPY.privacy`）。全站没有页脚；展开的菜单设计出来以后，菜单里也放一个。
 - **只写查得到的事实。** 每一句的出处写在 `src/data/privacy.ts` 开头。表单收哪几项不手写，从接口的字段表生成：月预算的分档补齐后会自动出现在这一页。
 - **站点的做法变了要先改这一页。** `tests/privacy-page.test.ts` 盯着几件事：站点代码不读写 cookie；统计用的绑定只有记访问的那一个，页面上列的访问记录内容就是记数接口约定里的那几项；`wrangler.jsonc` 里没有存储类的绑定。访问记录多记一项、加存储的那一单会让这些测试失败，这是有意的：改测试的同时把说明改对。
 
 ## 没有设计稿的两页长什么样
 
-404 和隐私说明在交接包里没有稿子。两页共用 `src/layouts/TextPage.astro`，照子页面的结构搭：普通页头、左上的英文大标题（字号、字距照「关于我们」）、标题下面一段中文、角落部件；只用 `tokens.css` 现有的变量。窄屏的做法和预约沟通页一样（单列、标题按屏宽缩小），也是暂定的。设计稿到了按稿子改。
+404 和隐私说明在交接包里没有单独的稿子，`design/copy.md` 定的是照子页面的结构、和现在的实现一样。两页共用 `src/layouts/TextPage.astro`：普通页头、左上的英文大标题（字号和「关于我们」是同一个变量，最后一行后面是一个平面的圆点，和别的子页面一样。隐私说明页暂时例外：190px 下「PRIVACY」加圆点放不进左栏，会压到右栏正文，等设计侧定，先保留字符「.」，见 Issue #41）、标题下面一段中文、角落部件；只用 `tokens.css` 现有的变量。窄屏的做法和预约沟通页一样（单列、标题按屏宽缩小），等手机稿。
 
 ## 构建检查
 
@@ -91,6 +91,7 @@ node scripts/share-image.mjs
 
 套了 BaseLayout 的页面都过得了。同一套规则在 `tests/page-meta.test.ts` 里也跑一遍：它把 `src/pages/` 下的每个页面渲染出来检查，不用等到构建。
 
-## 草稿和没定的事
+## 还没定的事
 
-都记在 Issue #17：404 页和隐私说明页的文案（草稿）、这两页和分享图的设计、隐私说明页的入口、首页标题要不要加一句。
+- **首页的页面标题**现在是 `ClinkAI`。设计侧建议改成「ClinkAI：帮中国品牌出海的增长团队」，**等用户确认，确认之前不改**（`design/copy.md`「分享图和首页标题」）。
+- 404 页、隐私说明页的文案，分享图，隐私说明页的入口，`design/copy.md` 在 2026-11-29 都定了，见上面各节。其余没做的（网站图标、切域名前的收录）记在 Issue #17 的关闭评论里。

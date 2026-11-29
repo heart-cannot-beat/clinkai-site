@@ -41,23 +41,25 @@ interface Shots {
 interface DesignAdjustments {
   /** 先把这一帧挪到整页里的这个位置再截（见 capture.ts 的 moveTo） */
   moveFrameTo: Position;
-  /** 藏起来的几块（screens.ts 的 hiddenInDesign） */
-  hide: string[];
   /** 这几块占的区域不比（screens.ts 的 skippedAreas） */
   skip: string[];
 }
 
-/** 打开页面，给里面的一屏截两张图。design 只在渲染设计稿时给 */
+/**
+ * 打开页面，给里面的一屏截两张图。hide 是截图前藏起来的几块
+ * （站点那边是 screens.ts 的 hiddenOnSite，设计稿那边是 hiddenInDesign）。design 只在渲染设计稿时给
+ */
 async function capture(
   page: Page,
   url: string,
   selector: string,
+  hide: string[],
   design?: DesignAdjustments,
 ): Promise<Shots> {
   await page.goto(url);
   const frame = page.locator(selector);
   if (design) await moveTo(page, design.moveFrameTo);
-  const missingHidden = await hideParts(page, frame, design?.hide ?? []);
+  const missingHidden = await hideParts(page, frame, hide);
   const state = await settle(page, frame);
   const position = await positionOf(frame);
   const skipped = await areasOf(frame, design?.skip ?? []);
@@ -105,6 +107,7 @@ for (const screen of SCREENS) {
       sitePage,
       `${SITE_ORIGIN}${screen.path}`,
       screen.selector,
+      (screen.hiddenOnSite ?? []).map((part) => part.selector),
     );
     await sitePage.close();
 
@@ -113,9 +116,9 @@ for (const screen of SCREENS) {
       designPage,
       `${DESIGN_ORIGIN}/screens/${screen.name}.html`,
       DESIGN_FRAME,
+      (screen.hiddenInDesign ?? []).map((part) => part.selector),
       {
         moveFrameTo: site.position,
-        hide: (screen.hiddenInDesign ?? []).map((part) => part.selector),
         skip: (screen.skippedAreas ?? []).map((part) => part.selector),
       },
     );
@@ -142,6 +145,12 @@ for (const screen of SCREENS) {
       .soft(
         design.missingParts,
         'screens.ts 里这一屏的 hiddenInDesign / skippedAreas 有设计稿中找不到的选择器',
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        site.missingParts,
+        'screens.ts 里这一屏的 hiddenOnSite 有站点上找不到的选择器',
       )
       .toEqual([]);
     expect.soft(traffic.external, '请求了站外地址').toEqual([]);

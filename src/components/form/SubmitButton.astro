@@ -25,7 +25,9 @@ const { disabled } = Astro.props;
     cursor: pointer;
   }
 
-  .submit-button:disabled {
+  /* 提交中是 disabled；提交成功之后是 aria-disabled（还能点，点了只换提示语，见 src/contact/form.ts） */
+  .submit-button:disabled,
+  .submit-button[aria-disabled='true'] {
     cursor: default;
   }
 </style>

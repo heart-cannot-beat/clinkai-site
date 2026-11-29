@@ -29,8 +29,8 @@ textarea.field-control {
 }
 
 /* ---------- 出错状态 ----------
-   设计稿没有画出错的样子，tokens.css 里也没有表示出错的颜色，已在 Issue #15 第 8 问里问设计侧。
-   暂定只用现有变量：描边从 30% 墨色换成实色墨色，字段下面一行小字。设计侧定了以后改这里。 */
+   design/copy.md「表单的规则」：不加新颜色。出错的字段描边从三成墨色换成实色墨色，
+   下面一行小字（导航字号）。 */
 [data-invalid] > .field-control {
   border-color: var(--ink);
 }
