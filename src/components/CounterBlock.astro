@@ -2,6 +2,8 @@
 // 左下角计数块：428×146 的纸色块，02、03、03b 屏。
 // 数字 100px；随滚动 40 → 1 → 8，右边两行说明跟着换（动效在第 3 批做，这里是静态的一帧）。
 // 说明的左边位置照设计稿：一位数在 150px，两位数在 214px，即 86px + 每位 64px。
+// 动效模式下由场景模块换数字和说明（第 2 屏：src/home/02-wall.scene.ts），
+// 数字记着 data-counter-value，两行说明各记着 data-counter-line。
 interface Props {
   /** 块顶上的小节名，如「03 / 广告投放 · 出素材」 */
   label: string;
@@ -16,11 +18,13 @@ const digits = String(value).length;
 
 <section class="counter-block" style={`--digits: ${digits}`}>
   <h2 class="label">{label}</h2>
-  <p class="value">{value}</p>
+  <p class="value" data-counter-value>
+    {value}
+  </p>
   <p class="lines">
-    {lines[0]}
+    <span data-counter-line>{lines[0]}</span>
     <br />
-    {lines[1]}
+    <span data-counter-line>{lines[1]}</span>
   </p>
 </section>
 

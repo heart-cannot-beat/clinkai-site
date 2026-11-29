@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sceneBootScript } from './boot';
 import {
   resolveSceneMode,
+  SCENE_COVER_PROPERTY,
   SCENE_MODE_ATTRIBUTE,
   SCENE_SCALE_PROPERTY,
   STATIC_QUERY,
@@ -83,6 +84,30 @@ describe('画出第一帧之前跑的内联脚本', () => {
     // 比 16:10 窄：宽度先顶到头
     resize(1200, 900);
     expect(scale()).toBeCloseTo(1200 / 1440);
+  });
+
+  it('盖满固定层还得再放大几倍也记在 <html> 上：大的比例 ÷ 小的比例，16:10 是 1', () => {
+    const { root, resize } = runBootScript(DESKTOP);
+    const cover = () =>
+      Number(root.style.getPropertyValue(SCENE_COVER_PROPERTY));
+
+    expect(cover()).toBe(1);
+
+    // 工单里的例子：1920×1080 下约 1.11
+    resize(1920, 1080);
+    expect(cover()).toBeCloseTo(1.111, 3);
+
+    // 比 16:10 窄：上下留边，同样按比例算
+    resize(1200, 900);
+    expect(cover()).toBeCloseTo(1.2);
+
+    // 带鱼屏：这里不封顶，最多 1.25 是图片墙自己的规则（src/wall/WallCover.astro）
+    resize(2560, 1080);
+    expect(cover()).toBeCloseTo(2560 / 1440 / 1.2);
+
+    // 窗口高度是 0（藏起来的框架）：不除以 0
+    resize(1440, 0);
+    expect(cover()).toBe(1);
   });
 
   it('不引任何在线地址', () => {

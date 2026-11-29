@@ -10,6 +10,11 @@ interface Props {
   background?: 'paper' | 'ink' | 'hero-light';
   /** 画布上文字的默认颜色。深色底的 04 屏用 paper */
   text?: 'ink' | 'paper';
+  /**
+   * 动效模式下画布不裁边（第 2、3 屏）：图片墙那一层要放大到盖满固定层，
+   * 铺到画布外面，由固定层裁（src/wall/WallCover.astro）。静态帧下照样裁
+   */
+  bleed?: boolean;
 }
 
 const { name, background = 'paper', text = 'ink' } = Astro.props;
@@ -18,6 +23,7 @@ const { name, background = 'paper', text = 'ink' } = Astro.props;
 <section
   class:list={['screen', `bg-${background}`, `text-${text}`]}
   data-screen={name}
+  data-bleed={Astro.props.bleed ? '' : undefined}
 >
   <div class="canvas">
     <slot />
@@ -80,5 +86,12 @@ const { name, background = 'paper', text = 'ink' } = Astro.props;
 
   .text-paper {
     color: var(--paper);
+  }
+
+  /* bleed：动效模式下画布不裁边，图片墙那一层放大以后铺到画布外面，由固定层裁 */
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+    > .screen[data-bleed]
+    > .canvas {
+    overflow: visible;
   }
 </style>
