@@ -13,13 +13,19 @@ interface Props {
 }
 
 const { name, background = 'paper', text = 'ink' } = Astro.props;
+const hasBackdrop = Astro.slots.has('backdrop');
 ---
 
 <section
   class:list={['screen', `bg-${background}`, `text-${text}`]}
   data-screen={name}
 >
-  <div class="canvas">
+  <div class:list={['canvas', { 'has-backdrop': hasBackdrop }]}>
+    {hasBackdrop && (
+      <div class="backdrop" aria-hidden="true">
+        <slot name="backdrop" />
+      </div>
+    )}
     <slot />
   </div>
 </section>
@@ -61,6 +67,39 @@ const { name, background = 'paper', text = 'ink' } = Astro.props;
     transform-origin: 50% 50%;
   }
 
+  /* 背景层（slot="backdrop"）：动效模式下铺满整个固定层，屏幕不是 16:10 时两边露出来的也是这一屏的背景。
+     它放在画布里面、比画布大（画布这时不裁边），这样画布上用 mix-blend-mode 的东西（首屏的三行大字）
+     还是和背景混色：画布有缩放，自成一组，组外的东西混不到。
+     大小是固定层的宽高换算到画布的坐标（÷ --scene-scale），以画布中心对齐，四边多出 2px 防缝。
+     静态帧下不用：这一屏的背景照原样画在画布上（docs/scenes.md「画布怎么放进固定层」） */
+  .backdrop {
+    display: none;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+    > .screen
+    > .has-backdrop {
+    overflow: visible;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+    > .screen
+    > .canvas
+    > .backdrop {
+    --cover-width: calc(
+      1440px * var(--home-scale, 1) / var(--scene-scale, 1) + 4px
+    );
+    --cover-height: calc(100vh / var(--scene-scale, 1) + 4px);
+
+    display: block;
+    position: absolute;
+    left: calc(50% - var(--cover-width) / 2);
+    top: calc(50% - var(--cover-height) / 2);
+    width: var(--cover-width);
+    height: var(--cover-height);
+    pointer-events: none;
+  }
+
   .bg-paper,
   .bg-hero-light {
     background: var(--paper);
@@ -71,6 +110,20 @@ const { name, background = 'paper', text = 'ink' } = Astro.props;
   }
 
   .bg-hero-light .canvas {
+    background: var(--hero-light);
+  }
+
+  /* 首屏的光在动效模式下画在背景层上（铺满固定层），画布本身透明 */
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+    > .bg-hero-light
+    > .has-backdrop {
+    background: transparent;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+    > .bg-hero-light
+    > .canvas
+    > .backdrop {
     background: var(--hero-light);
   }
 
