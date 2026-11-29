@@ -1,9 +1,19 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { describe, expect, it } from 'vitest';
+import { Window } from 'happy-dom';
+import { describe, expect, it, vi } from 'vitest';
 import mp4 from '../assets/video/creator-pebble.mp4?inline';
 import webm from '../assets/video/creator-pebble.webm?inline';
+import { SCENE_MODE_ATTRIBUTE } from '../scenes/mode';
+import { SCENE_SELECTOR as RUNTIME_SCENE_SELECTOR } from '../scenes/runtime';
 import ExampleVideo from './ExampleVideo.astro';
-import { canPlay } from './video';
+import {
+  canPlay,
+  createPlayback,
+  heldByScene,
+  SCENE_CUE_ATTRIBUTE,
+  SCENE_SELECTOR,
+  visibleEnough,
+} from './video';
 
 // 文件内容读成「每个字节一个字符」的字符串，方便按字节找容器里的标记
 function bytes(dataUrl: string): string {
@@ -109,5 +119,166 @@ describe('什么时候播', () => {
     expect(canPlay({ reducedMotion: true, phone: false })).toBe(false);
     expect(canPlay({ reducedMotion: false, phone: true })).toBe(false);
     expect(canPlay({ reducedMotion: true, phone: true })).toBe(false);
+  });
+
+  it('场景让它等着的时候也不播', () => {
+    expect(canPlay({ reducedMotion: false, phone: false, held: true })).toBe(
+      false,
+    );
+    expect(canPlay({ reducedMotion: false, phone: false, held: false })).toBe(
+      true,
+    );
+  });
+
+  it('露出一半才算看得见：露出不到一半时 isIntersecting 也是 true，不算', () => {
+    expect(
+      visibleEnough({ isIntersecting: true, intersectionRatio: 0.5 }),
+    ).toBe(true);
+    expect(
+      visibleEnough({ isIntersecting: true, intersectionRatio: 0.49 }),
+    ).toBe(false);
+    expect(visibleEnough({ isIntersecting: false, intersectionRatio: 0 })).toBe(
+      false,
+    );
+  });
+});
+
+describe('放在滚动场景里的视频', () => {
+  function page(mode: string | null, inScene: boolean) {
+    const document = new Window().document as unknown as Document;
+    if (mode) document.documentElement.setAttribute(SCENE_MODE_ATTRIBUTE, mode);
+    document.body.innerHTML = inScene
+      ? '<div data-scene="04-creators"><div data-scene-sticky><video></video></div></div>'
+      : '<video></video>';
+    return {
+      root: document.documentElement,
+      video: document.querySelector('video')!,
+    };
+  }
+
+  it('找场景用的选择器和运行时的是同一个', () => {
+    expect(SCENE_SELECTOR).toBe(RUNTIME_SCENE_SELECTOR);
+  });
+
+  it('动效模式下，场景说播之前一直等着（GSAP 还没下载完的时候也是）', () => {
+    const { root, video } = page('motion', true);
+
+    expect(heldByScene(video, root)).toBe(true);
+    video.setAttribute(SCENE_CUE_ATTRIBUTE, '');
+    expect(heldByScene(video, root)).toBe(false);
+  });
+
+  it('静态帧、没有脚本定模式、不在场景里：照旧进入视口就播', () => {
+    for (const [mode, inScene] of [
+      ['static', true],
+      [null, true],
+      ['motion', false],
+    ] as const) {
+      const { root, video } = page(mode, inScene);
+      expect(heldByScene(video, root), `${mode} ${inScene}`).toBe(false);
+    }
+  });
+});
+
+describe('一条视频的播放', () => {
+  function fakeVideo() {
+    const calls: string[] = [];
+    // 每次 play() 返回的那个 Promise 的 reject，按调用的顺序
+    const rejects: ((error: unknown) => void)[] = [];
+    const video = {
+      currentTime: 3,
+      dataset: {} as DOMStringMap,
+      play: vi.fn(() => {
+        calls.push(`play@${video.currentTime}`);
+        return new Promise<void>((_, no) => {
+          rejects.push(no);
+        });
+      }),
+      pause: vi.fn(() => {
+        calls.push('pause');
+      }),
+    };
+    /** 第几次（从 0 数）play() 失败 */
+    const fail = (index: number, error: unknown) => rejects[index]!(error);
+    return { video, calls, fail };
+  }
+
+  it('进入视口、又能播：从头播；开始放了才不透明', () => {
+    const { video, calls } = fakeVideo();
+    const playback = createPlayback(video);
+
+    playback.setVisible(true);
+    playback.sync(true);
+    expect(calls).toEqual(['play@0']);
+    expect(video.dataset.playing).toBeUndefined();
+    playback.onPlaying();
+    expect(video.dataset.playing).toBe('');
+
+    playback.sync(true);
+    expect(calls).toEqual(['play@0']);
+  });
+
+  it('只是离开视口：暂停在当前画面；回来时从头播', () => {
+    const { video, calls } = fakeVideo();
+    const playback = createPlayback(video);
+    playback.setVisible(true);
+    playback.sync(true);
+    playback.onPlaying();
+
+    playback.setVisible(false);
+    playback.sync(true);
+    expect(calls).toEqual(['play@0', 'pause']);
+    expect(video.dataset.playing).toBe('');
+
+    video.currentTime = 5;
+    playback.setVisible(true);
+    playback.sync(true);
+    expect(calls).toEqual(['play@0', 'pause', 'play@0']);
+  });
+
+  it('不能播了（场景收回、减少动态效果、手机）：停下，回到封面图；看不见的时候也一样', () => {
+    const { video, calls } = fakeVideo();
+    const playback = createPlayback(video);
+    playback.setVisible(true);
+    playback.sync(true);
+    playback.onPlaying();
+
+    playback.sync(false);
+    expect(calls).toEqual(['play@0', 'pause']);
+    expect(video.dataset.playing).toBeUndefined();
+
+    playback.setVisible(false);
+    video.dataset.playing = '';
+    playback.sync(false);
+    expect(video.dataset.playing).toBeUndefined();
+  });
+
+  it('浏览器不让播：留在封面图', async () => {
+    const { video, fail } = fakeVideo();
+    const playback = createPlayback(video);
+    playback.setVisible(true);
+    playback.sync(true);
+
+    fail(0, new Error('NotAllowedError'));
+    await Promise.resolve();
+    await Promise.resolve();
+    playback.onPlaying();
+    expect(video.dataset.playing).toBeUndefined();
+  });
+
+  it('来回滚过 0.75：上一次 play() 迟到的失败，不会把这一次停掉', async () => {
+    const { video, calls, fail } = fakeVideo();
+    const playback = createPlayback(video);
+    playback.setVisible(true);
+    playback.sync(true);
+    playback.sync(false);
+    playback.sync(true);
+
+    fail(0, new Error('AbortError'));
+    await Promise.resolve();
+    await Promise.resolve();
+    playback.onPlaying();
+    expect(calls).toEqual(['play@0', 'pause', 'play@0']);
+    expect(video.dataset.playing).toBe('');
   });
 });

@@ -130,11 +130,22 @@ describe('示例页', () => {
 });
 
 describe('首页', () => {
-  it('这一单不接入：首页上还没有场景', async () => {
-    const home = await container.renderToString(IndexPage);
+  let home = '';
 
-    expect(home).not.toMatch(/\sdata-scene[=\s>-]/);
-    expect(home).not.toContain(sceneBootScript);
+  beforeAll(async () => {
+    home = await container.renderToString(IndexPage);
+  });
+
+  it('第 4 屏接入了场景 04-creators（M-05），外层 4 个屏高', () => {
+    expect(home).toMatch(
+      /data-scene="04-creators"[^>]*style="--scene-length: 4"[\s\S]*data-scene-sticky[\s\S]*data-screen="04-creators"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
+  it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {
+    expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-mode=/);
+    expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-ready/);
   });
 });
 
