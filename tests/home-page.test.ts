@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import manifest from '../design/assets/manifest.json';
+import { NAV_ITEMS, type NavKey } from '../src/data/site';
 import CreatorsScreen from '../src/home/CreatorsScreen.astro';
 import EndingScreen from '../src/home/EndingScreen.astro';
 import HeroScreen from '../src/home/HeroScreen.astro';
@@ -163,6 +164,35 @@ describe('首页：屏的顺序和结构', () => {
     );
 
     expect(order).toEqual(NAMES);
+  });
+
+  it('页头的「增长服务」到首屏，「作品」到第 2 屏：带着首页的地址，锚点在首页上各一个', () => {
+    const href = (key: NavKey) =>
+      NAV_ITEMS.find((item) => item.key === key)?.href;
+    const position = (needle: string) => {
+      const index = page.indexOf(needle);
+      expect(index, needle).toBeGreaterThan(-1);
+      return index;
+    };
+
+    // 带着首页的地址：在子页面上点也能到首页的那一屏
+    expect(href('services')).toBe('/#services');
+    expect(href('work')).toBe('/#work');
+    expect(site('01-hero')).toContain('href="/#services"');
+    expect(site('01-hero')).toContain('href="/#work"');
+
+    expect(page.match(/\sid="services"/g)).toHaveLength(1);
+    expect(page.match(/\sid="work"/g)).toHaveLength(1);
+    // 锚点各包着一屏：services 在首屏前面，work 在首屏和第 2 屏之间
+    expect(position('id="services"')).toBeLessThan(
+      position('data-screen="01-hero"'),
+    );
+    expect(position('id="work"')).toBeGreaterThan(
+      position('data-screen="01-hero"'),
+    );
+    expect(position('id="work"')).toBeLessThan(
+      position('data-screen="02-wall"'),
+    );
   });
 
   it('只有一个一级标题，在首屏', () => {

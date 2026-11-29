@@ -2,6 +2,8 @@
 // 首页静态版（桌面，P-01）。6 屏，每屏就是 design/screens/ 里对应文件的那一帧，不带滚动动效；
 // 第 3 屏有两拍（测试、下一轮），静态版里上下排开（design/motion.md「通用规则」的退路）。
 // 滚动动效在第 3 批做，手机版在 P-02 做。
+// 页头的「增长服务」「作品」跳到首屏和第 2 屏：锚点是这里的 #services 和 #work，地址在 src/data/site.ts。
+import { HOME_ANCHORS } from '../data/site';
 import CreatorsScreen from '../home/CreatorsScreen.astro';
 import EndingScreen from '../home/EndingScreen.astro';
 import HeroScreen from '../home/HeroScreen.astro';
@@ -18,8 +20,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <HomeScale slot="head" />
 
   <main class="home">
-    <HeroScreen />
-    <WallScreen />
+    <div id={HOME_ANCHORS.services}>
+      <HeroScreen />
+    </div>
+    <div id={HOME_ANCHORS.work}>
+      <WallScreen />
+    </div>
     <WinnerScreen />
     <NextRoundScreen />
     <CreatorsScreen />
