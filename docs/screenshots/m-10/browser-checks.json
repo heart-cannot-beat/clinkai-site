@@ -1,0 +1,156 @@
+{
+  "record 1440x900": {
+    "contexts": 1,
+    "periodClinks": [
+      {
+        "t": 23289,
+        "pitch": 0.5,
+        "delay": 0,
+        "scene": "04-creators",
+        "progress": 0.754
+      },
+      {
+        "t": 28438,
+        "pitch": 0.501,
+        "delay": 0,
+        "scene": "06-ending",
+        "progress": 0.607
+      }
+    ],
+    "otherClinks": 19
+  },
+  "record 1920x1080": {
+    "contexts": 1,
+    "periodClinks": [
+      {
+        "t": 22990,
+        "pitch": 0.501,
+        "delay": 0,
+        "scene": "04-creators",
+        "progress": 0.75
+      },
+      {
+        "t": 28140,
+        "pitch": 0.501,
+        "delay": 0,
+        "scene": "06-ending",
+        "progress": 0.6
+      }
+    ],
+    "otherClinks": 19
+  },
+  "sound off, scroll down and back": {
+    "contexts": 0,
+    "clinks": 0
+  },
+  "sound on, real scrolling": {
+    "toggleOnScreen4FlipsAll": [
+      ["01-hero", "true"],
+      ["02-wall", "true"],
+      ["03b-next-round", "true"],
+      ["04-creators", "true"],
+      ["05-layers", "true"]
+    ],
+    "steps": [
+      ["第 4 屏 0.3 → 0.8", 1],
+      ["在 0.70–0.80 之间来回滚三趟", 1],
+      ["退到 0.6（第一次落地之前）再下来", 2],
+      ["滚到 1 再往回滚到 0.3", 2],
+      ["从页面顶上一下跳到第 5 屏（第 4 屏整屏跳过）", 2],
+      ["从页面顶上一下跳到最底（第 6 屏在屏幕上）", 3]
+    ],
+    "log": [
+      {
+        "t": 3224,
+        "pitch": 0.499,
+        "delay": 0,
+        "scene": "04-creators",
+        "progress": 0.751
+      },
+      {
+        "t": 15622,
+        "pitch": 0.5,
+        "delay": 0,
+        "scene": "04-creators",
+        "progress": 0.752
+      },
+      {
+        "t": 18607,
+        "pitch": 0.501,
+        "delay": 0,
+        "scene": "06-ending",
+        "progress": 1
+      }
+    ]
+  },
+  "toggle hit test": [
+    {
+      "scene": "01-hero",
+      "progress": 0.5,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    },
+    {
+      "scene": "02-wall",
+      "progress": 0.95,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    },
+    {
+      "scene": "03-winner",
+      "progress": 0.2,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    },
+    {
+      "scene": "03-winner",
+      "progress": 0.8,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    },
+    {
+      "scene": "04-creators",
+      "progress": 0.8,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    },
+    {
+      "scene": "05-layers",
+      "progress": 0.5,
+      "toggles": 1,
+      "visibleStaticDots": 0,
+      "clickable": [true]
+    }
+  ],
+  "static phone": {
+    "mode": "static",
+    "toggles": 0,
+    "dotsShown": 6,
+    "gsapRequests": 0,
+    "scriptRequests": [
+      "/_astro/Scene.astro_astro_type_script_index_0_lang.Bgt2-bEe.js",
+      "/_astro/ExampleVideo.astro_astro_type_script_index_0_lang.EK3JLVNs.js",
+      "/_astro/mode.xDK8L-3f.js",
+      "/_astro/video._xkcVEUs.js"
+    ],
+    "contexts": 0
+  },
+  "static reduced-motion": {
+    "mode": "static",
+    "toggles": 0,
+    "dotsShown": 6,
+    "gsapRequests": 0,
+    "scriptRequests": [
+      "/_astro/Scene.astro_astro_type_script_index_0_lang.Bgt2-bEe.js",
+      "/_astro/ExampleVideo.astro_astro_type_script_index_0_lang.EK3JLVNs.js",
+      "/_astro/mode.xDK8L-3f.js",
+      "/_astro/video._xkcVEUs.js"
+    ],
+    "contexts": 0
+  }
+}
