@@ -1,0 +1,301 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { gsap } from 'gsap';
+import { Window } from 'happy-dom';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCENE_CUE_ATTRIBUTE } from '../media/video';
+import type { SceneMode } from '../scenes/mode';
+import {
+  createSceneRuntime,
+  SCENE_READY_ATTRIBUTE,
+  SCENE_SELECTOR,
+  STICKY_SELECTOR,
+} from '../scenes/runtime';
+import creatorsScene from './04-creators.scene';
+import CreatorsScreen from './CreatorsScreen.astro';
+import {
+  FEED_IMAGES,
+  feedOffset,
+  feedTransform,
+  periodOffset,
+  planFeed,
+} from './creators-feed';
+
+// 第 4 屏的场景模块（M-05）接到骨架的运行时上：真的 CreatorsScreen、真的 GSAP 内核，
+// ScrollTrigger 换成假的（和 src/scenes/runtime.test.ts 一样），测试自己把时间线拨到某个进度代替滚动。
+// 每一列、句号怎么动的公式在 creators-feed.test.ts；这里看页面上改得对不对、能不能原样倒回去。
+
+const timelines: gsap.core.Timeline[] = [];
+
+class ScrollTrigger {
+  static headless = true;
+
+  static create(_vars: unknown, animation: gsap.core.Timeline) {
+    animation.pause();
+    timelines.push(animation);
+  }
+}
+
+let html = '';
+
+beforeAll(async () => {
+  const container = await AstroContainer.create();
+  html = await container.renderToString(CreatorsScreen);
+});
+
+beforeEach(() => {
+  timelines.length = 0;
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function open() {
+  const window = new Window({ width: 1440, height: 900 });
+  const document = window.document as unknown as Document;
+  document.body.innerHTML = html;
+  const scenes = [...document.querySelectorAll<HTMLElement>(SCENE_SELECTOR)];
+  const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
+  const stillSticky = sticky.innerHTML;
+  let mode: SceneMode = 'motion';
+  let notify = () => {};
+  const report = vi.fn();
+  const runtime = createSceneRuntime({
+    root: document.documentElement,
+    scenes,
+    loaders: new Map([
+      ['04-creators', async () => ({ default: creatorsScene })],
+    ]),
+    readMode: () => mode,
+    watchMode: (onChange) => {
+      notify = onChange;
+    },
+    loadGsap: async () => ({ gsap, ScrollTrigger }),
+    report,
+  });
+  await runtime.apply();
+
+  const find = (selector: string) =>
+    sticky.querySelector<HTMLElement>(selector)!;
+  return {
+    scene: scenes[0]!,
+    sticky,
+    stillSticky,
+    report,
+    main: find('[data-feed-main]'),
+    period: find('[data-feed-period]'),
+    sticker: find('[data-feed-sticker]'),
+    handle: find('[data-feed-handle]'),
+    shade: find('[data-feed-shade]'),
+    video: find('video[data-example-video]'),
+    fills: () => [...sticky.querySelectorAll<HTMLElement>('[data-feed-fill]')],
+    column: (index: number) => [
+      ...sticky.querySelectorAll<HTMLElement>(`[data-feed-column="${index}"]`),
+    ],
+    scrub(progress: number) {
+      timelines[0]!.progress(progress);
+    },
+    async switchTo(next: SceneMode) {
+      mode = next;
+      notify();
+      await settle();
+    },
+  };
+}
+
+describe('第 4 屏接到运行时上', () => {
+  it('第 4 屏是一个场景，名字叫 04-creators，外层 4 个屏高', () => {
+    expect(html).toMatch(
+      /data-scene="04-creators"[^>]*style="--scene-length: 4"[\s\S]*data-scene-sticky[\s\S]*data-screen="04-creators"/,
+    );
+  });
+
+  it('动效模式：场景建好，没出错', async () => {
+    const page = await open();
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(true);
+  });
+});
+
+describe('往上补的格子', () => {
+  it('每一列补的格子数、位置、图都照 creators-feed.ts', async () => {
+    const page = await open();
+    const fills = page.fills();
+
+    for (const column of planFeed()) {
+      const mine = fills.filter(
+        (fill) => fill.dataset.feedColumn === String(column.index),
+      );
+      expect(
+        mine.map((fill) => [fill.style.top, fill.dataset.feedImage]),
+        `第 ${column.index} 列`,
+      ).toEqual(column.fills.map((slot) => [`${slot.top}px`, slot.file]));
+    }
+  });
+
+  it('补的是这一屏已有的达人画面：对读屏隐藏，图没有说明，没有新的图片地址', async () => {
+    const page = await open();
+    const stillSources = new Set(
+      [...page.sticky.querySelectorAll('img')]
+        .filter((img) => !img.closest('[data-feed-fill]'))
+        .map((img) => img.getAttribute('src')),
+    );
+
+    for (const fill of page.fills()) {
+      expect(fill.getAttribute('aria-hidden')).toBe('true');
+      expect(FEED_IMAGES).toContain(fill.dataset.feedImage);
+      const img = fill.querySelector('img')!;
+      expect(img.getAttribute('alt')).toBe('');
+      expect(stillSources.has(img.getAttribute('src'))).toBe(true);
+      expect(fill.querySelector('video')).toBeNull();
+    }
+  });
+
+  it('补的格子画在别的东西下面：排在这一屏所有视频前面', async () => {
+    const page = await open();
+    const figures = [...page.sticky.querySelectorAll('figure')];
+    const fills = page.fills().length;
+
+    expect(fills).toBeGreaterThan(0);
+    expect(
+      figures
+        .slice(0, fills)
+        .every((figure) => figure.hasAttribute('data-feed-fill')),
+    ).toBe(true);
+  });
+});
+
+describe('跟着进度走', () => {
+  it('0 → 0.6：每一列整列往下错开同样多，主视频跟着中间那列走', async () => {
+    const page = await open();
+    const plan = planFeed();
+
+    for (const progress of [0, 0.2, 0.45]) {
+      page.scrub(progress);
+      for (const column of plan) {
+        const offset = feedOffset(column, progress);
+        for (const element of page.column(column.index)) {
+          expect(element.style.transform, `进度 ${progress}`).toBe(
+            feedTransform(offset, element !== page.main),
+          );
+        }
+      }
+    }
+  });
+
+  it('0.6 以后各列回到静态帧：样式和接入前一字不差', async () => {
+    const page = await open();
+    const probe = page.sticky.ownerDocument.createElement('div');
+    probe.innerHTML = page.stillSticky;
+    const before = [...probe.querySelectorAll('[data-feed-column]')].map(
+      (element) => element.getAttribute('style'),
+    );
+    page.scrub(0.3);
+    page.scrub(0.6);
+
+    const statics = [
+      ...page.sticky.querySelectorAll<HTMLElement>(
+        '[data-feed-column]:not([data-feed-fill])',
+      ),
+    ];
+    expect(statics.map((element) => element.getAttribute('style'))).toEqual(
+      before,
+    );
+  });
+
+  it('句号：0.6 之前在画布上面，0.6 → 0.75 落下弹一次，0.75 以后在静态帧的位置', async () => {
+    const page = await open();
+
+    page.scrub(0.3);
+    expect(page.period.style.transform).toBe(feedTransform(-900, false));
+    page.scrub(0.65);
+    expect(page.period.style.transform).toBe(
+      feedTransform(periodOffset(0.65), false),
+    );
+    page.scrub(0.75);
+    expect(page.period.hasAttribute('style')).toBe(false);
+    page.scrub(1);
+    expect(page.period.hasAttribute('style')).toBe(false);
+  });
+
+  it('贴纸、账号名和它下面那层暗：0.75 之前透明，之后出来；一直在读屏能读到的地方', async () => {
+    const page = await open();
+
+    page.scrub(0.5);
+    for (const element of [page.sticker, page.handle, page.shade]) {
+      expect(element.style.opacity).toBe('0');
+      expect(element.style.visibility).toBe('');
+      expect(element.style.display).toBe('');
+    }
+    page.scrub(0.8);
+    expect(Number(page.sticker.style.opacity)).toBeGreaterThan(
+      Number(page.handle.style.opacity),
+    );
+    page.scrub(1);
+    for (const element of [page.sticker, page.handle, page.shade]) {
+      expect(element.hasAttribute('style')).toBe(false);
+    }
+  });
+
+  it('中间那条：过了 0.75 才让它播，往回滚过 0.75 就收回', async () => {
+    const page = await open();
+
+    page.scrub(0.7);
+    expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(false);
+    page.scrub(0.75);
+    expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(true);
+    page.scrub(1);
+    expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(true);
+    page.scrub(0.74);
+    expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(false);
+  });
+
+  it('进度 1：除了往上补的格子（都在画布上面），和静态帧一模一样', async () => {
+    const page = await open();
+
+    page.scrub(0.4);
+    page.scrub(1);
+    const withoutFills = page.sticky.cloneNode(true) as HTMLElement;
+    for (const fill of withoutFills.querySelectorAll('[data-feed-fill]')) {
+      fill.remove();
+    }
+    withoutFills.querySelector('video')!.removeAttribute(SCENE_CUE_ATTRIBUTE);
+
+    expect(withoutFills.innerHTML).toBe(page.stillSticky);
+  });
+
+  it('往回滚原样倒回去：同一个进度，前后两次写到页面上的一样', async () => {
+    const page = await open();
+    const snapshot = () => page.sticky.innerHTML;
+
+    page.scrub(0.33);
+    const forward = snapshot();
+    page.scrub(1);
+    page.scrub(0.7);
+    page.scrub(0.33);
+
+    expect(snapshot()).toBe(forward);
+  });
+});
+
+describe('退回静态帧', () => {
+  it('换到静态帧：补的格子拿掉，样式和视频的属性都放回去，和接入前一模一样', async () => {
+    const page = await open();
+    page.scrub(0.8);
+
+    await page.switchTo('static');
+
+    expect(page.sticky.innerHTML).toBe(page.stillSticky);
+    expect(page.scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(false);
+  });
+
+  it('换回动效：重新建好，又从当前进度摆起', async () => {
+    const page = await open();
+    await page.switchTo('static');
+    await page.switchTo('motion');
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.fills().length).toBe(
+      planFeed().reduce((sum, column) => sum + column.fills.length, 0),
+    );
+  });
+});
