@@ -424,11 +424,14 @@ describe('第 2 屏「自己翻新」的动法和小样一致', () => {
       }
       return most;
     };
-    const prototype = busiest(
-      (time) =>
-        log.poses.filter((poses) => poses.some((pose) => pose.time === time))
-          .length,
-    );
+    // 小样每个时刻有几格记了姿态：先数好一次（逐毫秒去翻 40 格的全部记录太慢，CI 上会超时）
+    const turningAt = new Map<number, number>();
+    for (const poses of log.poses) {
+      for (const time of new Set(poses.map((pose) => pose.time))) {
+        turningAt.set(time, (turningAt.get(time) ?? 0) + 1);
+      }
+    }
+    const prototype = busiest((time) => turningAt.get(time) ?? 0);
     const site = busiest(
       (time) =>
         renewFrame(plan, schedule, time).tiles.filter((tile) => tile.turn)
