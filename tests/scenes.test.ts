@@ -136,6 +136,33 @@ describe('首页', () => {
     home = await container.renderToString(IndexPage);
   });
 
+  it('首屏接入了场景 01-hero（M-02），外层 7.2 个屏高（小样是 720vh）', () => {
+    expect(home).toMatch(
+      /data-scene="01-hero"[^>]*style="--scene-length: 7\.2"[\s\S]*data-scene-sticky[\s\S]*data-screen="01-hero"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
+  it('首屏的场景在「增长服务」的锚点里面', () => {
+    expect(home.indexOf('id="services"')).toBeLessThan(
+      home.indexOf('data-scene="01-hero"'),
+    );
+  });
+
+  it('第 2 屏接入了场景 02-wall（M-03），外层 5.2 个屏高（小样是 520vh）', () => {
+    expect(home).toMatch(
+      /data-scene="02-wall"[^>]*style="--scene-length: 5\.2"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
+  it('第 2 屏的场景在「作品」的锚点里面', () => {
+    const anchor = home.indexOf('id="work"');
+
+    expect(anchor).toBeGreaterThan(-1);
+    expect(anchor).toBeLessThan(home.indexOf('data-scene="02-wall"'));
+  });
+
   it('第 4 屏接入了场景 04-creators（M-05），外层 4 个屏高', () => {
     expect(home).toMatch(
       /data-scene="04-creators"[^>]*style="--scene-length: 4"[\s\S]*data-scene-sticky[\s\S]*data-screen="04-creators"/,

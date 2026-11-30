@@ -9,7 +9,9 @@ import { designScreenTiles } from './test-helpers';
 import VersionWall from './VersionWall.astro';
 import { renderWallTiles, wallImageFiles } from './wall';
 
-async function render(props: { decorative?: boolean } = {}): Promise<string> {
+async function render(
+  props: { decorative?: boolean; annotated?: boolean } = {},
+): Promise<string> {
   const container = await AstroContainer.create();
   return container.renderToString(VersionWall, { props });
 }
@@ -148,6 +150,33 @@ describe('VersionWall 组件：两种用法的区别', () => {
   it('灰墙里胜出的那一张不输出，它的位置空着', async () => {
     expect(await render()).toContain(WINNER_BOX);
     expect(await render({ decorative: true })).not.toContain(WINNER_BOX);
+  });
+
+  it('annotated（第 2 屏的动效要读）：每张小图记着比例和语言，母版另外标出来；去掉这些记号和不带的一字不差', async () => {
+    const plain = await render();
+    const annotated = await render({ annotated: true });
+    const tags = annotated.match(/<div data-tile[^>]*>/g) ?? [];
+
+    expect(tags).toHaveLength(designWall.tiles.length);
+    tags.forEach((tag, index) => {
+      const tile = designWall.tiles[index]!;
+      expect(tag).toContain(` data-ratio="${tile.ratio}"`);
+      if (tile.language) {
+        expect(tag).toContain(` data-language="${tile.language}"`);
+      } else {
+        expect(tag).not.toContain('data-language');
+      }
+      expect(tag.includes(' data-key-visual'), `第 ${index} 张`).toBe(
+        tile.keyVisual,
+      );
+    });
+    expect(
+      annotated.replace(
+        / data-tile data-ratio="[^"]+"(?: data-language="[^"]+")?(?: data-key-visual)?/g,
+        '',
+      ),
+    ).toBe(plain);
+    expect(plain).not.toContain('data-tile');
   });
 
   it('按显示大小写 sizes：母版铺满 500×500 的框，胜出的横幅里耳机盒宽 158', () => {

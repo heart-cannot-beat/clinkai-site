@@ -28,6 +28,12 @@ export const SCENE_MODE_ATTRIBUTE = 'data-scene-mode';
 /** 1440×900 的画布放进一个屏高的固定层时的缩放比例，记在 <html> 上 */
 export const SCENE_SCALE_PROPERTY = '--scene-scale';
 
+/**
+ * 画布要盖满固定层，在 --scene-scale 之外还得再放大几倍：「盖满」的比例 ÷「放得下」的比例。
+ * 屏幕正好 16:10 时是 1。第 2、3 屏的图片墙按它放大（src/wall/WallCover.astro，最多 1.25 倍）。
+ */
+export const SCENE_COVER_PROPERTY = '--scene-cover';
+
 export interface SceneEnvironment {
   /** STATIC_QUERY 命中了没有 */
   staticMedia: boolean;
