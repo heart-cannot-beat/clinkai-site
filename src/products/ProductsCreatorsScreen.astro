@@ -4,13 +4,16 @@
 // 品牌在中间，四圈轨道是四步，达人是轨道上的星；品牌、账号和内容都是虚构的示例。
 // 星空和轨道是展示用的：一个带说明的 role="img"；四位达人的账号名和状态在它外面的列表里，
 // 读屏读得到，头像的 alt 留空。达人素材在产品页只出现在这一屏。
-// 这一单只做静态帧：进场、转动在 design/motion.md 末尾，以后再做。
+// 动效（M-09）：这一屏包在场景 products-creators 里，动法在 products-creators.scene.ts。
+// 这里写的 HTML 就是静态帧，手机、微信内置浏览器、「减少动态效果」下原样显示；
+// data-* 是给场景模块找东西用的，不影响画面。
 // 点和线都是平的，不加发光、光晕和拖尾（design/motion.md 的提醒）。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import StatusTag from '../components/StatusTag.astro';
 import Screen from '../home/Screen.astro';
 import ExampleImage from '../media/ExampleImage.astro';
+import Scene from '../scenes/Scene.astro';
 import DemoButton from './DemoButton.astro';
 import ProductHeading from './ProductHeading.astro';
 import {
@@ -24,6 +27,7 @@ import {
   SKY_LINE_ALPHA,
   SKY_LINES,
   SKY_STARS,
+  STAR_MAP_SCENE_LENGTH,
 } from './star-map';
 
 const fromBrand = (x: number, y: number) =>
@@ -38,143 +42,174 @@ const DESCRIPTION =
   '找达人、发邀约、跟进确认、收作品，所有合作状态在一张表里看清。';
 ---
 
-<Screen name="page-products-creators" background="ink" text="paper">
-  <SiteHeader tone="paper" current="products" decorative />
+<Scene name="products-creators" length={STAR_MAP_SCENE_LENGTH}>
+  <Screen name="page-products-creators" background="ink" text="paper">
+    <div slot="backdrop" class="glow-cover"></div>
+    <SiteHeader tone="paper" current="products" decorative />
 
-  <div
-    class="star-map"
-    role="img"
-    aria-label="示例：一个品牌和四位达人的建联进度，离品牌越近，合作走得越远"
-  >
-    <div class="glow"></div>
-    <svg
-      class="sky"
-      width="1440"
-      height="900"
-      viewBox="0 0 1440 900"
-      fill="none"
-      aria-hidden="true"
+    <div
+      class="star-map"
+      role="img"
+      aria-label="示例：一个品牌和四位达人的建联进度，离品牌越近，合作走得越远"
     >
-      {SKY_LINES.map(([x1, y1, x2, y2]) => (
-        <path
-          class="line"
-          d={`M ${x1} ${y1} L ${x2} ${y2}`}
-          stroke-opacity={SKY_LINE_ALPHA}
-        />
-      ))}
-      {SKY_STARS.map(([cx, cy, r, alpha]) => (
-        <circle class="dot" cx={cx} cy={cy} r={r} fill-opacity={alpha} />
-      ))}
-      {ORBITS.map((orbit) => (
-        <ellipse
-          class="line"
+      <div class="glow"></div>
+      <svg
+        class="sky"
+        width="1440"
+        height="900"
+        viewBox="0 0 1440 900"
+        fill="none"
+        aria-hidden="true"
+      >
+        <g data-sky>
+          {SKY_LINES.map(([x1, y1, x2, y2]) => (
+            <path
+              class="line"
+              d={`M ${x1} ${y1} L ${x2} ${y2}`}
+              stroke-opacity={SKY_LINE_ALPHA}
+              data-sky-line
+            />
+          ))}
+          {SKY_STARS.map(([cx, cy, r, alpha]) => (
+            <circle
+              class="dot"
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill-opacity={alpha}
+              data-sky-star
+            />
+          ))}
+        </g>
+        {ORBITS.map((orbit) => (
+          <ellipse
+            class="line"
+            cx={BRAND.x}
+            cy={BRAND.y}
+            rx={orbit.radius}
+            ry={squashed(orbit.radius)}
+            transform={orbitTransform}
+            stroke-opacity="0.2"
+            data-orbit
+          />
+        ))}
+        {MINOR_STARS.map((star) => (
+          <path
+            class="line"
+            d={fromBrand(star.x, star.y)}
+            stroke-opacity={star.line}
+            data-minor-line
+          />
+        ))}
+        {CREATORS.map((creator) => {
+          const link = LINK_STYLES[creator.status];
+          return (
+            <path
+              class="link"
+              d={fromBrand(creator.x, creator.y)}
+              stroke-opacity={link.alpha}
+              stroke-dasharray={link.dash}
+              stroke-linecap={link.round ? 'round' : undefined}
+              data-link
+            />
+          );
+        })}
+        {MINOR_STARS.map((star) =>
+          star.hollow ? (
+            <circle
+              class="hollow"
+              cx={star.x}
+              cy={star.y}
+              r={star.r}
+              stroke-opacity={star.alpha}
+              data-minor-star
+            />
+          ) : (
+            <circle
+              class="dot"
+              cx={star.x}
+              cy={star.y}
+              r={star.r}
+              fill-opacity={star.alpha}
+              data-minor-star
+            />
+          ),
+        )}
+        <circle
+          class="brand-dot"
           cx={BRAND.x}
           cy={BRAND.y}
-          rx={orbit.radius}
-          ry={squashed(orbit.radius)}
-          transform={orbitTransform}
-          stroke-opacity="0.2"
-        />
-      ))}
-      {MINOR_STARS.map((star) => (
-        <path
-          class="line"
-          d={fromBrand(star.x, star.y)}
-          stroke-opacity={star.line}
-        />
-      ))}
-      {CREATORS.map((creator) => {
-        const link = LINK_STYLES[creator.status];
-        return (
-          <path
-            class="link"
-            d={fromBrand(creator.x, creator.y)}
-            stroke-opacity={link.alpha}
-            stroke-dasharray={link.dash}
-            stroke-linecap={link.round ? 'round' : undefined}
-          />
-        );
-      })}
-      {MINOR_STARS.map((star) =>
-        star.hollow ? (
-          <circle
-            class="hollow"
-            cx={star.x}
-            cy={star.y}
-            r={star.r}
-            stroke-opacity={star.alpha}
-          />
-        ) : (
-          <circle
-            class="dot"
-            cx={star.x}
-            cy={star.y}
-            r={star.r}
-            fill-opacity={star.alpha}
-          />
-        ),
-      )}
-      <circle class="brand-dot" cx={BRAND.x} cy={BRAND.y} r={BRAND.r}></circle>
-    </svg>
-    <div class="orbit-names">
-      {ORBITS.map((orbit) => (
-        <span
-          style={`right: ${orbit.label.right}px; top: ${orbit.label.top}px`}
-        >
-          {orbit.name}
-        </span>
-      ))}
-    </div>
-  </div>
-  <p class="brand">{BRAND.name}</p>
-  <ul class="creators">
-    {CREATORS.map((creator) => (
-      <li>
-        <ExampleImage
-          file={creator.avatar}
-          width={creator.avatarBox.size}
-          height={creator.avatarBox.size}
-          class="avatar"
-          style={`left: ${creator.avatarBox.left}px; top: ${creator.avatarBox.top}px; width: ${creator.avatarBox.size}px; height: ${creator.avatarBox.size}px`}
-        />
-        <p
-          class:list={[
-            'creator',
-            creator.text.right !== undefined && 'left-side',
-          ]}
-          style={
-            creator.text.right === undefined
-              ? `left: ${creator.text.left}px; top: ${creator.text.top}px`
-              : `right: ${creator.text.right}px; top: ${creator.text.top}px`
-          }
-        >
+          r={BRAND.r}
+          data-brand-dot
+        ></circle>
+      </svg>
+      <div class="orbit-names">
+        {ORBITS.map((orbit) => (
           <span
-            class="handle"
-            lang="en"
-            style={`font-size: ${creator.handleSize}px`}
+            style={`right: ${orbit.label.right}px; top: ${orbit.label.top}px`}
+            data-orbit-name
           >
-            {creator.handle}
+            {orbit.name}
           </span>
-          <span class="visually-hidden">{creator.progress}</span>
-          <span class="status">
-            <StatusTag status={creator.status}>{creator.statusLabel}</StatusTag>
-          </span>
-        </p>
-      </li>
-    ))}
-  </ul>
+        ))}
+      </div>
+    </div>
+    <p class="brand">{BRAND.name}</p>
+    <ul class="creators">
+      {CREATORS.map((creator) => (
+        <li data-creator>
+          <ExampleImage
+            file={creator.avatar}
+            width={creator.avatarBox.size}
+            height={creator.avatarBox.size}
+            class="avatar"
+            style={`left: ${creator.avatarBox.left}px; top: ${creator.avatarBox.top}px; width: ${creator.avatarBox.size}px; height: ${creator.avatarBox.size}px`}
+            data-avatar
+          />
+          <p
+            class:list={[
+              'creator',
+              creator.text.right !== undefined && 'left-side',
+            ]}
+            style={
+              creator.text.right === undefined
+                ? `left: ${creator.text.left}px; top: ${creator.text.top}px`
+                : `right: ${creator.text.right}px; top: ${creator.text.top}px`
+            }
+            data-label
+          >
+            <span
+              class="handle"
+              lang="en"
+              style={`font-size: ${creator.handleSize}px`}
+            >
+              {creator.handle}
+            </span>
+            <span class="visually-hidden">{creator.progress}</span>
+            <span class="status" data-status>
+              <StatusTag status={creator.status}>
+                {creator.statusLabel}
+              </StatusTag>
+            </span>
+          </p>
+        </li>
+      ))}
+    </ul>
 
-  <ProductHeading
-    label="02 / ClinkAI Creators · 达人合作"
-    name="ClinkAI Creators"
-  />
-  <p class="description">{DESCRIPTION}</p>
-  <p class="example-note">示例 · 品牌、账号和内容都是虚构的</p>
-  <p class="hint">越靠近中间，合作走得越远</p>
+    <ProductHeading
+      label="02 / ClinkAI Creators · 达人合作"
+      name="ClinkAI Creators"
+    />
+    <p class="description">{DESCRIPTION}</p>
+    <p class="example-note">示例 · 品牌、账号和内容都是虚构的</p>
+    <p class="hint" data-hint>
+      越靠近中间，合作走得越远
+    </p>
 
-  <DemoButton />
-  <ScreenCorners tone="paper" decorative />
-</Screen>
+    <DemoButton />
+    <ScreenCorners tone="paper" decorative />
+  </Screen>
+</Scene>
 
 <style>
   .star-map {
@@ -334,5 +369,82 @@ const DESCRIPTION =
     color: rgba(230, 228, 223, 0.72);
     pointer-events: none;
     z-index: var(--z-chrome);
+  }
+
+  /* —— 动效（M-09）。下面这些只在动效模式下起作用，静态帧不受影响 —— */
+
+  /* 星空里在闪的小点（类名由场景模块加）：不透明度在原值和原值的两成之间来回，照小样的 .tw。
+     只有一直在动的那部分在跑时（这一屏在视口里、页面可见）才走，其余时候停着 */
+  .twinkle {
+    animation: star-map-twinkle var(--twinkle-period) ease-in-out
+      var(--twinkle-delay) infinite alternate;
+    animation-play-state: paused;
+  }
+
+  :global([data-star-map-live]) .twinkle {
+    animation-play-state: running;
+  }
+
+  /* 达人往里走、状态换的时候，看得见的那份状态（场景模块复制出来的）圆点颜色用 0.3 秒过渡，照小样的 .lb i */
+  :global([data-status-animated] .dot) {
+    transition: background-color 0.3s;
+  }
+
+  @keyframes star-map-twinkle {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0.2;
+    }
+  }
+
+  /* 品牌周围那圈淡淡的亮是背景层，要铺满整个固定层（设计侧 11-29 的决定）：动效模式下画布按「放得下」的比例居中，
+     屏幕不是 16:10 时四周会留边，画布上的那一层会在画布边上被切齐。所以动效模式下改画在 Screen 的背景层
+     （slot="backdrop"）上：背景层以画布中心对齐、铺满固定层，品牌在画布中心往下 124 处。
+     静态帧下背景层不显示，还是画布上的 .glow，和设计稿一样 */
+  .glow-cover {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle 560px at 50% calc(50% + 124px),
+      rgba(230, 228, 223, 0.085),
+      rgba(230, 228, 223, 0)
+    );
+  }
+
+  :global(:root[data-scene-mode='motion']) .glow {
+    display: none;
+  }
+
+  /* GSAP 还没下载完的那一小会儿：先摆成进度 0 的样子，不要先闪一下静态帧（docs/scenes.md 第 3 步）。
+     进度 0 只有品牌圆点和星空，星空暗一半、缩到 0.9；其余的先藏着。
+     达人列表和右下角那句只是看不见，读屏照样读得到 */
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    [data-sky] {
+    opacity: 0.5;
+    transform: scale(0.9);
+    transform-origin: 720px 574px;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    [data-orbit],
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    [data-minor-line],
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    [data-minor-star],
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    [data-link],
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .orbit-names {
+    visibility: hidden;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .creators,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .hint {
+    opacity: 0;
   }
 </style>
