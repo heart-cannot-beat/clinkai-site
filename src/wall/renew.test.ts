@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import manifest from '../../design/assets/manifest.json';
 import prototypeHtml from '../../design/motion/wall-renew-prototype/index.html?raw';
 import renewScreen from '../../design/screens/02-wall-renew.html?raw';
+import previewRound1 from '../../design/wall/preview.html?raw';
+import previewRound2 from '../../design/wall/preview-round2.html?raw';
+import previewRound3 from '../../design/wall/preview-round3.html?raw';
 import designRounds from '../../design/wall/rounds.json';
 import designWall from '../../design/wall/tiles.json';
 import {
@@ -15,7 +18,13 @@ import {
   stillFramePoses,
   type DesignRounds,
 } from './renew';
-import { plainImage, type DesignTile, type WallTile } from './wall';
+import { designTiles } from './test-helpers';
+import {
+  plainImage,
+  renderWallTiles,
+  type DesignTile,
+  type WallTile,
+} from './wall';
 
 // 版本墙「自己翻新」的三轮（W-01，#54）。基准是交接包：tiles.json（第 1 轮）、rounds.json（第 2、3 轮）、
 // 静态帧 design/screens/02-wall-renew.html、小样 design/motion/wall-renew-prototype/。
@@ -51,6 +60,19 @@ describe('三轮的数据', () => {
     expect(wall.rounds[0]!.map((tile) => tile.html)).toEqual(
       designWall.tiles.map((tile) => tile.html),
     );
+  });
+
+  it('三轮按设计稿的写法画出来，和设计侧的三张预览页逐字一致', () => {
+    const previews = [previewRound1, previewRound2, previewRound3];
+    wall.rounds.forEach((tiles, round) => {
+      expect(designTiles(previews[round]!), `第 ${round + 1} 轮`).toHaveLength(
+        40,
+      );
+      expect(
+        renderWallTiles({ tiles }).split('\n'),
+        `第 ${round + 1} 轮`,
+      ).toEqual(designTiles(previews[round]!));
+    });
   });
 
   it('格子三轮都不变：位置、大小、比例和 tiles.json 一一对应', () => {

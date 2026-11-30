@@ -1,6 +1,6 @@
-// 站点上的那面版本墙。构建时从设计侧的定稿数据读一次：VersionWall 组件用它输出小图，
-// 页面上的计数（版本数、语言数、尺寸数）读它的 counts，不手写。
-// renewingWall 是首页第 2 屏会自己翻新的那面墙：第 1 轮就是 versionWall，第 2、3 轮读 rounds.json。
+// 站点上的版本墙。构建时从设计侧的定稿数据读一次。
+// versionWall 是第 1 轮（tiles.json）：页面上的计数（版本数、语言数、尺寸数）读它的 counts，不手写。
+// renewingWall 是首页版本墙那一屏会自己翻新的三轮：第 1 轮就是 versionWall，第 2、3 轮读 rounds.json。
 // 墙里的图走站点统一的图片管线（src/media/）：AVIF 和 WebP、多尺寸、延迟加载。
 
 import designRounds from '../../design/wall/rounds.json';

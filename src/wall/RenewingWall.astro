@@ -9,6 +9,7 @@
 // 两份同一时刻只显示一份；藏起来的那一份（display: none）里的图是延迟加载的，不会去下载。
 // 「胜出」标签和墙在同一层（放在 WallCover 里，跟着墙一起缩放）。
 // 小图的坐标按设计稿 1440×900 的画布写死，墙比画布大，四边由所在的屏裁掉。
+// 示例素材陈列页（/media/）只摆静态帧（stillOnly）。
 import { RENEW_STILL_LABEL, renewLiveLabel } from '../data/wall';
 import { renewingWall, versionWall } from './index';
 import {
@@ -18,14 +19,21 @@ import {
   STILL_BADGE_OFFSET,
 } from './renew';
 
-interface Props {
-  /** 进场开始时母版的样子（transform）：脚本还没接手之前先用样式摆好 */
-  keyVisualStart: string;
-}
+type Props =
+  | {
+      /** 进场开始时母版的样子（transform）：脚本还没接手之前先用样式摆好 */
+      keyVisualStart: string;
+      stillOnly?: false;
+    }
+  | {
+      /** 只输出静态帧，不带动效版（/media/ 页面） */
+      stillOnly: true;
+      keyVisualStart?: undefined;
+    };
 
-const { keyVisualStart } = Astro.props;
+const { keyVisualStart, stillOnly = false } = Astro.props;
 const still = renderStillFrame(renewingWall);
-const live = renderLiveTiles(renewingWall);
+const live = stillOnly ? '' : renderLiveTiles(renewingWall);
 const firstWinner = renewingWall.winners[0]!;
 ---
 
@@ -45,24 +53,26 @@ const firstWinner = renewingWall.winners[0]!;
   </span>
 </div>
 
-<div
-  class="wall-depth"
-  data-wall-depth
-  style={`--key-visual-start: ${keyVisualStart}`}
->
+{!stillOnly && (
   <div
-    class="wall-live"
-    role="img"
-    aria-label={renewLiveLabel(versionWall.counts.versions)}
-    data-wall-live
-    data-renew={JSON.stringify(renewMotionData(renewingWall))}
-    set:html={live}
-  />
-  <span class="badge live-badge" aria-hidden="true" data-wall-badge>
-    <span class="badge-dot"></span>
-    {renewingWall.badgeText}
-  </span>
-</div>
+    class="wall-depth"
+    data-wall-depth
+    style={`--key-visual-start: ${keyVisualStart}`}
+  >
+    <div
+      class="wall-live"
+      role="img"
+      aria-label={renewLiveLabel(versionWall.counts.versions)}
+      data-wall-live
+      data-renew={JSON.stringify(renewMotionData(renewingWall))}
+      set:html={live}
+    />
+    <span class="badge live-badge" aria-hidden="true" data-wall-badge>
+      <span class="badge-dot"></span>
+      {renewingWall.badgeText}
+    </span>
+  </div>
+)}
 
 <style>
   .wall-still,

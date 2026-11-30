@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { RENEW_STILL_LABEL } from '../src/data/wall';
 import { exampleImageFiles } from '../src/media/catalog';
 import { HERO_BOARD_IMAGES } from '../src/media/hero';
 import MediaPage from '../src/pages/media.astro';
@@ -45,6 +46,9 @@ describe('示例素材陈列页', () => {
 
   it('有达人示例视频和版本墙', () => {
     expect(html).toMatch(/<video [^>]*data-example-video/);
-    expect(html).toContain('aria-label="示例：同一个降噪耳机广告创意的');
+    // 版本墙摆的是首页那一屏的静态帧，说明照抄 design/copy.md
+    expect(html).toContain(`aria-label="${RENEW_STILL_LABEL}"`);
+    // 只有静态帧，不带动效版那一份
+    expect(html).not.toContain('data-wall-live');
   });
 });

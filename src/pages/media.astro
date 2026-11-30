@@ -11,14 +11,14 @@ import ExampleVideo from '../media/ExampleVideo.astro';
 import { FIRST_SCREEN_BUDGET, formatKB } from '../media/budget';
 import { HERO_BOARD_IMAGES, HERO_IMAGE_SIZE } from '../media/hero';
 import { candidateWidths } from '../media/responsive';
-import VersionWall from '../wall/VersionWall.astro';
+import RenewingWall from '../wall/RenewingWall.astro';
 
 // 说明文字写成一整行的字符串：源码里折行会在中文句号后面多出一个空格
 const NOTES = {
   intro:
     '构建时转成 AVIF 和 WebP、每种出几档宽度。首屏的图立即加载，其余延迟加载。',
   firstScreen: `按叠板放大后的大小（${HERO_IMAGE_SIZE} 像素见方）出图，立即加载。构建时检查：每个页面不延迟加载的图片加起来不超过 ${formatKB(FIRST_SCREEN_BUDGET)}。这一页的首屏就是这三张。`,
-  wall: '墙里的图和别处是同一套文件，延迟加载。窄屏上整面墙按 1440 宽的画布等比缩小展示。',
+  wall: '首页版本墙的静态帧（第 1 轮翻到第 2 轮的中途）。墙里的图和别处是同一套文件，延迟加载。窄屏上整面墙按 1440 宽的画布等比缩小展示。',
   video:
     'webm 在前、mp4 在后，永远静音，文件里没有声轨。进入视口才加载、从头播放；开了「减少动态效果」、手机上、加载失败时只显示封面图。',
 };
@@ -68,7 +68,7 @@ const images = exampleImageFiles.map((file) => {
       <p class="note">{NOTES.wall}</p>
       <div class="stage" data-stage style="--w: 1440; --h: 900">
         <div class="frame wall-frame">
-          <VersionWall />
+          <RenewingWall stillOnly />
         </div>
       </div>
     </section>
