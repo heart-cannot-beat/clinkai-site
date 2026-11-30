@@ -9,6 +9,8 @@ M-01 搭了骨架，带一个示例场景（`/parts/scene/`）。首页已经接
 | 首屏    | `01-hero`     | M-02（#32） | `src/home/01-hero.scene.ts`（排程）、`hero-stage.ts`（画面）、`hero-motion.ts`（小样的数和公式，换算到静态帧上）      |
 | 第 2 屏 | `02-wall`     | M-03（#33） | `src/home/02-wall.scene.ts`（把每一帧写到页面上）、`wall-motion.ts`（小样的常量和公式，和小样逐帧比对）               |
 | 第 4 屏 | `04-creators` | M-05（#35） | `src/home/04-creators.scene.ts`（把每一帧写到页面上）、`creators-feed.ts`（静态帧的数、各列走多远、句号怎么落的公式） |
+| 第 5 屏 | `05-layers`   | M-06（#36） | `src/home/05-layers.scene.ts`（把每一帧写到页面上）、`layers-motion.ts`（每一行亮多少）                               |
+| 第 6 屏 | `06-ending`   | M-06（#36） | `src/home/06-ending.scene.ts`（把每一帧写到页面上）、`ending-motion.ts`（各段的时间和公式）                           |
 
 其余几屏还是静态版。
 
@@ -155,6 +157,13 @@ export default defineScene(({ sticky, timeline, onProgress }) => {
 - 没有这个属性，就一直显示封面图。GSAP 还没下载完、场景还没建好的那一小会儿也是这样，不会先播起来。
 - 静态帧下（手机、微信、「减少动态效果」、GSAP 没加载成功）没有这一条，照 `ExampleVideo` 原来的规则。手机和「减少动态效果」本来就不播，只显示封面图。
 - 判断写在 `src/media/video.ts`（`heldByScene`、`SCENE_CUE_ATTRIBUTE`），属性名不要在场景模块里另写一份。
+
+## 最后一屏，和动效里才出现的按钮
+
+第 6 屏（M-06）是全页最后一屏，两个按钮在进度 0.6 以后才出现：
+
+- **滚到页面最底时进度正好走到 1。** 进度 1 是「外层的底边到屏幕底边」，所以这一屏的场景必须是页面上最后一样东西，后面不能再接别的块；`tests/scenes.test.ts` 会查。另外按钮在 0.82 就出全了，0.82 → 1 停住，滚动差几个像素也看得到结束画面。
+- **没出现的按钮聚焦不到、点不到。** 场景模块在按钮完全没出现时给它们那一块写 `visibility: hidden`，出现一点就拿掉；往回滚到按钮藏起来时，焦点要是在按钮上，挪回页面。静态帧下没有这一条，按钮一直在。
 
 ## 设计侧定下的
 

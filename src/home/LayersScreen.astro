@@ -1,8 +1,11 @@
 ---
 // 05 其余四层 · 只有字。静态帧：design/screens/05-layers.html（第一行亮，其余三行约三成透明度）。
 // 文案照抄 design/copy.md。关于学习效果只有「结论」一行的那一句。
+// 动效（M-06）：场景 05-layers，四行依次亮起，写在 05-layers.scene.ts。HTML 照旧是静态帧。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import Scene from '../scenes/Scene.astro';
+import { LAYERS_SCENE_LENGTH } from './layers-motion';
 import Screen from './Screen.astro';
 
 const ROWS = [
@@ -13,22 +16,24 @@ const ROWS = [
 ];
 ---
 
-<Screen name="05-layers">
-  <SiteHeader decorative />
+<Scene name="05-layers" length={LAYERS_SCENE_LENGTH}>
+  <Screen name="05-layers">
+    <SiteHeader decorative />
 
-  <h2 class="lead">广告和达人之外，这四件事也是我们做。</h2>
-  <ul class="rows">
-    {ROWS.map((row, index) => (
-      <li class:list={['row', index > 0 && 'dim']}>
-        <span class="no">{row.no}</span>
-        <h3 class="name">{row.name}</h3>
-        <p class="text">{row.text}</p>
-      </li>
-    ))}
-  </ul>
+    <h2 class="lead">广告和达人之外，这四件事也是我们做。</h2>
+    <ul class="rows">
+      {ROWS.map((row, index) => (
+        <li class:list={['row', index > 0 && 'dim']} data-layer-row>
+          <span class="no">{row.no}</span>
+          <h3 class="name">{row.name}</h3>
+          <p class="text">{row.text}</p>
+        </li>
+      ))}
+    </ul>
 
-  <ScreenCorners scroll decorative />
-</Screen>
+    <ScreenCorners scroll decorative />
+  </Screen>
+</Scene>
 
 <style>
   .lead {
@@ -51,17 +56,22 @@ const ROWS = [
     border-bottom: 1px solid var(--hairline);
   }
 
+  /* 一行亮多少是 --row-light：1 是墨色实色，0 是墨色的三成，中间按比例。
+     静态帧里第一行是 1、其余三行（.dim）是 0；动效模式下场景模块按进度往每一行上写。
+     分隔线不跟着变淡 */
   .row {
+    --row-light: 1;
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr) 470px;
     align-items: center;
     height: 152px;
     border-top: 1px solid var(--hairline);
+    color: rgba(28, 28, 27, calc(0.3 + 0.7 * var(--row-light)));
   }
 
-  /* 没轮到的三行：墨色的三成。分隔线不跟着变淡 */
+  /* 没轮到的三行：墨色的三成 */
   .dim {
-    color: rgba(28, 28, 27, 0.3);
+    --row-light: 0;
   }
 
   .no {
