@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 describe('场景外壳', () => {
-  const render = (props: { name: string; length: number }) =>
+  const render = (props: { name: string; length: number; clock?: boolean }) =>
     container.renderToString(Scene, {
       props,
       slots: { default: '<p>这一屏的内容</p>' },
@@ -64,6 +64,18 @@ describe('场景外壳', () => {
   it.each([1, 0, Number.NaN])('length 是 %s：构建时就报错', async (length) => {
     await expect(render({ name: 'demo', length })).rejects.toThrow('length');
   });
+
+  it('按时间自己播的屏不需要滚动的余地：length 可以是 1，不能小于 1（#56）', async () => {
+    const html = await render({ name: 'products-ads', length: 1, clock: true });
+    expect(html).toMatch(
+      /<div[^>]*data-scene="products-ads"[^>]*data-scene-clock[^>]*style="--scene-length: 1"/,
+    );
+    for (const length of [0.5, 0, Number.NaN]) {
+      await expect(
+        render({ name: 'products-ads', length, clock: true }),
+      ).rejects.toThrow('length');
+    }
+  });
 });
 
 describe('场景模块的清单', () => {
@@ -85,12 +97,12 @@ describe('场景模块的清单', () => {
     }
   });
 
-  it('按时间播的场景只有版本墙一个（02-wall-renew）', async () => {
+  it('按时间播的场景：首页的版本墙，产品页的第 2 屏', async () => {
     const clocks: string[] = [];
     for (const [name, load] of sceneLoaders) {
       if (isClockScene((await load()).default)) clocks.push(name);
     }
-    expect(clocks).toEqual(['02-wall-renew']);
+    expect(clocks.sort()).toEqual(['02-wall-renew', 'products-ads']);
   });
 
   it('两个文件重名时报错，不悄悄用其中一个', () => {

@@ -1,9 +1,12 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import manifest from '../design/assets/manifest.json';
+import designMotion from '../design/motion.md?raw';
 import AboutFacts from '../src/about/AboutFacts.astro';
 import AboutScreen from '../src/about/AboutScreen.astro';
 import { ABOUT_FACT_LABELS, ABOUT_FACTS } from '../src/data/about';
+import { ADS_RING_STILL_LABEL } from '../src/data/products';
 import { CONTACT_CTA, NAV_ITEMS } from '../src/data/site';
 import { exampleImageFiles } from '../src/media/catalog';
 import { preparePicture } from '../src/media/picture';
@@ -12,6 +15,7 @@ import ProductsPage from '../src/pages/products.astro';
 import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
+import { RING_PLACES } from '../src/products/ads-ring';
 
 // 子页面「我们的产品」「关于我们」的静态版（P-03）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片，
@@ -305,77 +309,185 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
   const ringOf = (html: string) =>
     html.slice(html.indexOf('role="img"'), html.indexOf('01 / ClinkAI Ads'));
 
-  /** 一张卡片：外框的位置、大小、角度、明暗，底色和字色，里面按多大排版、缩放多少 */
-  interface Card {
-    box: (number | undefined)[];
-    rotate: string | undefined;
-    filter: string | undefined;
-    tone: string;
-    inkText: boolean;
-    front: boolean;
-    art: (number | undefined)[];
-    scale: string | undefined;
-  }
-
   const TONES: Record<string, string> = {
     '#2A2A28': 'dark',
     '#F3EEE2': 'cream',
     '#E8542F': 'orange',
   };
 
-  const box = (tag: string) => [
-    px(tag, 'left'),
-    px(tag, 'top'),
-    px(tag, 'width'),
-    px(tag, 'height'),
-  ];
-
-  // 设计稿：卡片是带 overflow: hidden 的外框，里面紧跟一层按原尺寸排版再缩放的
-  function designCards(): Card[] {
-    return [
-      ...ringOf(designFrame('page-products-ads')).matchAll(
-        /(<div style="[^"]*overflow: hidden[^"]*">)(<div style="[^"]*">)/g,
-      ),
-    ].map(([, frame = '', art = '']) => ({
-      box: box(frame),
-      rotate: style(frame, 'transform'),
-      filter: style(frame, 'filter'),
-      tone: TONES[style(frame, 'background') ?? ''] ?? '?',
-      inkText: style(frame, 'color') === '#1C1C1B',
-      front: style(frame, 'box-shadow') !== undefined,
-      art: [px(art, 'width'), px(art, 'height')],
-      scale: style(art, 'transform'),
-    }));
+  /** 一张卡片落在屏幕上的样子：中心、大小、总的转角、明暗、模糊（都换算到画布上） */
+  interface ScreenCard {
+    layer: string;
+    product: number;
+    file: string;
+    center: number[];
+    size: number[];
+    rotate: number;
+    brightness: number;
+    blur: number;
+    tone: string;
+    inkText: boolean;
+    shadow: boolean;
+    art: (number | undefined)[];
+    artScale: string | undefined;
   }
 
-  function siteCards(): Card[] {
-    return [
-      ...ringOf(site('page-products-ads')).matchAll(
-        /(<div\b[^>]*class="ring-card[^>]*>)\s*(<div\b[^>]*class="art[^>]*>)/g,
-      ),
-    ].map(([, frame = '', art = '']) => {
-      const classes = (attribute(frame, 'class') ?? '').split(/\s+/);
+  /** 「胜出」标签落在屏幕上的样子：右上角的位置、总的缩放、不透明度 */
+  interface ScreenTag {
+    product: number;
+    corner: number[];
+    scale: number;
+    opacity: number;
+  }
+
+  const r = (value: number, digits = 2) =>
+    Math.round(value * 10 ** digits) / 10 ** digits;
+
+  /** 一叠外层：translate(x, y) scale(s)，filter 里的亮度和模糊，层级 */
+  function stackOf(element: Element) {
+    const tag = element.outerHTML.slice(0, element.outerHTML.indexOf('>') + 1);
+    const [x = 0, y = 0, s = 1] = numbers(style(tag, 'transform') ?? '');
+    const filter = style(tag, 'filter') ?? '';
+    return {
+      x,
+      y,
+      s,
+      brightness: Number(/brightness\(([\d.]+)\)/.exec(filter)?.[1] ?? 1),
+      blur: Number(/blur\(([\d.]+)px\)/.exec(filter)?.[1] ?? 0),
+      z: Number(style(tag, 'z-index') ?? 0),
+    };
+  }
+
+  const openTag = (element: Element) =>
+    element.outerHTML.slice(0, element.outerHTML.indexOf('>') + 1);
+
+  /**
+   * 把一圈（设计稿或站点的 HTML）换算成屏幕上的卡片和标签，再按真正画出来的先后排好
+   * （两层各自成组，层里按 z-index，同样的按出现的顺序）。设计稿和站点的写法不一样（内联样式和类名），
+   * 比的是换算出来的结果
+   */
+  function screenRing(html: string, source: 'design' | 'site') {
+    const document = new Window().document as unknown as Document;
+    document.body.innerHTML = html;
+    const ring = document.querySelector('[role="img"]')!;
+    const layers = [...ring.children];
+    const cards: ScreenCard[] = [];
+    const tags: ScreenTag[] = [];
+    const painted: {
+      layer: number;
+      z: number;
+      order: number;
+      card: ScreenCard;
+    }[] = [];
+
+    const cardFrom = (
+      element: Element,
+      stack: ReturnType<typeof stackOf>,
+      fan: number[],
+      layer: string,
+      product: number,
+    ): ScreenCard => {
+      const tag = openTag(element);
+      const art = openTag(element.children[0]!);
+      const [left = 0, top = 0, width = 0, height = 0] = [
+        px(tag, 'left'),
+        px(tag, 'top'),
+        px(tag, 'width'),
+        px(tag, 'height'),
+      ];
+      const [dx = 0, dy = 0, turn = 0] = fan;
+      const own = numbers(style(tag, 'transform') ?? '')[0] ?? 0;
+      // 卡片中心先绕这一叠的中心转 fan 的角度、再平移，最后整叠缩放、平移
+      const cx = left + width / 2;
+      const cy = top + height / 2;
+      const rad = (turn * Math.PI) / 180;
+      const fx = cx * Math.cos(rad) - cy * Math.sin(rad) + dx;
+      const fy = cx * Math.sin(rad) + cy * Math.cos(rad) + dy;
+      const classes = (attribute(tag, 'class') ?? '').split(/\s+/);
+      const ownFilter = style(tag, 'filter') ?? '';
+      const ownBrightness = Number(
+        /brightness\(([\d.]+)\)/.exec(ownFilter)?.[1] ?? 1,
+      );
       return {
-        box: box(frame),
-        rotate: style(frame, 'transform'),
-        filter: style(frame, 'filter'),
+        layer,
+        product,
+        file: imageFiles(element.outerHTML)[0] ?? '',
+        center: [r(stack.x + stack.s * fx, 1), r(stack.y + stack.s * fy, 1)],
+        size: [r(width * stack.s, 1), r(height * stack.s, 1)],
+        rotate: r(turn + own),
+        brightness: r(stack.brightness * ownBrightness, 3),
+        blur: r(stack.blur * stack.s, 3),
         tone:
-          classes.find((name) => Object.values(TONES).includes(name)) ?? '?',
-        inkText: classes.includes('ink-text'),
-        front: classes.includes('front'),
+          source === 'design'
+            ? (TONES[style(tag, 'background') ?? ''] ?? '?')
+            : (classes.find((name) => Object.values(TONES).includes(name)) ??
+              '?'),
+        inkText:
+          source === 'design'
+            ? style(tag, 'color') === '#1C1C1B'
+            : classes.includes('ink-text'),
+        shadow:
+          source === 'design'
+            ? style(tag, 'box-shadow') !== undefined
+            : classes.includes('front'),
         art: [px(art, 'width'), px(art, 'height')],
-        scale: style(art, 'transform'),
+        artScale: style(art, 'transform'),
       };
+    };
+
+    layers.forEach((layer, layerIndex) => {
+      const name = layerIndex === 0 ? 'back' : 'front';
+      [...layer.children].forEach((element, product) => {
+        const stack = stackOf(element);
+        for (const child of element.children) {
+          const isTag = /胜出$/.test(child.textContent ?? '');
+          if (isTag) {
+            const tag = openTag(child);
+            const [scale = 1] = numbers(
+              (style(tag, 'transform') ?? '').replace('translateX(-100%)', ''),
+            );
+            tags.push({
+              product,
+              corner: [
+                r(stack.x + stack.s * (px(tag, 'left') ?? 0), 1),
+                r(stack.y + stack.s * (px(tag, 'top') ?? 0), 1),
+              ],
+              scale: r(stack.s * scale, 3),
+              opacity: Number(style(tag, 'opacity') ?? 1),
+            });
+            continue;
+          }
+          // 后面的版本外面包着一层摊开用的（亮起来时 translate + rotate），胜出的那张没有
+          const wrapped = name === 'back';
+          const card = wrapped ? child.children[0]! : child;
+          const fan = wrapped
+            ? numbers(style(openTag(child), 'transform') ?? '')
+            : [];
+          const screen = cardFrom(card, stack, fan, name, product);
+          cards.push(screen);
+          painted.push({
+            layer: layerIndex,
+            z: stack.z,
+            order: painted.length,
+            card: screen,
+          });
+        }
+      });
     });
+
+    const paintOrder = painted
+      .sort((a, b) => a.layer - b.layer || a.z - b.z || a.order - b.order)
+      .map(({ card }) => card.file || `${card.product}:${card.layer}`);
+    return { cards, tags, paintOrder, layers: layers.length };
   }
 
-  it('整圈是一个带说明的 role="img"，里面的图 alt 都留空', () => {
+  it('整圈是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
     const html = site('page-products-ads');
     const label =
       /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
     expect(html.match(/role="img"/g)).toHaveLength(1);
-    expect(label).toMatch(/^示例：七个不同产品的广告。/);
+    expect(label).toBe(ADS_RING_STILL_LABEL);
     for (const { img } of images(ringOf(html))) {
       expect(img).toMatch(/\salt(?:=""|[\s>])/);
     }
@@ -383,12 +495,68 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
     expect(images(ringOf(html))).toHaveLength(images(html).length);
   });
 
-  it('19 张卡片的位置、大小、角度、明暗、底色和缩放都和设计稿一样，叠放的顺序也一样', () => {
-    const design = designCards();
+  it('分两层：下面一层只有七个产品后面的版本（各两张），上面一层只有七张胜出的和标签', () => {
+    const design = screenRing(designFrame('page-products-ads'), 'design');
+    const ours = screenRing(site('page-products-ads'), 'site');
 
-    expect(design).toHaveLength(19);
-    expect(design.filter((card) => card.front)).toHaveLength(7);
-    expect(siteCards()).toEqual(design);
+    for (const ring of [design, ours]) {
+      expect(ring.layers).toBe(2);
+      expect(ring.cards.filter((card) => card.layer === 'back')).toHaveLength(
+        14,
+      );
+      expect(ring.cards.filter((card) => card.layer === 'front')).toHaveLength(
+        7,
+      );
+      expect(
+        ring.cards.every((card) => card.shadow === (card.layer === 'front')),
+      ).toBe(true);
+      for (let product = 0; product < 7; product += 1) {
+        expect(
+          ring.cards.filter(
+            (card) => card.product === product && card.layer === 'back',
+          ),
+        ).toHaveLength(2);
+      }
+    }
+    // 站点上两层各自成组，下面一层的层级低
+    const html = site('page-products-ads');
+    expect(html).toMatch(/class="ring-layer back[^"]*"/);
+    expect(html.indexOf('ring-layer back')).toBeLessThan(
+      html.indexOf('ring-layer front'),
+    );
+  });
+
+  it('静态帧下 21 张卡片落在屏幕上的位置、大小、转角、明暗、模糊、底色和缩放都和设计稿算出来的一样', () => {
+    const design = screenRing(designFrame('page-products-ads'), 'design');
+    const ours = screenRing(site('page-products-ads'), 'site');
+
+    expect(design.cards).toHaveLength(21);
+    expect(ours.cards).toEqual(design.cards);
+  });
+
+  it('画出来的先后（谁压着谁）和设计稿一样', () => {
+    const design = screenRing(designFrame('page-products-ads'), 'design');
+    const ours = screenRing(site('page-products-ads'), 'site');
+
+    expect(ours.paintOrder).toEqual(design.paintOrder);
+    // 胜出的七张都画在所有后面的版本之后
+    expect(design.paintOrder.slice(14).sort()).toEqual(
+      design.cards
+        .filter((card) => card.layer === 'front')
+        .map((card) => card.file)
+        .sort(),
+    );
+  });
+
+  it('「胜出」标签一共 7 处，跟着这一叠缩放：位置、大小、不透明度和设计稿算出来的一样', () => {
+    const design = screenRing(designFrame('page-products-ads'), 'design');
+    const ours = screenRing(site('page-products-ads'), 'site');
+
+    expect(design.tags).toHaveLength(7);
+    expect(ours.tags).toEqual(design.tags);
+    expect(
+      textRuns(site('page-products-ads')).filter((run) => run === '胜出'),
+    ).toHaveLength(7);
   });
 
   it('抠图在卡片里的位置和大小和设计稿一样', () => {
@@ -400,7 +568,10 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
         )
         .map((img) => [
           imageFiles(img)[0],
-          ...box(img),
+          px(img, 'left'),
+          px(img, 'top'),
+          px(img, 'width'),
+          px(img, 'height'),
           style(img, 'transform'),
         ]);
 
@@ -413,38 +584,19 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
     expect(cutouts(site('page-products-ads'))).toEqual(design);
   });
 
-  it('「胜出」小标签一共 7 处，位置和大小档位和设计稿一样', () => {
-    // 字号对应远近：正中间 14px，往两边依次 12、10、9
-    const DEPTH_BY_FONT: Record<string, string> = {
-      '14px': 'depth-0',
-      '12px': 'depth-1',
-      '10px': 'depth-2',
-      '9px': 'depth-3',
-    };
-    const design = [
-      ...designFrame('page-products-ads').matchAll(
-        /<span style="[^"]*border-radius: 999px[^"]*">(?=<span[^>]*><\/span>胜出)/g,
-      ),
-    ].map(([tag]) => [
-      px(tag, 'left'),
-      px(tag, 'top'),
-      DEPTH_BY_FONT[style(tag, 'font-size') ?? ''],
-    ]);
-    const ours = [
-      ...site('page-products-ads').matchAll(
-        /<span\b[^>]*class="tag depth-\d[^>]*>/g,
-      ),
-    ].map(([tag]) => [
-      px(tag, 'left'),
-      px(tag, 'top'),
-      /depth-\d/.exec(tag)?.[0],
-    ]);
+  it('七个位置的数和 design/motion.md 第 2 屏的表一样', () => {
+    const table = designMotion.slice(
+      designMotion.indexOf('### 第 2 屏 ClinkAI Ads'),
+      designMotion.indexOf('怎么转：'),
+    );
+    const row = (name: string) =>
+      numbers(new RegExp(`\\| ${name} \\|([^\\n]+)`).exec(table)?.[1] ?? '');
 
-    expect(design).toHaveLength(7);
-    expect(ours).toEqual(design);
-    expect(
-      textRuns(site('page-products-ads')).filter((run) => run === '胜出'),
-    ).toHaveLength(7);
+    expect(RING_PLACES.map((p) => p.place)).toEqual(row('位置的值'));
+    expect(RING_PLACES.map((p) => p.x)).toEqual(row('中心的横坐标'));
+    expect(RING_PLACES.map((p) => p.height)).toEqual(row('胜出那张的高'));
+    expect(RING_PLACES.map((p) => p.brightness)).toEqual(row('亮度'));
+    expect(RING_PLACES.map((p) => p.blur)).toEqual(row('模糊（px）'));
   });
 
   it('这一屏不放结果数字：除了编号和「7 个虚构品牌」，没有别的数字', () => {
@@ -829,7 +981,7 @@ describe('子页面：图片走站点统一的图片管线', () => {
 
   it('第 1 屏只有字，下面两屏的图全部延迟加载', () => {
     expect(images(site('page-products'))).toHaveLength(0);
-    expect(images(productsPage)).toHaveLength(19 + 4);
+    expect(images(productsPage)).toHaveLength(21 + 4);
     for (const { img } of images(productsPage)) {
       expect(img).toContain('loading="lazy"');
     }
@@ -864,7 +1016,7 @@ describe('子页面：素材和文案的规则', () => {
   it('第 2 屏（广告）只用广告图片和产品抠图，不放达人素材', () => {
     const files = new Set(imageFiles(site('page-products-ads')));
 
-    expect(files.size).toBe(19);
+    expect(files.size).toBe(21);
     for (const file of files) {
       expect(['ad-image', 'product-cutout'], file).toContain(
         assets.get(file)?.kind,

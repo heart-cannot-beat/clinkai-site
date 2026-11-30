@@ -161,13 +161,16 @@ function spokenText(root: Element): string[] {
 }
 
 describe('产品页：第 3 屏包在场景里', () => {
-  it('一个场景 products-creators，外层 4.6 个屏高，里面是星图这一屏；前两屏没有动效', () => {
+  it('一个场景 products-creators，外层 4.6 个屏高，里面是星图这一屏；第 1 屏没有动效，第 2 屏是 products-ads', () => {
     const scenes = [
       ...productsPage.matchAll(/<div[^>]*\sdata-scene="([^"]+)"[^>]*>/g),
     ];
 
-    expect(scenes.map((match) => match[1])).toEqual(['products-creators']);
-    expect(scenes[0]![0]).toContain(`--scene-length: ${STAR_MAP_SCENE_LENGTH}`);
+    expect(scenes.map((match) => match[1])).toEqual([
+      'products-ads',
+      'products-creators',
+    ]);
+    expect(scenes[1]![0]).toContain(`--scene-length: ${STAR_MAP_SCENE_LENGTH}`);
 
     const position = (needle: string) => productsPage.indexOf(needle);
     const start = position('data-scene="products-creators"');

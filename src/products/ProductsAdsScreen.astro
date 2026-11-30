@@ -1,63 +1,101 @@
 ---
 // 我们的产品 · 第 2 屏：ClinkAI Ads，七个不同的示例产品站成一圈。
-// 静态帧：design/screens/page-products-ads.html。这一屏还没有设计动效（design/motion.md），按静态做。
+// 静态帧：design/screens/page-products-ads.html（Halfmile 在中间、亮着的那一刻）。数据在 ads-ring.ts。
+// 每个产品是一叠，作为一个整体：外层一个 transform（平移、缩放）加明暗，里面的卡片和标签都相对这一叠的中心。
+// 分两层画：下面一层是七个产品后面的版本，上面一层是七张胜出的和「胜出」标签，同一个产品在两层里用同一个变换，
+// 这样旁边产品后面的版本不会盖住任何一张胜出的（design/motion.md「第 2 屏」）。
 // 整圈是展示用的：一个带说明的 role="img"，里面的图 alt 都留空。
 // 只用广告图片和产品抠图；每个产品最前面那张带「胜出」，只是演示，不放结果数字。
+//
+// 动效（#56）：场景 products-ads，一个屏高，按时间自己播、不绑滚动进度（Scene 的 clock）：
+// 每 3.2 秒自己转一格，也可以用手拖、点旁边的产品、按键盘上的「上一个产品」「下一个产品」。
+// 动法在 products-ads.scene.ts 和 ads-ring-motion.ts。手机、微信内置浏览器、「减少动态效果」、
+// 没开脚本时不播、不能用手转，就是这里写的这一帧；data-* 是给场景模块找东西用的，不影响画面。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import { ADS_RING_STILL_LABEL } from '../data/products';
 import Screen from '../home/Screen.astro';
-import { RING_DEPTHS, ringPaintOrder } from './ads-ring';
+import Scene from '../scenes/Scene.astro';
+import {
+  RING_PRODUCTS,
+  ringFanTransform,
+  ringPose,
+  ringStackStyle,
+  ringTagStyle,
+} from './ads-ring';
 import DemoButton from './DemoButton.astro';
 import ProductHeading from './ProductHeading.astro';
 import RingCard from './RingCard.astro';
+import ScreenControls from './ScreenControls.astro';
 
-// 后画的压在先画的上面：先是所有后面的版本，再是所有最前面的，最后是「胜出」小标签
-const products = ringPaintOrder();
+// 静态帧：第 i 个产品在位置 i，正中间的那个亮着（后面的版本摊开、标签变大）
+const MIDDLE = 3;
+const stacks = RING_PRODUCTS.map((product, index) => {
+  const { transform, filter, zIndex } = ringStackStyle(ringPose(index));
+  const lit = index === MIDDLE ? 1 : 0;
+  const tag = ringTagStyle(lit, lit);
+  return {
+    product,
+    style: [
+      `transform: ${transform}`,
+      filter ? `filter: ${filter}` : '',
+      `z-index: ${zIndex}`,
+    ]
+      .filter(Boolean)
+      .join('; '),
+    fan: (['left', 'right'] as const).map((side) =>
+      ringFanTransform(side, lit),
+    ),
+    tagStyle: `left: ${product.tag.left}px; top: ${product.tag.top}px; transform: ${tag.transform}; opacity: ${tag.opacity}`,
+  };
+});
 
 // 写成一整行的字符串：源码里折行会在中文之间多出一个空格
 const EXAMPLE_NOTE =
   '示例广告 · 7 个虚构品牌（Nookbot、Dawnroast、Fieldcell、Halfmile、Acme Charge、Dewlab、Nibbl），非真实客户 · 只演示过程，不代表真实投放结果';
 ---
 
-<Screen name="page-products-ads" background="ink" text="paper">
-  <SiteHeader tone="paper" current="products" decorative />
+<Scene name="products-ads" length={1} clock>
+  <Screen name="page-products-ads" background="ink" text="paper">
+    <SiteHeader tone="paper" current="products" decorative />
 
-  <div
-    class="ring"
-    role="img"
-    aria-label="示例：七个不同产品的广告。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；中间的最近、最大，越往两边越远、越小越暗"
-  >
-    {products.flatMap((product) =>
-      product.back.map((card) => (
-        <RingCard card={card} look={RING_DEPTHS[product.depth].back} />
-      )),
-    )}
-    {products.map((product) => (
-      <RingCard
-        card={product.front}
-        look={RING_DEPTHS[product.depth].front}
-        front
-      />
-    ))}
-    <div class="tags" aria-hidden="true">
-      {products.map((product) => (
-        <span
-          class={`tag depth-${product.depth}`}
-          style={`left: ${product.tag.left}px; top: ${product.tag.top}px`}
-        >
-          <span class="tag-dot" />
-          胜出
-        </span>
-      ))}
+    <div class="ring" role="img" aria-label={ADS_RING_STILL_LABEL} data-ring>
+      <div class="ring-layer back">
+        {stacks.map(({ product, style, fan }, index) => (
+          <div class="ring-stack" style={style} data-ring-stack={index}>
+            {product.back.map((card, side) => (
+              <div
+                class="fan"
+                style={fan[side] ? `transform: ${fan[side]}` : undefined}
+                data-ring-fan={side === 0 ? 'left' : 'right'}
+              >
+                <RingCard card={card} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="ring-layer front">
+        {stacks.map(({ product, style, tagStyle }, index) => (
+          <div class="ring-stack" style={style} data-ring-stack={index}>
+            <RingCard card={product.front} front />
+            <span class="tag" style={tagStyle} data-ring-tag>
+              <span class="tag-dot" />
+              胜出
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
 
-  <ProductHeading label="01 / ClinkAI Ads · 广告测试" name="ClinkAI Ads" />
-  <p class="example-note">{EXAMPLE_NOTE}</p>
+    <ScreenControls />
+    <ProductHeading label="01 / ClinkAI Ads · 广告测试" name="ClinkAI Ads" />
+    <p class="example-note">{EXAMPLE_NOTE}</p>
 
-  <DemoButton />
-  <ScreenCorners tone="paper" decorative />
-</Screen>
+    <DemoButton />
+    <ScreenCorners tone="paper" decorative />
+  </Screen>
+</Scene>
 
 <style>
   .ring {
@@ -66,73 +104,56 @@ const EXAMPLE_NOTE =
     z-index: var(--z-back);
   }
 
-  .tags {
+  /* 两层各自成一组：一层里的层级只在这一层里比，后面的版本永远在胜出的下面 */
+  .ring-layer {
     position: absolute;
     inset: 0;
   }
 
-  /* 「胜出」小标签：米色胶囊，前面一个墨色小点。越远的产品，标签越小越淡 */
+  .back {
+    z-index: 1;
+  }
+
+  .front {
+    z-index: 2;
+  }
+
+  /* 一叠：一个没有大小的点，放在这一叠的中心；里面的东西都相对它 */
+  .ring-stack {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .fan {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  /* 「胜出」小标签：米色胶囊，前面一个墨色小点。右上角对着胜出那张的右上角，跟着这一叠一起缩放 */
   .tag {
     position: absolute;
     display: flex;
     align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
     border-radius: var(--radius-pill);
     background: var(--sample-card-cream);
     color: var(--ink);
+    font-size: var(--text-small);
     line-height: 1.5;
     white-space: nowrap;
+    transform-origin: 100% 0;
   }
 
   .tag-dot {
-    border-radius: 50%;
-    background: var(--ink);
-  }
-
-  .depth-0 {
-    gap: 7px;
-    padding: 6px 13px;
-    font-size: 14px;
-  }
-
-  .depth-0 .tag-dot {
     width: 7px;
     height: 7px;
-  }
-
-  .depth-1 {
-    gap: 6px;
-    padding: 4px 10px;
-    font-size: 12px;
-    opacity: 0.95;
-  }
-
-  .depth-1 .tag-dot {
-    width: 6px;
-    height: 6px;
-  }
-
-  .depth-2 {
-    gap: 5px;
-    padding: 3px 8px;
-    font-size: 10px;
-    opacity: 0.85;
-  }
-
-  .depth-2 .tag-dot {
-    width: 5px;
-    height: 5px;
-  }
-
-  .depth-3 {
-    gap: 4px;
-    padding: 2px 7px;
-    font-size: 9px;
-    opacity: 0.7;
-  }
-
-  .depth-3 .tag-dot {
-    width: 4px;
-    height: 4px;
+    border-radius: 50%;
+    background: var(--ink);
   }
 
   /* 「示例」说明：虚构品牌内容旁边必须有 */
@@ -146,5 +167,32 @@ const EXAMPLE_NOTE =
     color: rgba(230, 228, 223, 0.6);
     pointer-events: none;
     z-index: var(--z-chrome);
+  }
+
+  /* —— 动效（#56）。下面这些只在动效模式下、场景建好以后起作用，静态帧不受影响 —— */
+
+  /* 可以用手转：「可抓」的手形，拖的时候是「抓住」；竖着划交给页面滚动；
+     图片不能被浏览器当成图片拖走，文字不能被选中 */
+  :global(:root[data-scene-mode='motion'] [data-scene-ready]) .ring {
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-ready])
+    .ring:global(.dragging) {
+    cursor: grabbing;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-ready])
+    .ring
+    :global(img) {
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-ready]) .ring-stack {
+    will-change: transform, filter;
   }
 </style>

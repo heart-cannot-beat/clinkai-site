@@ -127,6 +127,23 @@ describe('钟：固定层六成进了视口时开始走', () => {
     expect(clock.time).toBe(before + 80);
   });
 
+  it('running：开始了、在视口里、页面可见、没按暂停时才是 true（#56）', () => {
+    const { fake, clock } = clockOn();
+    expect(clock.running).toBe(false);
+    fake.showRatio(0.6);
+    expect(clock.running).toBe(true);
+    clock.pause();
+    expect(clock.running).toBe(false);
+    clock.resume();
+    fake.setPageVisible(false);
+    expect(clock.running).toBe(false);
+    fake.setPageVisible(true);
+    fake.showRatio(0);
+    expect(clock.running).toBe(false);
+    fake.showRatio(0.2);
+    expect(clock.running).toBe(true);
+  });
+
   it('没开始就按了暂停：露出六成时算开始了，但不走', () => {
     const { fake, clock } = clockOn();
     clock.pause();

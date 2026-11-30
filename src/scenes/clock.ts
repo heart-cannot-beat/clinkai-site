@@ -71,6 +71,11 @@ export interface SceneClock {
   readonly started: boolean;
   /** 按了暂停 */
   readonly paused: boolean;
+  /**
+   * 现在在走：开始了、在视口里、页面可见、没按暂停。
+   * 产品页第 2 屏用它判断「暂停时用手转」要不要自己推时间（#56）
+   */
+  readonly running: boolean;
   /** 每走一帧调用一次；登记时先按当前时间调用一次 */
   onFrame(render: (time: number) => void): void;
   /** 开始走的那一刻调用（只有一次）；已经开始了就马上调用 */
@@ -151,6 +156,9 @@ export function createSceneClock(
     },
     get paused() {
       return paused;
+    },
+    get running() {
+      return running;
     },
     onFrame(render) {
       renders.push(render);
