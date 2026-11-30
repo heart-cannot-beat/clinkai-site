@@ -1,8 +1,17 @@
 // 场景运行时：定下这一页是动效还是静态帧；动效时才加载 GSAP，给每个场景建一条时间线，
 // 绑到这一屏的滚动进度上。固定在屏幕上靠样式里的 position: sticky（Scene.astro），
 // ScrollTrigger 在这里只做「滚到哪，时间线就到哪」这一件事，不用它自己的固定功能。
+// 按时间自己播的场景（defineClockScene，W-01 加）不建时间线，给它一个自己的钟（clock.ts）；
+// 一页上全是这种场景时不加载 GSAP。
 // 浏览器里的接线在 start.ts；这个文件不直接碰 window，方便测试。
-import type { Gsap, SceneBuild } from './define';
+import { createSceneClock, type ClockEnvironment } from './clock';
+import {
+  isClockScene,
+  type ClockScene,
+  type Gsap,
+  type SceneBuild,
+  type SceneDefinition,
+} from './define';
 import { SCENE_MODE_ATTRIBUTE, type SceneMode } from './mode';
 import type { SceneLoader } from './registry';
 
@@ -15,6 +24,8 @@ export const STICKY_SELECTOR = '[data-scene-sticky]';
  * 样式可以靠它把「进度 0 时不该露面」的东西先藏着。
  */
 export const SCENE_READY_ATTRIBUTE = 'data-scene-ready';
+/** 按时间自己播的场景，外层上记着它（Scene.astro 的 clock）。运行时据此决定要不要加载 GSAP */
+export const SCENE_CLOCK_ATTRIBUTE = 'data-scene-clock';
 
 export interface GsapBundle {
   gsap: Gsap;
@@ -33,8 +44,10 @@ export interface SceneRuntimeOptions {
   readMode(): SceneMode;
   /** 环境变了（窗口拉窄到手机的宽度、开关「减少动态效果」）时调用 onChange */
   watchMode(onChange: () => void): void;
-  /** 加载 GSAP 和 ScrollTrigger。只在动效模式下才会被调用 */
+  /** 加载 GSAP 和 ScrollTrigger。只在动效模式下、页面上有绑滚动的场景时才会被调用 */
   loadGsap(): Promise<GsapBundle>;
+  /** 按时间自己播的场景用的钟要看的浏览器里的东西。页面上有这种场景时必须给 */
+  clockEnvironment?: ClockEnvironment;
   /** 出错时报到哪里，默认 console.error */
   report?(error: unknown): void;
 }
@@ -61,6 +74,43 @@ function sceneName(scene: HTMLElement): string {
   return scene.getAttribute('data-scene') ?? '';
 }
 
+const isClockShell = (scene: HTMLElement) =>
+  scene.hasAttribute(SCENE_CLOCK_ATTRIBUTE);
+
+function stickyOf(scene: HTMLElement): HTMLElement {
+  const sticky = scene.querySelector<HTMLElement>(STICKY_SELECTOR);
+  if (!sticky) throw new Error(`场景「${sceneName(scene)}」里没有固定层`);
+  return sticky;
+}
+
+/** 按时间自己播的场景：给它一个钟，交给场景模块；退回静态帧时先停钟，再让场景模块改回去 */
+function bindClockScene(
+  scene: HTMLElement,
+  definition: ClockScene,
+  environment: ClockEnvironment | undefined,
+): () => void {
+  const name = sceneName(scene);
+  if (!isClockShell(scene)) {
+    throw new Error(
+      `场景「${name}」是按时间自己播的（defineClockScene），Scene 要加 clock`,
+    );
+  }
+  if (!environment) {
+    throw new Error(`场景「${name}」按时间自己播，运行时没有拿到钟要用的环境`);
+  }
+  const clock = createSceneClock(stickyOf(scene), environment);
+  try {
+    const cleanup = definition.build({ sticky: stickyOf(scene), clock });
+    return () => {
+      clock.destroy();
+      cleanup?.();
+    };
+  } catch (error) {
+    clock.destroy();
+    throw error;
+  }
+}
+
 /** 给一个场景建时间线、绑进度，再交给场景模块往上加东西 */
 function bindScene(
   gsap: Gsap,
@@ -68,8 +118,12 @@ function bindScene(
   build: SceneBuild,
 ): (() => void) | void {
   const name = sceneName(scene);
-  const sticky = scene.querySelector<HTMLElement>(STICKY_SELECTOR);
-  if (!sticky) throw new Error(`场景「${name}」里没有固定层`);
+  if (isClockShell(scene)) {
+    throw new Error(
+      `场景「${name}」的 Scene 加了 clock，场景模块却是绑滚动进度的（defineScene）`,
+    );
+  }
+  const sticky = stickyOf(scene);
 
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
@@ -120,7 +174,7 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
   let turn = 0;
   let teardown: (() => void) | undefined;
 
-  async function loadBuilds(): Promise<SceneBuild[]> {
+  async function loadBuilds(): Promise<SceneDefinition[]> {
     return Promise.all(
       options.scenes.map(async (scene) => {
         const name = sceneName(scene);
@@ -142,30 +196,49 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
     if (mode === 'static' || options.scenes.length === 0) return;
 
     try {
-      const [{ gsap, ScrollTrigger }, builds] = await Promise.all([
-        options.loadGsap(),
+      // 页面上全是按时间自己播的场景时不加载 GSAP
+      const needsGsap = options.scenes.some((scene) => !isClockShell(scene));
+      const [bundle, builds] = await Promise.all([
+        needsGsap ? options.loadGsap() : null,
         loadBuilds(),
       ]);
       if (current !== turn) return;
 
-      gsap.registerPlugin(ScrollTrigger);
-      // 建在一个 context 里：退回静态帧时一次还原所有样式、停掉所有时间线
-      const context = gsap.context(() => {});
+      // 绑滚动的场景建在一个 GSAP context 里：退回静态帧时一次还原所有样式、停掉所有时间线
+      bundle?.gsap.registerPlugin(bundle.ScrollTrigger);
+      const context = bundle?.gsap.context(() => {});
       const cleanups: (() => void)[] = [];
       teardown = () => {
-        context.revert();
+        context?.revert();
         for (const cleanup of cleanups) cleanup();
         for (const scene of options.scenes) {
           scene.removeAttribute(SCENE_READY_ATTRIBUTE);
         }
       };
-      context.add(() => {
+      const bindAll = () => {
         options.scenes.forEach((scene, index) => {
-          const cleanup = bindScene(gsap, scene, builds[index]!);
+          const definition = builds[index]!;
+          let cleanup: (() => void) | void;
+          if (isClockScene(definition)) {
+            cleanup = bindClockScene(
+              scene,
+              definition,
+              options.clockEnvironment,
+            );
+          } else {
+            if (!bundle) {
+              throw new Error(
+                `场景「${sceneName(scene)}」是绑滚动进度的（defineScene），Scene 却加了 clock`,
+              );
+            }
+            cleanup = bindScene(bundle.gsap, scene, definition);
+          }
           if (cleanup) cleanups.push(cleanup);
           scene.setAttribute(SCENE_READY_ATTRIBUTE, '');
         });
-      });
+      };
+      if (context) context.add(bindAll);
+      else bindAll();
     } catch (error) {
       if (current !== turn) return;
       // GSAP 没加载成功，或者某个场景写错了：整页退回静态帧，不留半截动效

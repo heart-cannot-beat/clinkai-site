@@ -5,11 +5,12 @@ import { SOUND_TOGGLE_LABEL } from '../src/data/site';
 import IndexPage from '../src/pages/index.astro';
 import type { SceneTimeline } from '../src/scenes/define';
 import type { SceneMode } from '../src/scenes/mode';
+import { fakeClockEnvironment } from '../src/scenes/test-helpers';
 
-// 首页的声音（M-10，#38）：六屏一起接到骨架的运行时上（真的场景模块、真的 GSAP 内核，
-// ScrollTrigger 换成假的），浏览器的音频上下文换成假的，只记下建了几个、发了几个音。
+// 首页的声音（M-10，#38）：五屏一起接到骨架的运行时上（真的场景模块、真的 GSAP 内核，
+// ScrollTrigger 换成假的；按时间自己播的版本墙用假的钟），浏览器的音频上下文换成假的，只记下建了几个、发了几个音。
 // - 各屏左下角的圆点是同一个开关；第 6 屏的设计稿没有圆点，也就没有开关。
-// - 声音关着时整页滚个来回，不响，也不创建音频上下文。
+// - 声音关着时整页滚个来回、版本墙播一整圈，不响，也不创建音频上下文。
 // - 开着时第 4 屏滚过 0.75、第 6 屏滚过 0.6 各响一声「叮」。
 // - 静态帧（手机、微信内置浏览器、「减少动态效果」）下场景模块不加载：没有开关，也没有声音。
 // 每个测试重新加载一遍模块，拿到一个新的全站 sound（它记着开没开、建没建过音频上下文）。
@@ -122,6 +123,7 @@ async function open(mode: SceneMode = 'motion') {
     ]),
   );
   const report = vi.fn();
+  const clock = fakeClockEnvironment();
   await runtime
     .createSceneRuntime({
       root: document.documentElement,
@@ -130,6 +132,7 @@ async function open(mode: SceneMode = 'motion') {
       readMode: () => mode,
       watchMode: () => {},
       loadGsap: async () => ({ gsap, ScrollTrigger }),
+      clockEnvironment: clock.environment,
       report,
     })
     .apply();
@@ -144,11 +147,15 @@ async function open(mode: SceneMode = 'motion') {
     report,
     loaded,
     sound,
-    scenes: scenes.map((scene) => scene.dataset.scene!),
+    clock,
+    /** 绑滚动进度的那几屏（版本墙按时间自己播，不在里面） */
+    scenes: scenes
+      .map((scene) => scene.dataset.scene!)
+      .filter((name) => timelines.has(name)),
     toggles: () => [
       ...document.querySelectorAll<HTMLElement>('button.sound-toggle'),
     ],
-    /** 开关在哪一屏（第 3 屏两拍：data-screen 是拍的名字） */
+    /** 开关在哪一屏 */
     screenOf: (element: Element) =>
       element.closest<HTMLElement>('[data-screen]')!.dataset.screen,
     /**
@@ -173,14 +180,13 @@ const click = (button: HTMLElement) =>
   );
 
 describe('首页的声音开关（M-10）', () => {
-  it('动效模式：第 1 到第 5 屏左下角的圆点都换成开关，每屏只画一个点；第 6 屏的设计稿没有圆点，没有开关', async () => {
+  it('动效模式：首屏、版本墙、第 4、5 屏左下角的圆点都换成开关，每屏只画一个点；第 6 屏的设计稿没有圆点，没有开关', async () => {
     const page = await open();
 
     expect(page.report).not.toHaveBeenCalled();
     expect(page.toggles().map(page.screenOf)).toEqual([
       '01-hero',
-      '02-wall',
-      '03b-next-round',
+      '02-wall-renew',
       '04-creators',
       '05-layers',
     ]);
@@ -211,7 +217,7 @@ describe('首页的声音开关（M-10）', () => {
     }
   });
 
-  it('是同一个开关：点第 4 屏的，所有开关一起按下；再点第 2 屏的，一起抬起', async () => {
+  it('是同一个开关：点第 4 屏的，所有开关一起按下；再点版本墙的，一起抬起', async () => {
     const page = await open();
     const pressed = () =>
       page.toggles().map((toggle) => toggle.getAttribute('aria-pressed'));
@@ -221,19 +227,27 @@ describe('首页的声音开关（M-10）', () => {
     click(toggleOn('04-creators'));
     await settle();
     expect(page.sound.on).toBe(true);
-    expect(pressed()).toEqual(Array(5).fill('true'));
+    expect(pressed()).toEqual(Array(4).fill('true'));
 
-    click(toggleOn('02-wall'));
+    click(toggleOn('02-wall-renew'));
     await settle();
     expect(page.sound.on).toBe(false);
-    expect(pressed()).toEqual(Array(5).fill('false'));
+    expect(pressed()).toEqual(Array(4).fill('false'));
   });
 });
 
 describe('首页的「叮」（M-10）', () => {
-  it('声音关着：整页每一屏滚到底再滚回来，一声不响，也不创建音频上下文', async () => {
+  it('声音关着：整页每一屏滚到底再滚回来、版本墙播一整圈，一声不响，也不创建音频上下文', async () => {
     const page = await open();
 
+    expect(page.scenes).toEqual([
+      '01-hero',
+      '04-creators',
+      '05-layers',
+      '06-ending',
+    ]);
+    page.clock.showRatio(1);
+    page.clock.advance(25_000, 50);
     for (const name of page.scenes) page.walk(name, 0, 1);
     for (const name of [...page.scenes].reverse()) page.walk(name, 1, 0);
 
@@ -273,6 +287,21 @@ describe('首页的「叮」（M-10）', () => {
     page.walk('06-ending', 1, 0);
     page.walk('04-creators', 1, 0);
     expect(rings()).toBe(2);
+  });
+});
+
+describe('版本墙这一屏不响（design/motion.md「02 版本墙：自己翻新」）', () => {
+  it('开着声音，进场、三轮翻新、翻回第 1 轮，一声不响', async () => {
+    const page = await open();
+    click(page.toggles()[0]!);
+    await settle();
+    const clink = vi.spyOn(page.sound, 'clink');
+
+    page.clock.showRatio(1);
+    page.clock.advance(25_000, 50);
+
+    expect(page.sound.on).toBe(true);
+    expect(clink).not.toHaveBeenCalled();
   });
 });
 

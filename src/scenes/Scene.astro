@@ -14,9 +14,14 @@ interface Props {
   name: string;
   /** 外层有几个屏高。滚完「length − 1」个屏高，进度从 0 走到 1 */
   length: number;
+  /**
+   * 按时间自己播、不绑滚动进度（场景模块用 defineClockScene，W-01 加）。
+   * 外层照样是 length 个屏高、里面照样固定，只是画面跟着这一屏自己的钟走
+   */
+  clock?: boolean;
 }
 
-const { name, length } = Astro.props;
+const { name, length, clock = false } = Astro.props;
 
 if (!sceneLoaders.has(name)) {
   throw new Error(`场景「${name}」没有对应的 ${name}.scene.ts`);
@@ -30,7 +35,12 @@ if (!(length > 1)) {
 
 {/* 赶在这一屏画出来之前定下动效还是静态帧，页面不会先按静态的高度排一遍再跳 */}
 <script is:inline set:html={sceneBootScript} />
-<div class="scene" data-scene={name} style={`--scene-length: ${length}`}>
+<div
+  class="scene"
+  data-scene={name}
+  data-scene-clock={clock ? '' : undefined}
+  style={`--scene-length: ${length}`}
+>
   <div class="sticky" data-scene-sticky>
     <slot />
   </div>

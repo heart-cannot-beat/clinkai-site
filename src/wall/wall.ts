@@ -21,8 +21,10 @@ export interface DesignTile {
   language: string | null;
   /** 中间最大的母版：第 2 屏的动画从它开始 */
   keyVisual: boolean;
-  /** 第 3 屏被抽出来放大的那一张；灰墙里它的位置空着 */
+  /** 这一轮的赢家：其余变暗时它原地抬起来，下一轮里它留在原位 */
   winner: boolean;
+  /** 只有 rounds.json 里有：上一轮的赢家，这一轮里留在原位、内容不变 */
+  carriedOver?: boolean;
   /** 小图内部的内容。图片地址是设计稿里的相对路径 ../assets/img/… */
   html: string;
 }
@@ -191,7 +193,18 @@ function tileData(tile: WallTile): string {
 }
 
 /**
- * 把小图排成静态 HTML，一行一张。坐标是设计稿 1440×900 画布上的像素。
+ * 一张小图的 HTML，设计稿里的写法。坐标是设计稿 1440×900 画布上的像素。
+ * stylePrefix 写在位置前面（静态帧里翻到一半的那几张，样式最前面是 transform 和 filter）。
+ */
+export function tileHtml(
+  tile: WallTile,
+  { stylePrefix = '', attributes = '' } = {},
+): string {
+  return `<div${attributes} style="${stylePrefix}position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`;
+}
+
+/**
+ * 把小图排成静态 HTML，一行一张。
  * withoutWinner：第 3 屏的灰墙，不输出胜出的那一张，它的位置空着。
  * annotated：每张小图带上 tileData 的属性（第 2 屏的动效要读，src/home/02-wall.scene.ts）。
  */
@@ -204,9 +217,10 @@ export function renderWallTiles(
 ): string {
   return wall.tiles
     .filter((tile) => !(withoutWinner && tile.winner))
-    .map(
-      (tile) =>
-        `<div${annotated ? tileData(tile) : ''} style="position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`,
+    .map((tile) =>
+      tileHtml(tile, { attributes: annotated ? tileData(tile) : '' }),
     )
     .join('\n');
 }
+
+export { tileData };

@@ -1,4 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import manifest from '../design/assets/manifest.json';
 import { NAV_ITEMS, type NavKey } from '../src/data/site';
@@ -6,24 +7,21 @@ import CreatorsScreen from '../src/home/CreatorsScreen.astro';
 import EndingScreen from '../src/home/EndingScreen.astro';
 import HeroScreen from '../src/home/HeroScreen.astro';
 import LayersScreen from '../src/home/LayersScreen.astro';
-import NextRoundScreen from '../src/home/NextRoundScreen.astro';
-import WallScreen from '../src/home/WallScreen.astro';
-import WinnerScreen from '../src/home/WinnerScreen.astro';
-import {
-  NEXT_ROUND_TILES,
-  nextRoundImageFiles,
-  renderNextRoundTiles,
-} from '../src/home/next-round';
+import WallRenewScreen from '../src/home/WallRenewScreen.astro';
 import { exampleImageFiles } from '../src/media/catalog';
 import { HERO_BOARD_IMAGES } from '../src/media/hero';
 import { preparePicture } from '../src/media/picture';
 import IndexPage from '../src/pages/index.astro';
+import {
+  RENEW_ROUNDS_CAPTION,
+  RENEW_STILL_ROUND,
+  renewLiveLabel,
+} from '../src/data/wall';
 import { versionWall } from '../src/wall';
-import { designScreenTiles } from '../src/wall/test-helpers';
-import { plainImage } from '../src/wall/wall';
 
 // 首页静态版（P-01）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片和视频。
+// 版本墙（W-01）的 HTML 里另有一份动效版的墙（每格三面，动效模式下才显示），对照静态帧时先拿掉它。
 // 位置、颜色、字号这些样式上的对照靠截图（PR 里附图；进 CI 的截图对比是 P-07）。
 
 const designScreens = import.meta.glob<string>('../design/screens/0*.html', {
@@ -34,9 +32,7 @@ const designScreens = import.meta.glob<string>('../design/screens/0*.html', {
 
 const SCREENS = [
   { name: '01-hero', component: HeroScreen },
-  { name: '02-wall', component: WallScreen },
-  { name: '03-winner', component: WinnerScreen },
-  { name: '03b-next-round', component: NextRoundScreen },
+  { name: '02-wall-renew', component: WallRenewScreen },
   { name: '04-creators', component: CreatorsScreen },
   { name: '05-layers', component: LayersScreen },
   { name: '06-ending', component: EndingScreen },
@@ -112,7 +108,18 @@ function images(html: string): { img: string; picture: string }[] {
 
 let container: AstroContainer;
 const rendered = new Map<ScreenName, string>();
+const renderedFull = new Map<ScreenName, string>();
 let page = '';
+
+/** 版本墙里动效版的那一份（[data-wall-depth]：每格三面的墙和它的「胜出」）拿掉，剩下静态帧 */
+function withoutLiveWall(html: string): string {
+  const document = new Window().document;
+  document.body.innerHTML = html;
+  for (const live of document.querySelectorAll('[data-wall-depth]')) {
+    live.remove();
+  }
+  return document.body.innerHTML;
+}
 
 beforeAll(async () => {
   for (const file of exampleImageFiles) {
@@ -120,7 +127,12 @@ beforeAll(async () => {
   }
   container = await AstroContainer.create();
   for (const screen of SCREENS) {
-    rendered.set(screen.name, await container.renderToString(screen.component));
+    const html = await container.renderToString(screen.component);
+    renderedFull.set(screen.name, html);
+    rendered.set(
+      screen.name,
+      screen.name === '02-wall-renew' ? withoutLiveWall(html) : html,
+    );
   }
   page = await container.renderToString(IndexPage);
 });
@@ -128,7 +140,7 @@ beforeAll(async () => {
 const site = (name: ScreenName) => rendered.get(name)!;
 
 describe('首页：每一屏照抄设计稿', () => {
-  it('交接包里有这 7 个文件（防止读错路径导致空比空）', () => {
+  it('交接包里有这 5 个文件（防止读错路径导致空比空）', () => {
     for (const name of NAMES) {
       expect(textRuns(designFrame(name)).length, name).toBeGreaterThan(10);
     }
@@ -158,7 +170,7 @@ describe('首页：屏的顺序和结构', () => {
     expect(page).toContain('<title>ClinkAI</title>');
   });
 
-  it('6 屏按顺序排，第 3 屏的两拍上下排开', () => {
+  it('5 屏按顺序排：首屏、版本墙、达人、其余四层、结尾', () => {
     const order = [...page.matchAll(/data-screen="([^"]+)"/g)].map(
       (match) => match[1],
     );
@@ -166,7 +178,7 @@ describe('首页：屏的顺序和结构', () => {
     expect(order).toEqual(NAMES);
   });
 
-  it('页头的「增长服务」到首屏，「作品」到第 2 屏：带着首页的地址，锚点在首页上各一个', () => {
+  it('页头的「增长服务」到首屏，「作品」到版本墙：带着首页的地址，锚点在首页上各一个', () => {
     const href = (key: NavKey) =>
       NAV_ITEMS.find((item) => item.key === key)?.href;
     const position = (needle: string) => {
@@ -183,7 +195,7 @@ describe('首页：屏的顺序和结构', () => {
 
     expect(page.match(/\sid="services"/g)).toHaveLength(1);
     expect(page.match(/\sid="work"/g)).toHaveLength(1);
-    // 锚点各包着一屏：services 在首屏前面，work 在首屏和第 2 屏之间
+    // 锚点各包着一屏：services 在首屏前面，work 在首屏和版本墙之间
     expect(position('id="services"')).toBeLessThan(
       position('data-screen="01-hero"'),
     );
@@ -191,7 +203,7 @@ describe('首页：屏的顺序和结构', () => {
       position('data-screen="01-hero"'),
     );
     expect(position('id="work"')).toBeLessThan(
-      position('data-screen="02-wall"'),
+      position('data-screen="02-wall-renew"'),
     );
   });
 
@@ -204,8 +216,8 @@ describe('首页：屏的顺序和结构', () => {
     const headers = page.match(/<header\b[^>]*>/g) ?? [];
     const hidden = headers.filter((tag) => tag.includes('aria-hidden="true"'));
 
-    expect(headers).toHaveLength(7);
-    expect(hidden).toHaveLength(6);
+    expect(headers).toHaveLength(5);
+    expect(hidden).toHaveLength(4);
     expect(site('01-hero')).not.toMatch(/<header\b[^>]*aria-hidden/);
     expect(site('01-hero')).not.toContain('tabindex');
 
@@ -221,9 +233,9 @@ describe('首页：屏的顺序和结构', () => {
   it('菜单按钮照设计稿：结尾屏没有，其余每屏一个，只有首屏的进 Tab 顺序', () => {
     const buttons = page.match(/<button\b[^>]*>/g) ?? [];
 
-    expect(buttons).toHaveLength(6);
+    expect(buttons).toHaveLength(4);
     expect(buttons.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(
-      5,
+      3,
     );
     expect(site('06-ending')).not.toMatch(/<button\b/);
   });
@@ -237,67 +249,61 @@ describe('首页：屏的顺序和结构', () => {
 });
 
 describe('首页：数量从数据里数，不手写', () => {
-  const { versions, languages, sizes } = versionWall.counts;
+  const { versions } = versionWall.counts;
 
-  it('第 2 屏：版本数、语言数、尺寸数读版本墙的计数', () => {
-    const runs = textRuns(site('02-wall'));
+  it('版本墙：静态帧里轮数是 2，第二行是「每一轮的结果……」', () => {
+    const runs = textRuns(site('02-wall-renew'));
 
-    expect(runs).toContain(String(versions));
-    expect(runs).toContain(`${languages} 种语言 · ${sizes} 种尺寸 · 示例`);
+    expect(runs).toContain(String(RENEW_STILL_ROUND));
+    expect(runs).toContain(RENEW_ROUNDS_CAPTION);
   });
 
-  it('第 3 屏第 1 拍：胜出的张数和总版本数读版本墙的数据', () => {
-    const winners = versionWall.tiles.filter((tile) => tile.winner).length;
-    const runs = textRuns(site('03-winner'));
-
-    expect(winners).toBe(1);
-    expect(runs).toContain(String(winners));
-    expect(runs).toContain(`个胜出，${versions} 个版本里测出来的`);
-    expect(site('03-winner')).toContain(`${versions} 个版本里胜出的那一版`);
-  });
-
-  it('第 3 屏第 2 拍：新版本的个数是小图的张数', () => {
-    const count = NEXT_ROUND_TILES.length;
-    const html = site('03b-next-round');
-
-    expect(html.match(/overflow: hidden; background: /g)).toHaveLength(count);
-    expect(textRuns(html)).toContain(String(count));
-    expect(textRuns(html)).toContain(
-      `第 2 轮 · 同一个主张，${count} 种新讲法 · 示例`,
+  it('版本墙：动效版的无障碍说明里，版本数读版本墙的计数', () => {
+    expect(versions).toBe(40);
+    expect(renderedFull.get('02-wall-renew')).toContain(
+      `aria-label="${renewLiveLabel(versions)}"`,
     );
   });
 });
 
-describe('第 3 屏第 2 拍的新版本小图', () => {
-  const design = designScreenTiles(designFrame('03b-next-round'));
+describe('版本墙：动效版那一份', () => {
+  const live = () => {
+    const document = new Window().document;
+    document.body.innerHTML = renderedFull.get('02-wall-renew')!;
+    return document.querySelector('[data-wall-depth]')!;
+  };
 
-  it('图片按设计稿的写法画出来时，和设计稿一字不差', () => {
-    expect(design).toHaveLength(8);
+  it('40 格，每格三面；第 2、3 轮那两面藏着', () => {
+    const tiles = live().querySelectorAll('[data-wall-live] > [data-tile]');
+    expect(tiles).toHaveLength(40);
+    for (const tile of tiles) {
+      const faces = [...tile.querySelectorAll(':scope > [data-face]')];
+      expect(faces.map((face) => face.hasAttribute('hidden'))).toEqual([
+        false,
+        true,
+        true,
+      ]);
+    }
+  });
+
+  it('无障碍说明是动效版那一句，以「示例」开头；「胜出」对读屏隐藏', () => {
+    const wall = live().querySelector('[data-wall-live]')!;
+    expect(wall.getAttribute('role')).toBe('img');
+    expect(wall.getAttribute('aria-label')).toMatch(/^示例：/);
     expect(
-      renderNextRoundTiles(
-        NEXT_ROUND_TILES,
-        plainImage((file) => `../assets/img/${file}`),
-      ).split('\n'),
-    ).toEqual(design);
+      live().querySelector('[data-wall-badge]')!.getAttribute('aria-hidden'),
+    ).toBe('true');
   });
 
-  it('告诉图片管线的显示大小：铺满的图按小图的框，产品图按它自己的宽度', () => {
-    const boxes: string[] = [];
-    renderNextRoundTiles(NEXT_ROUND_TILES, ({ file, width, height }) => {
-      boxes.push(`${file} ${width}×${height ?? '自动'}`);
-      return '';
-    });
-
-    expect(boxes).toContain('pebble_subway.jpg 172×250');
-    expect(boxes).toContain('pebble_cut_pair.webp 152×自动');
-    expect(boxes).toHaveLength(8);
-  });
-
-  it('用到的图都在站点的示例图里', () => {
-    const files = nextRoundImageFiles(NEXT_ROUND_TILES);
-
-    expect(files).toHaveLength(8);
-    for (const file of files) expect(exampleImageFiles).toContain(file);
+  it('图都走图片管线、延迟加载：三轮 70 张，没有一张进首屏的立即加载', () => {
+    const html = live().innerHTML;
+    const shown = images(html);
+    expect(new Set(mediaFiles(html)).size).toBe(70);
+    for (const { img, picture } of shown) {
+      expect(picture, img).toMatch(/<source[^>]*type="image\/avif"/);
+      expect(img).toContain('loading="lazy"');
+      expect(img).not.toContain('fetchpriority');
+    }
   });
 });
 
@@ -335,25 +341,16 @@ describe('首页：素材和文案的规则', () => {
   const assets = new Map(
     manifest.assets.map((asset) => [asset.file.split('/').pop()!, asset]),
   );
-  const AD_SCREENS: ScreenName[] = ['02-wall', '03-winner', '03b-next-round'];
-  // 2026-11-30 的交接包把这三屏用的图改标成了取代它们的 02-wall-renew（W-01，#54）；
-  // 三屏在同一个 PR 里拿掉，到时这张表跟着删
-  const MANIFEST_SCREEN: Partial<Record<ScreenName, string>> = {
-    '02-wall': '02-wall-renew',
-    '03-winner': '02-wall-renew',
-    '03b-next-round': '02-wall-renew',
-  };
+  const AD_SCREENS: ScreenName[] = ['02-wall-renew'];
 
   it.each(NAMES)('%s：每个素材都在图片清单里登记了用在这一屏', (name) => {
-    for (const file of new Set(mediaFiles(site(name)))) {
-      expect(assets.get(file)?.usedIn, `${name} 的 ${file}`).toContain(
-        MANIFEST_SCREEN[name] ?? name,
-      );
+    for (const file of new Set(mediaFiles(renderedFull.get(name)!))) {
+      expect(assets.get(file)?.usedIn, `${name} 的 ${file}`).toContain(name);
     }
   });
 
   it.each(AD_SCREENS)('%s（广告屏）只用广告图片和产品图', (name) => {
-    for (const file of new Set(mediaFiles(site(name)))) {
+    for (const file of new Set(mediaFiles(renderedFull.get(name)!))) {
       expect(['ad-image', 'product-cutout'], `${name} 的 ${file}`).toContain(
         assets.get(file)?.kind,
       );

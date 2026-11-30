@@ -1,9 +1,9 @@
 // 场景模块的清单：src/ 下所有 <场景名>.scene.ts，按文件名登记，用到时才加载。
 // 新加一屏的动效只要放一个文件，不用改这里，几屏同时做也不会互相撞。
-import type { SceneBuild } from './define';
+import type { SceneDefinition } from './define';
 
 export interface SceneModule {
-  default: SceneBuild;
+  default: SceneDefinition;
 }
 
 export type SceneLoader = () => Promise<SceneModule>;
