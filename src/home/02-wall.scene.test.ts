@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import type { SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
@@ -9,6 +10,7 @@ import {
   SCENE_SELECTOR,
   STICKY_SELECTOR,
 } from '../scenes/runtime';
+import { withoutSoundToggle } from '../scenes/test-helpers';
 import { versionWall } from '../wall';
 import wallScene from './02-wall.scene';
 import WallScreen from './WallScreen.astro';
@@ -138,12 +140,12 @@ describe('第 2 屏接到运行时上', () => {
     expect(count).toBeLessThan(40);
   });
 
-  it('进度 1：和静态帧一字不差，所有小图没有残留的倾斜和模糊', async () => {
+  it('进度 1：除了声音开关，和静态帧一字不差，所有小图没有残留的倾斜和模糊', async () => {
     const page = await open();
     page.scrub(0.5);
     page.scrub(1);
 
-    expect(page.sticky.innerHTML).toBe(page.stillSticky);
+    expect(withoutSoundToggle(page.sticky)).toBe(page.stillSticky);
     expect(page.counter()).toEqual(['40', '7 种语言 · 4 种尺寸 · 示例']);
   });
 
@@ -188,5 +190,23 @@ describe('第 2 屏接到运行时上', () => {
 
     expect(page.report).not.toHaveBeenCalled();
     expect(page.scene.ownerDocument.body.innerHTML).toBe(page.still);
+  });
+});
+
+describe('声音开关（M-10）', () => {
+  it('左下角圆点换成全站同一个声音开关：重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序', async () => {
+    const page = await open();
+    const toggles = page.sticky.querySelectorAll<HTMLElement>(
+      'button.sound-toggle',
+    );
+    const dot = page.sticky.querySelector<HTMLElement>('[data-sound-dot]')!;
+
+    expect(toggles).toHaveLength(1);
+    expect(toggles[0]!.getAttribute('aria-label')).toBe(SOUND_TOGGLE_LABEL);
+    expect(toggles[0]!.getAttribute('aria-pressed')).toBe('false');
+    expect(toggles[0]!.getAttribute('aria-hidden')).toBe('true');
+    expect(toggles[0]!.tabIndex).toBe(-1);
+    expect(dot.hidden).toBe(true);
+    expect(dot.nextElementSibling).toBe(toggles[0]);
   });
 });

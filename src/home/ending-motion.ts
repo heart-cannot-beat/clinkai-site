@@ -23,13 +23,23 @@ export const ENDING_TIMING = {
   ] as readonly Span[],
   /**
    * 句号：start 起从上方落下（越落越快），land 第一次落地，弹到 bounce 最高，settle 落定。
-   * land、bounce 是实现时定的。第 6 屏的「叮」（M-10）接在 land（第一次落地）或 settle（落定）
+   * land、bounce 是实现时定的。第 6 屏的「叮」（M-10）接在 settle（落定），见 ENDING_CLINK
    */
   period: { start: 0.4, land: 0.54, bounce: 0.57, settle: 0.6 },
   /** 下面的三样依次淡入、往上走一点：介绍、两个产品名、两个按钮。0.82 → 1 停住（实现时定的） */
   intro: { start: 0.6, end: 0.72 } as Span,
   products: { start: 0.65, end: 0.77 } as Span,
   actions: { start: 0.7, end: 0.82 } as Span,
+} as const;
+
+/**
+ * 句号落定的那一刻响一声「叮」（M-10，#38）。工单写的是「句号落定的那一刻（进度约 0.6）」，
+ * 就是 settle；第一次落地（land，0.54）不响。响过以后往回滚到句号第一次落地之前（离开地面），
+ * 才算下一次经过。音高和音量是 sound.ts 的 DOT_CLINK。
+ */
+export const ENDING_CLINK = {
+  at: ENDING_TIMING.period.settle,
+  rearm: ENDING_TIMING.period.land,
 } as const;
 
 /**

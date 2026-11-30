@@ -4,9 +4,20 @@
 // 0.75 → 1 口播贴纸和账号名出现，中间那条从头开始播放。往回滚原样倒回去，过 0.75 视频停下、回到封面图。
 // 位置和透明度的公式在 creators-feed.ts，这里只管写到页面上，而且只写变了的。
 // 刷过去的格子是从这一屏已有的同一张图复制出来的，只在动效里有，退回静态帧时拿掉。
+// 声音（M-10）：左下角圆点换成全站同一个声音开关；开着时往下滚到句号落定（0.75）响一声「叮」。
+// 视频本身永远不出声（ExampleVideo 一直 muted），这里不碰。
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { SCENE_CUE_ATTRIBUTE } from '../media/video';
 import { defineScene } from '../scenes/define';
 import {
+  cueOnScroll,
+  DOT_CLINK,
+  inViewport,
+  mountSoundToggle,
+  sound,
+} from '../scenes/sound';
+import {
+  CREATORS_CLINK,
   CREATORS_TIMING,
   feedOffset,
   feedTransform,
@@ -31,6 +42,7 @@ export default defineScene(({ sticky, onProgress }) => {
   const sticker = one<HTMLElement>('[data-feed-sticker]');
   const handle = one<HTMLElement>('[data-feed-handle]');
   const shade = one<HTMLElement>('[data-feed-shade]');
+  const soundDot = one<HTMLElement>('[data-sound-dot]');
 
   const columnOf = (element: HTMLElement) => Number(element.dataset.feedColumn);
   const plan = planFeed();
@@ -102,7 +114,14 @@ export default defineScene(({ sticky, onProgress }) => {
     else element.style.opacity = String(opacity);
   };
 
+  const clink = cueOnScroll(sound, { ...CREATORS_CLINK, ...DOT_CLINK }, () =>
+    inViewport(sticky),
+  );
+
   onProgress((progress) => {
+    // 句号落定响一声。要量固定层在不在窗口里（只在开着声音、正好滚过的那一下才量），放在改样式之前
+    clink(progress);
+
     // 五列：往下错开，0 就是静态帧的位置
     plan.forEach((column, index) => {
       const offset = feedOffset(column, progress);
@@ -133,8 +152,15 @@ export default defineScene(({ sticky, onProgress }) => {
     video.toggleAttribute(SCENE_CUE_ATTRIBUTE, videoCued(progress));
   });
 
-  // 退回静态帧：补的格子拿掉，样式放回去，视频交还给 ExampleVideo 自己的规则
+  // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
+  // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
+  const unmountToggle = mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
+    decorative: true,
+  });
+
+  // 退回静态帧：补的格子拿掉，样式放回去，视频交还给 ExampleVideo 自己的规则，开关换回圆点
   return () => {
+    unmountToggle();
     for (const fill of fills) fill.remove();
     for (const element of moving) restore(element);
     video.removeAttribute(SCENE_CUE_ATTRIBUTE);

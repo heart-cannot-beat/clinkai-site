@@ -1,7 +1,15 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
@@ -9,9 +17,10 @@ import {
   SCENE_SELECTOR,
   STICKY_SELECTOR,
 } from '../scenes/runtime';
+import { DOT_CLINK, sound } from '../scenes/sound';
 import endingScene from './06-ending.scene';
 import EndingScreen from './EndingScreen.astro';
-import { ENDING_TIMING, periodOffset } from './ending-motion';
+import { ENDING_CLINK, ENDING_TIMING, periodOffset } from './ending-motion';
 
 // 第 6 屏的场景模块（M-06）接到骨架的运行时上：真的 EndingScreen、真的 GSAP 内核，
 // ScrollTrigger 换成假的（和 src/scenes/runtime.test.ts 一样），测试自己把时间线拨到某个进度代替滚动。
@@ -291,5 +300,92 @@ describe('退回静态帧', () => {
     expect(document.documentElement.getAttribute('data-scene-mode')).toBe(
       'static',
     );
+  });
+});
+
+describe('声音（M-10）', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** 一格一格往前拨（每格 0.01），像一点一点滚过去 */
+  const walk = (
+    page: Awaited<ReturnType<typeof open>>,
+    from: number,
+    to: number,
+  ) => {
+    const steps = Math.round(Math.abs(to - from) * 100);
+    for (let step = 1; step <= steps; step++) {
+      page.scrub(from + ((to - from) * step) / steps);
+    }
+  };
+
+  /**
+   * 当作声音开着、这一屏固定在屏幕上，记下响了几声。
+   * 真的出声（音频上下文）在 sound.test.ts 和 tests/home-sound.test.ts 里试
+   */
+  function listen(page: Awaited<ReturnType<typeof open>>, onScreen = true) {
+    vi.spyOn(sound, 'on', 'get').mockReturnValue(true);
+    vi.spyOn(page.sticky, 'getBoundingClientRect').mockReturnValue({
+      top: onScreen ? 0 : 900,
+      bottom: onScreen ? 900 : 1800,
+    } as DOMRect);
+    return vi.spyOn(sound, 'clink').mockImplementation(() => {});
+  }
+
+  it('这一屏的设计稿左下角没有圆点：没有开关，用的是别的屏打开的同一个声音', async () => {
+    const page = await open();
+
+    expect(page.sticky.querySelector('[data-sound-dot]')).toBeNull();
+    expect(page.sticky.querySelector('button.sound-toggle')).toBeNull();
+  });
+
+  it('开着声音往下滚：句号落定（0.6）那一下响一声；第一次落地（0.54）不响', async () => {
+    const page = await open();
+    const clink = listen(page);
+
+    walk(page, 0, 0.59);
+    expect(clink).not.toHaveBeenCalled();
+
+    page.scrub(ENDING_CLINK.at);
+    expect(clink).toHaveBeenCalledTimes(1);
+    expect(clink).toHaveBeenCalledWith(DOT_CLINK.pitch, DOT_CLINK.volume);
+
+    walk(page, 0.6, 1);
+    expect(clink).toHaveBeenCalledTimes(1);
+  });
+
+  it('往回滚不响；在落定附近来回滚不重复响；退到第一次落地之前再滚下来，又响一声', async () => {
+    const page = await open();
+    const clink = listen(page);
+
+    walk(page, 0, 1);
+    walk(page, 1, 0.55);
+    walk(page, 0.55, 0.7);
+    expect(clink).toHaveBeenCalledTimes(1);
+
+    walk(page, 0.7, 0.5);
+    expect(clink).toHaveBeenCalledTimes(1);
+    walk(page, 0.5, 1);
+    expect(clink).toHaveBeenCalledTimes(2);
+  });
+
+  it('这一屏还没滚到、一下跳过去：不响', async () => {
+    const page = await open();
+    const clink = listen(page, false);
+
+    page.scrub(0.8);
+
+    expect(clink).not.toHaveBeenCalled();
+  });
+
+  it('声音关着：滚过去不响', async () => {
+    const page = await open();
+    const clink = vi.spyOn(sound, 'clink');
+
+    walk(page, 0, 1);
+
+    expect(sound.on).toBe(false);
+    expect(clink).not.toHaveBeenCalled();
   });
 });

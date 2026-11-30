@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import type { SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
@@ -196,5 +197,30 @@ describe('退回静态帧', () => {
     expect(document.documentElement.getAttribute('data-scene-mode')).toBe(
       'static',
     );
+  });
+});
+
+describe('声音开关（M-10）', () => {
+  it('左下角圆点换成全站同一个声音开关：重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序', async () => {
+    const page = await open();
+    const toggles = page.sticky.querySelectorAll<HTMLElement>(
+      'button.sound-toggle',
+    );
+    const dot = page.sticky.querySelector<HTMLElement>('[data-sound-dot]')!;
+
+    expect(toggles).toHaveLength(1);
+    expect(toggles[0]!.getAttribute('aria-label')).toBe(SOUND_TOGGLE_LABEL);
+    expect(toggles[0]!.getAttribute('aria-hidden')).toBe('true');
+    expect(toggles[0]!.tabIndex).toBe(-1);
+    expect(dot.hidden).toBe(true);
+  });
+
+  it('退回静态帧：开关拿掉，圆点放回来', async () => {
+    const page = await open();
+
+    await page.switchTo('static');
+
+    expect(page.sticky.querySelector('button.sound-toggle')).toBeNull();
+    expect(page.sticky.innerHTML).toBe(page.stillSticky);
   });
 });

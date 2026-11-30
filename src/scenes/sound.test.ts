@@ -1,6 +1,13 @@
 import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { createSound, mountSoundToggle } from './sound';
+import {
+  createSound,
+  cueOnScroll,
+  DOT_CLINK,
+  inViewport,
+  mountSoundToggle,
+  type Sound,
+} from './sound';
 
 // 声音（M-02）：默认关；没点开关之前不创建音频上下文；开着才响；各屏的圆点是同一个开关。
 // 真的出声要在浏览器里听（PR 里说明了怎么试）。这里用一个假的音频上下文，只记下建了哪些节点。
@@ -220,5 +227,194 @@ describe('左下角的开关', () => {
     await sound.set(true);
 
     expect(document.body.innerHTML).toBe(before);
+  });
+
+  it('重复出现的那几个（decorative）：鼠标点得到，对读屏隐藏、不进 Tab 顺序，状态照样跟着变', async () => {
+    const document = page(2);
+    const { sound } = setup();
+    const [main, repeated] =
+      document.querySelectorAll<HTMLElement>('[data-sound-dot]');
+    mountSoundToggle(main!, sound, '开启声音');
+    mountSoundToggle(repeated!, sound, '开启声音', { decorative: true });
+    const [first, second] = document.querySelectorAll('button');
+
+    expect(first!.hasAttribute('aria-hidden')).toBe(false);
+    expect(first!.tabIndex).toBe(0);
+    expect(second!.getAttribute('aria-hidden')).toBe('true');
+    expect(second!.tabIndex).toBe(-1);
+    expect(second!.getAttribute('aria-label')).toBe('开启声音');
+
+    click(second!);
+    await settle();
+
+    expect(sound.on).toBe(true);
+    expect(first!.getAttribute('aria-pressed')).toBe('true');
+    expect(second!.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('滚到某个进度响一声（cueOnScroll）', () => {
+  const CUE = { at: 0.75, rearm: 0.69, pitch: 0.5, volume: 0.55 };
+
+  /** 一个只记下响了几声的假 sound；on 可以改 */
+  function listen(on = true) {
+    const heard: [number | undefined, number | undefined][] = [];
+    const target = {
+      on,
+      set: async () => target.on,
+      clink: (pitch?: number, volume?: number) => {
+        heard.push([pitch, volume]);
+      },
+      subscribe: () => () => {},
+    };
+    return { target: target as Sound, heard, mute: () => (target.on = false) };
+  }
+
+  /** 从 from 走到 to，每步 0.01，像一点一点滚过去 */
+  const walk = (cue: (progress: number) => void, from: number, to: number) => {
+    const steps = Math.round(Math.abs(to - from) / 0.01);
+    for (let step = 1; step <= steps; step++) {
+      cue(from + ((to - from) * step) / steps);
+    }
+  };
+
+  it('往下滚过那一点响一声，音高和音量照传进去的', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(0);
+    walk(cue, 0, 1);
+
+    expect(heard).toEqual([[0.5, 0.55]]);
+  });
+
+  it('正好停在那一点上也算滚过', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(0.7);
+    cue(0.75);
+
+    expect(heard).toHaveLength(1);
+  });
+
+  it('往回滚不响', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(1);
+    walk(cue, 1, 0);
+
+    expect(heard).toHaveLength(0);
+  });
+
+  it('同一次经过不重复响：响过以后在那一点附近来回滚，没退到 rearm 以前就不再响', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(0.6);
+    walk(cue, 0.6, 0.76);
+    walk(cue, 0.76, 0.7);
+    walk(cue, 0.7, 0.8);
+    cue(0.69);
+    cue(0.8);
+
+    expect(heard).toHaveLength(1);
+  });
+
+  it('退到 rearm 以前再往下滚过，又响一声：每次经过一声', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(0);
+    walk(cue, 0, 1);
+    walk(cue, 1, 0.68);
+    walk(cue, 0.68, 1);
+    walk(cue, 1, 0);
+    walk(cue, 0, 1);
+
+    expect(heard).toHaveLength(3);
+  });
+
+  it('场景建好时已经在那一点后面：不算滚过，不响；往回退过 rearm 再下来才响', () => {
+    const { target, heard } = listen();
+    const cue = cueOnScroll(target, CUE, () => true);
+
+    cue(0.9);
+    walk(cue, 0.9, 1);
+    expect(heard).toHaveLength(0);
+
+    walk(cue, 1, 0.5);
+    walk(cue, 0.5, 1);
+    expect(heard).toHaveLength(1);
+  });
+
+  it('这一屏此刻不在屏幕上（一下跳过了整屏）：不响，这一次经过也算过去了', () => {
+    const { target, heard } = listen();
+    let visible = false;
+    const onScreen = vi.fn(() => visible);
+    const cue = cueOnScroll(target, CUE, onScreen);
+
+    cue(0);
+    cue(1);
+    expect(heard).toHaveLength(0);
+    expect(onScreen).toHaveBeenCalledTimes(1);
+
+    visible = true;
+    cue(0.8);
+    expect(heard).toHaveLength(0);
+
+    cue(0);
+    cue(0.8);
+    expect(heard).toHaveLength(1);
+  });
+
+  it('声音关着：不响，也不去量这一屏在不在屏幕上', () => {
+    const { target, heard } = listen(false);
+    const onScreen = vi.fn(() => true);
+    const cue = cueOnScroll(target, CUE, onScreen);
+
+    cue(0);
+    walk(cue, 0, 1);
+
+    expect(heard).toHaveLength(0);
+    expect(onScreen).not.toHaveBeenCalled();
+  });
+
+  it('接真的 sound：关着时滚过去不创建音频上下文；开着时一声是四个泛音加一下噪声', async () => {
+    const { sound, createContext, contexts } = setup();
+    const cue = cueOnScroll(sound, { ...CUE, ...DOT_CLINK }, () => true);
+
+    cue(0);
+    walk(cue, 0, 1);
+    expect(createContext).not.toHaveBeenCalled();
+
+    await sound.set(true);
+    walk(cue, 1, 0);
+    walk(cue, 0, 1);
+    expect(contexts[0]!.oscillators).toBe(4);
+    expect(contexts[0]!.noises).toBe(1);
+  });
+});
+
+describe('在不在窗口里（inViewport）', () => {
+  function element(top: number, bottom: number) {
+    const document = new Window({ width: 1440, height: 900 })
+      .document as unknown as Document;
+    const found = document.createElement('div');
+    document.body.append(found);
+    found.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+    return found;
+  }
+
+  it('固定着占满窗口、露出一点：在', () => {
+    expect(inViewport(element(0, 900))).toBe(true);
+    expect(inViewport(element(-899, 1))).toBe(true);
+    expect(inViewport(element(899, 1799))).toBe(true);
+  });
+
+  it('整个滚到窗口上面或下面：不在', () => {
+    expect(inViewport(element(-900, 0))).toBe(false);
+    expect(inViewport(element(900, 1800))).toBe(false);
   });
 });
