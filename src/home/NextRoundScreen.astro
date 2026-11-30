@@ -2,6 +2,9 @@
 // 03 下一轮（第 2 拍，和 03 测试是同一屏）。静态帧：design/screens/03b-next-round.html。
 // 静态版里两拍上下排开（design/motion.md「通用规则」的退路），所以它单独占一屏。
 // 关于学习效果只有一句：「每一轮的结果，都喂给下一轮」。新版本的个数从数据里数，不手写。
+//
+// 动效（M-04）：和第 1 拍一起放进场景 03-winner（WinnerScene.astro），叠在第 1 拍上面，动法在 03-winner.scene.ts。
+// data-* 是给场景模块找元素用的记号，画面不变。
 import CounterBlock from '../components/CounterBlock.astro';
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -33,8 +36,14 @@ const tiles = renderNextRoundTiles(NEXT_ROUND_TILES, ({ file, ...options }) => {
 
 <Screen name="03b-next-round" background="ink">
   <SiteHeader variant="pill" decorative />
-  <p class="round round-1">第 1 轮 · 胜出</p>
-  <figure class="card" aria-label="示例广告：第 1 轮胜出的那一版">
+  <p class="round round-1" data-round="1">
+    第 1 轮 · 胜出
+  </p>
+  <figure
+    class="card"
+    data-next-card
+    aria-label="示例广告：第 1 轮胜出的那一版"
+  >
     <p class="headline" lang="en">
       Mute
     </p>
@@ -42,14 +51,19 @@ const tiles = renderNextRoundTiles(NEXT_ROUND_TILES, ({ file, ...options }) => {
       the city.
     </p>
     <ExampleImage file="pebble_cut_hero.webp" width={400} class="product" />
-    <p class="brand">PEBBLESOUND</p>
+    <p class="brand" data-card-part="brand">
+      PEBBLESOUND
+    </p>
   </figure>
-  <p class="arrow" aria-hidden="true">
+  <p class="arrow" aria-hidden="true" data-next-arrow>
     →
   </p>
-  <p class="round round-2">第 2 轮 · 同一个主张，{count} 种新讲法 · 示例</p>
+  <p class="round round-2" data-round="2">
+    第 2 轮 · 同一个主张，{count} 种新讲法 · 示例
+  </p>
   <div
     class="tiles"
+    data-next-tiles
     role="img"
     aria-label={`示例：第 2 轮的 ${count} 个新版本，都从第 1 轮胜出的“给城市静音”出发，换了场景、画面和语言`}
     set:html={tiles}

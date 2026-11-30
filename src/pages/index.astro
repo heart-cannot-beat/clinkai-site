@@ -9,9 +9,8 @@ import EndingScreen from '../home/EndingScreen.astro';
 import HeroScreen from '../home/HeroScreen.astro';
 import HomeScale from '../home/HomeScale.astro';
 import LayersScreen from '../home/LayersScreen.astro';
-import NextRoundScreen from '../home/NextRoundScreen.astro';
 import WallScreen from '../home/WallScreen.astro';
-import WinnerScreen from '../home/WinnerScreen.astro';
+import WinnerScene from '../home/WinnerScene.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -26,8 +25,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div id={HOME_ANCHORS.work}>
       <WallScreen />
     </div>
-    <WinnerScreen />
-    <NextRoundScreen />
+    {/* 第 3 屏的两拍：静态帧下上下排开，动效里是同一个场景 */}
+    <WinnerScene />
     <CreatorsScreen />
     <LayersScreen />
     <EndingScreen />
