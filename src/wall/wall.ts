@@ -176,18 +176,37 @@ export function buildWall(
 }
 
 /**
+ * 给场景模块读的属性：这是一张小图（data-tile），它的比例和语言（计数要数），母版另外标出来。
+ * 只是记号，不影响画面。
+ */
+function tileData(tile: WallTile): string {
+  return [
+    ' data-tile',
+    ` data-ratio="${escapeHtml(tile.ratio)}"`,
+    tile.language === null
+      ? ''
+      : ` data-language="${escapeHtml(tile.language)}"`,
+    tile.keyVisual ? ' data-key-visual' : '',
+  ].join('');
+}
+
+/**
  * 把小图排成静态 HTML，一行一张。坐标是设计稿 1440×900 画布上的像素。
  * withoutWinner：第 3 屏的灰墙，不输出胜出的那一张，它的位置空着。
+ * annotated：每张小图带上 tileData 的属性（第 2 屏的动效要读，src/home/02-wall.scene.ts）。
  */
 export function renderWallTiles(
   wall: Wall,
-  { withoutWinner = false }: { withoutWinner?: boolean } = {},
+  {
+    withoutWinner = false,
+    annotated = false,
+  }: { withoutWinner?: boolean; annotated?: boolean } = {},
 ): string {
   return wall.tiles
     .filter((tile) => !(withoutWinner && tile.winner))
     .map(
       (tile) =>
-        `<div style="position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`,
+        `<div${annotated ? tileData(tile) : ''} style="position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`,
     )
     .join('\n');
 }

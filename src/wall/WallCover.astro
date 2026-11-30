@@ -1,0 +1,29 @@
+---
+// 图片墙这一层：第 2 屏的墙、第 3 屏的灰墙共用（M-03 做，M-04 接着用同一套）。
+// 静态帧下就是铺满 1440×900 画布的一层：墙比画布大，四边裁掉，和设计稿一样。
+//
+// 动效模式下屏幕不是 16:10 时（design/motion.md「通用规则」，2026-11-29 定）：墙是「铺到屏幕外面、
+// 四边被裁」的，两边不能露出底色。这一层在画布缩放之外再放大一次，以画布中心为原点，
+// 倍数是「盖满屏幕需要的比例 ÷ 画布现在的比例」（--scene-cover，src/scenes/boot.ts 在第一帧之前算好），
+// 最多 1.25。超过 1.25 还盖不满的（很宽的带鱼屏），这一层裁在自己的边上，两边露出这一屏的深色底。
+// 页头、计数块不放进这一层，仍按画布定位，不跟着放大。
+//
+// 用它的屏要给 Screen 加 bleed：画布不裁边，这一层放大以后才铺得到画布外面（由固定层裁）。
+---
+
+<div class="wall-cover">
+  <slot />
+</div>
+
+<style>
+  .wall-cover {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: var(--z-back);
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-sticky]) .wall-cover {
+    transform: scale(min(var(--scene-cover, 1), 1.25));
+  }
+</style>

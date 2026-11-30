@@ -9,10 +9,15 @@ import { renderWallTiles } from './wall';
 interface Props {
   /** 第 3 屏的灰墙：只当背景用，对读屏软件隐藏；胜出的那一张不输出，它的位置空着 */
   decorative?: boolean;
+  /** 每张小图带上比例、语言、是不是母版的记号（data-*），给第 2 屏的动效读。画面不变 */
+  annotated?: boolean;
 }
 
-const { decorative = false } = Astro.props;
-const tiles = renderWallTiles(versionWall, { withoutWinner: decorative });
+const { decorative = false, annotated = false } = Astro.props;
+const tiles = renderWallTiles(versionWall, {
+  withoutWinner: decorative,
+  annotated,
+});
 ---
 
 {decorative ? (
