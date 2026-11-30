@@ -167,7 +167,7 @@ describe('标题和描述的文案', () => {
     expect(page.meta.description).not.toBe(DEFAULT_DESCRIPTION);
   });
 
-  it('隐私说明和 404：用各自的草稿文案（src/data/）', () => {
+  it('隐私说明和 404：用各自的文案（src/data/，照抄 copy.md）', () => {
     expect(get('privacy/index.html').title).toBe(PRIVACY_TITLE);
     expect(get('privacy/index.html').meta.description).toBe(
       PRIVACY_DESCRIPTION,

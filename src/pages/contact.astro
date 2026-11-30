@@ -52,7 +52,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   .contact-main {
     display: grid;
-    /* 比 1440 宽的屏幕上表单保持 640 宽（暂定，Issue #15 第 13 问） */
+    /* 比 1440 宽的屏幕上表单保持 640 宽（design/copy.md「表单的规则」） */
     grid-template-columns: 720px minmax(0, 640px);
     align-items: start;
     padding: 104px var(--page-margin) 120px;
@@ -100,8 +100,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   /* ---------- 窄屏 ----------
-     设计稿只有 1440 宽的桌面稿，窄屏和手机没有稿（Issue #15 第 13 问）。
-     暂定的降级：改成单列，标题按屏宽缩小；页头只留标志和「预约沟通」，
+     设计稿只有 1440 宽的桌面稿，窄屏和手机没有稿。design/copy.md「表单的规则」：
+     现在的单列做法先留着，等手机稿。改成单列，标题按屏宽缩小；页头只留标志和「预约沟通」，
      四个导航项放不下，菜单还没有设计稿。这一页没有动效，不用为「减少动态效果」另做处理。 */
   @media (max-width: 1199px) {
     .contact-page {

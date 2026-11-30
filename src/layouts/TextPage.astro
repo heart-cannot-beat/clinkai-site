@@ -1,8 +1,9 @@
 ---
 // 没有设计稿的文字页（404、隐私说明）共用的版式（P-06）。
-// 交接包里没有这两页，这里照子页面的结构搭：普通页头、左上的英文大标题、标题下面一段中文、
-// 角落部件；数值照「关于我们」的稿子（design/screens/page-about.html），
-// 只用 tokens.css 现有的变量，没有新颜色、新字号。设计稿到了按稿子改（Issue #17）。
+// 交接包里没有这两页的稿子，design/copy.md 定的是照子页面的结构、和现在的实现一样：普通页头、
+// 左上的英文大标题（以平面的句号收尾，和别的子页面一样；隐私说明页暂时例外，见 src/data/privacy.ts）、
+// 标题下面一段中文、角落部件。
+// 数值照「关于我们」的稿子（design/screens/page-about.html），只用 tokens.css 现有的变量。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import BaseLayout from './BaseLayout.astro';
@@ -11,13 +12,22 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  /** 英文大标题，一项一行 */
+  /** 英文大标题，一项一行。最后一行后面画句号，这里不写字符「.」 */
   heading: readonly string[];
+  /** 最后一行后面画不画平面的句号。只有隐私说明页暂时不画（放不进左栏，见 src/data/privacy.ts） */
+  period?: boolean;
   /** 标题下面的那段话 */
   lead: string;
 }
 
-const { title, description, noindex = false, heading, lead } = Astro.props;
+const {
+  title,
+  description,
+  noindex = false,
+  heading,
+  period = true,
+  lead,
+} = Astro.props;
 // 右栏有内容（默认插槽）时分两栏，没有时只有左栏
 const wide = Astro.slots.has('default');
 ---
@@ -28,9 +38,16 @@ const wide = Astro.slots.has('default');
     <main class:list={['text-main', wide && 'two-columns']}>
       <div class="lead">
         <h1 lang="en">
-          {heading.map((line) => (
-            <span class="line">{line}</span>
-          ))}
+          {heading.map((line, index) =>
+            period && index === heading.length - 1 ? (
+              <span class="line last">
+                {line}
+                <span class="period" aria-hidden="true" />
+              </span>
+            ) : (
+              <span class="line">{line}</span>
+            ),
+          )}
         </h1>
         <p class="intro">{lead}</p>
         <slot name="actions" />
@@ -65,7 +82,8 @@ const wide = Astro.slots.has('default');
   }
 
   /* 英文大标题用纯拉丁字体栈（design/README.md 排版规则 1）。
-     字号、字距、行距照「关于我们」的标题：140px，两行的顶边相隔 150px */
+     字号和「关于我们」是同一个变量（--display-page，11-28 起是 190px）；行距和字距是 P-06 照当时
+     140px 的「关于我们」定的，两行的顶边相隔 1em 加 10/140em，没有跟着 11-28 的改版换成行高 0.9、字距 -0.04em */
   h1 {
     margin: 0;
     font-family: var(--font-latin);
@@ -84,6 +102,25 @@ const wide = Astro.slots.has('default');
     margin-top: calc(1em * 10 / 140);
   }
 
+  /* 最后一行用 flex 把字和句号排在一条基线上：flex 容器里标签之间的换行不占位置，
+     源码怎么排版都不会在字和句号之间多出一个空格（和预约沟通页的标题同一个写法） */
+  .line.last {
+    display: flex;
+    align-items: baseline;
+  }
+
+  /* 标题后面的句号：平面的圆，是图形不是字符。190px 字号下是 110px 的圆，离字 14px，
+     和别的子页面一样；用 em 写，窄屏上标题缩小时跟着缩 */
+  .period {
+    flex: none;
+    width: calc(1em * 110 / 190);
+    height: calc(1em * 110 / 190);
+    margin-left: calc(1em * 14 / 190);
+    border-radius: 50%;
+    background: var(--ink);
+    letter-spacing: 0;
+  }
+
   /* 「关于我们」的介绍段：22px，行高 1.45，宽 560，离标题 36px */
   .intro {
     width: 560px;
@@ -94,7 +131,7 @@ const wide = Astro.slots.has('default');
   }
 
   /* ---------- 窄屏 ----------
-     和预约沟通页同一个暂定做法（设计稿只有 1440 宽的桌面稿）：改成单列，标题按屏宽缩小；
+     和预约沟通页同一个做法，等手机稿（设计稿只有 1440 宽的桌面稿）：改成单列，标题按屏宽缩小；
      页头只留标志和「预约沟通」，四个导航项放不下，菜单还没有设计稿。
      这两页没有动效，不用为「减少动态效果」另做处理。 */
   @media (max-width: 1199px) {

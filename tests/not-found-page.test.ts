@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { unstable_readConfig } from 'wrangler';
 import { beforeAll, describe, expect, it } from 'vitest';
+import copyMd from '../design/copy.md?raw';
 import {
   NOT_FOUND_HEADING,
   NOT_FOUND_HOME,
@@ -9,7 +10,15 @@ import {
 } from '../src/data/not-found';
 import NotFoundPage from '../src/pages/404.astro';
 
-// 404 页（P-06）。文字是草稿（src/data/not-found.ts），这里只查页面照着那份文字渲染、结构对。
+// 404 页（P-06）。文字在 src/data/not-found.ts，照抄 design/copy.md「404 页」。
+// 这里查那份文字和 copy.md 一样、页面照着它渲染、结构对。
+
+/** design/copy.md「404 页」一节的列表项 */
+function designItems() {
+  const start = copyMd.indexOf('## 404 页');
+  const section = copyMd.slice(start, copyMd.indexOf('\n## ', start + 1));
+  return [...section.matchAll(/^- (.+)$/gm)].map((match) => match[1]!);
+}
 
 let page: string;
 
@@ -39,7 +48,29 @@ describe('404 页', () => {
     expect(page).toContain('<meta name="robots" content="noindex, nofollow">');
   });
 
-  it('页面上的字就是草稿里的那几句，不多不少', () => {
+  it('文字照抄 copy.md「404 页」：大标题、那段话、按钮、页面标题', () => {
+    const [heading = '', lead, button, title] = designItems();
+
+    // 大标题那一项后面跟着「（后面跟一个平面的句号……）」的说明，斜杠表示换行
+    expect(heading.replace(/（.*$/, '').split(' / ')).toEqual([
+      ...NOT_FOUND_HEADING,
+    ]);
+    expect(heading).toContain('后面跟一个平面的句号，是图形不是字符');
+    expect(lead).toBe(NOT_FOUND_LEAD);
+    expect(button).toBe(`${NOT_FOUND_HOME.label} ${NOT_FOUND_HOME.arrow}`);
+    expect(title).toBe(`页面标题：${NOT_FOUND_TITLE}`);
+  });
+
+  it('大标题以平面的句号收尾：是装饰的圆点，不是字符「.」', () => {
+    const h1 = page.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? '';
+
+    expect(text(h1)).not.toContain('.');
+    expect(h1).toMatch(
+      /<span[^>]*class="line last[^"]*"[^>]*>\s*FOUND\s*<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"[^>]*><\/span>\s*<\/span>\s*<\/h1>/,
+    );
+  });
+
+  it('页面上的字就是 src/data/not-found.ts 里的那几句，不多不少', () => {
     expect(text(main(page))).toBe(
       [
         ...NOT_FOUND_HEADING,

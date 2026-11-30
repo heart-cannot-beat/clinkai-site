@@ -25,7 +25,7 @@ export const DEFAULT_DESCRIPTION =
 /**
  * 分享图：纸色底上一个标志，全站共用一张。图上没有示例素材，所以不用标「示例」。
  * 文件在 public/ 下，地址不带哈希（分享平台会缓存这个地址）。
- * 交接包里没有分享图，这一张是 P-06 用 scripts/share-image.mjs 按设计规范生成的草稿。
+ * 这一张是 P-06 用 scripts/share-image.mjs 按设计规范生成的；design/copy.md「分享图和首页标题」定了先用它。
  */
 export const SHARE_IMAGE = {
   path: '/share/clinkai.png',

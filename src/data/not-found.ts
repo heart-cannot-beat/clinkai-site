@@ -1,15 +1,12 @@
-// 404 页（src/pages/404.astro）的文字。
-//
-// ⚠️ 草稿：交接包里没有 404 页的文案，也没有设计稿。
-// P-06 按用户的要求先写了草稿，等用户看过再定（Issue #17）。定稿后只改这里。
+// 404 页（src/pages/404.astro）的文字。照抄 design/copy.md「404 页」，不要改写。
 
 import { HOME_HREF } from './site';
 
-/** 页面标题，照子页面的写法：「ClinkAI」加页面名（设计稿里是「ClinkAI 预约沟通」「ClinkAI 关于我们」） */
+/** 页面标题 */
 export const NOT_FOUND_TITLE = 'ClinkAI 页面不存在';
 
-/** 英文大标题，一项一行 */
-export const NOT_FOUND_HEADING = ['NOT', 'FOUND.'] as const;
+/** 英文大标题，一项一行。后面跟一个平面的句号，是图形不是字符（TextPage 画） */
+export const NOT_FOUND_HEADING = ['NOT', 'FOUND'] as const;
 
 /** 标题下面的那段话，也用作这一页的描述 */
 export const NOT_FOUND_LEAD =

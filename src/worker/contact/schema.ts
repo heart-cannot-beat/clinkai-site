@@ -1,9 +1,9 @@
 // 预约沟通页（P-04）表单的字段定义。接口、页面和提交脚本都从这里读字段，别处不再写字段名。
 // 字段名、顺序和多选项照 design/screens/page-contact.html 的表单；选项文字在 src/data/contact.ts。
 //
-// ⚠️ 暂定：哪些必填、各自的长度上限，交接包里没有，已在 Issue #15 里问设计侧。
-// 下面先按「设计稿里只有补充说明标了选填，其余都必填」做，长度沿用 S-03 占位字段的量级。
-// 答复到了只改 buildContactFields 里的 required 和 maxLength。
+// 哪些必填、各自的长度上限照 design/copy.md「表单的规则」（2026-11-29 定）：
+// 只有补充说明选填；品牌名 100，链接 300，怎么联系你 200，补充说明 2000。月预算在分档补齐之后必填。
+// 规则变了只改 buildContactFields 里的 required 和 maxLength。
 
 import {
   budgetOptions,

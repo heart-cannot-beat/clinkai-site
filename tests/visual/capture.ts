@@ -100,8 +100,9 @@ export async function moveTo(page: Page, position: Position): Promise<void> {
 }
 
 /**
- * 把设计稿那一帧里的几块东西藏起来（位置还占着）：【待填】的占位框，站点有意不画（screens.ts 的 hiddenInDesign）。
- * 返回在设计稿里没找到的选择器：那说明配置过时了，测试会因此失败。
+ * 把这一帧里的几块东西藏起来（位置还占着）。设计稿那边是【待填】的占位框，站点有意不画（screens.ts 的 hiddenInDesign）；
+ * 站点那边是设计稿还没画上的东西（hiddenOnSite）。
+ * 返回在这一帧里没找到的选择器：那说明配置过时了，测试会因此失败。
  */
 export async function hideParts(
   page: Page,

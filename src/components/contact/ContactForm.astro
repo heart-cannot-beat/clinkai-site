@@ -19,13 +19,14 @@ import {
   SUBMIT_LABEL,
   type ContactCopy,
 } from '../../data/contact';
+import { PRIVACY_HREF } from '../../data/privacy';
 import { CONTACT_PATH } from '../../worker/contact/handler';
 import { buildContactFields } from '../../worker/contact/schema';
 
 interface Props {
   /** 月预算的分档（【待填】）。没补齐时月预算整块不渲染 */
   budgetTiers?: readonly string[] | null;
-  /** 提示语和隐私说明。交接包里还没有，见 src/data/contact.ts */
+  /** 提示语和隐私说明，默认是 src/data/contact.ts 里照抄 copy.md 的那一份 */
   copy?: ContactCopy;
 }
 
@@ -81,11 +82,11 @@ function limits(name: string) {
   <TextAreaField label={FIELD_LABELS.note} name="note" {...limits('note')} />
   <SubmitButton>{SUBMIT_LABEL}</SubmitButton>
   <p class="form-status" role="status" data-contact-status></p>
-  {copy.privacy && (
-    <p class="privacy-note" data-contact-privacy>
-      {copy.privacy}
-    </p>
-  )}
+  <p class="privacy-note" data-contact-privacy>
+    {copy.privacy.before}
+    <a href={PRIVACY_HREF}>{copy.privacy.link}</a>
+    {copy.privacy.after}
+  </p>
 </form>
 
 <style>
@@ -101,31 +102,34 @@ function limits(name: string) {
     gap: 14px;
   }
 
-  /* 月预算整块隐藏时，「怎么联系你」占整行（暂定，Issue #15 第 12 问） */
+  /* 月预算整块隐藏时，「怎么联系你」占整行（design/copy.md「表单的规则」） */
   .form-row.single {
     grid-template-columns: 1fr;
   }
 
-  /* 提示语和隐私说明的位置和样子，设计稿里没有（Issue #15 第 8、9 问）。
-     暂定：都在提交按钮下面，只用现有的字号和颜色变量。 */
+  /* 提示语和隐私说明（design/copy.md「表单的规则」）：都在提交按钮下面，先提示语、后隐私说明，
+     用导航字号、次要文字色；提交成功那一句用正文色 */
   .form-status,
   .privacy-note {
     margin: 0;
+    font-size: var(--text-nav);
     line-height: 1.5;
+    color: var(--muted);
   }
 
-  .form-status {
-    font-size: var(--text-small);
+  .form-status[data-message='success'] {
+    color: var(--ink);
   }
 
-  /* 没有提示语时不占地方（它是最后一行，不影响上面的排版） */
+  /* 没有提示语时不占地方，隐私说明紧跟在按钮下面 */
   .form-status:empty {
     margin-top: -18px;
   }
 
-  .privacy-note {
-    font-size: var(--text-nav);
-    color: var(--muted);
+  /* 句子里的链接：设计稿没有画，加一条下划线让它认得出是链接，和页头当前页的下划线同一个写法 */
+  .privacy-note a {
+    text-decoration: underline;
+    text-underline-offset: 5px;
   }
 
   @media (max-width: 560px) {

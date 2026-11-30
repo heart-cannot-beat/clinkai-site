@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { unstable_readConfig } from 'wrangler';
 import { beforeAll, describe, expect, it } from 'vitest';
+import copyMd from '../design/copy.md?raw';
 import { CONTACT_TODO, FIELD_LABELS } from '../src/data/contact';
 import {
   PRIVACY_DESCRIPTION,
@@ -16,8 +17,17 @@ import PrivacyPage from '../src/pages/privacy.astro';
 import { CONTACT_FIELDS } from '../src/worker/contact/schema';
 import { VISIT_DATASET, VISIT_FIELDS } from '../src/worker/visit/schema';
 
-// 隐私说明页（P-06）。文字是草稿（src/data/privacy.ts）。
-// 这里查两件事：页面照着那份文字渲染；说明里讲的事实和代码对得上，代码变了测试会提醒改说明。
+// 隐私说明页（P-06）。文字在 src/data/privacy.ts：标题、页面标题和描述照抄 design/copy.md「隐私说明页」，
+// 正文以那一份为准（copy.md 里不再抄一遍）。
+// 这里查三件事：照抄的几项和 copy.md 一样；页面照着那份文字渲染；说明里讲的事实和代码对得上，
+// 代码变了测试会提醒改说明。
+
+/** design/copy.md「隐私说明页」一节的列表项 */
+function designItems() {
+  const start = copyMd.indexOf('## 隐私说明页');
+  const section = copyMd.slice(start, copyMd.indexOf('\n## ', start + 1));
+  return [...section.matchAll(/^- (.+)$/gm)].map((match) => match[1]!);
+}
 
 let page: string;
 
@@ -51,7 +61,26 @@ describe('隐私说明页', () => {
     expect(page).not.toContain('noindex');
   });
 
-  it('页面上的字就是草稿里的那几段，不多不少，顺序也一样', () => {
+  it('页面标题和描述照抄 copy.md「隐私说明页」', () => {
+    const [, title, description] = designItems();
+
+    expect(title).toBe(`页面标题：${PRIVACY_TITLE}`);
+    expect(description).toBe(`描述：${PRIVACY_DESCRIPTION}`);
+  });
+
+  // copy.md 要 PRIVACY 后面跟一个平面的句号；190px 下「PRIVACY」加圆点放不进 720px 的左栏，
+  // 会压到右栏正文上。等设计侧定（Issue #41），这之前保留字符「.」、不画圆点。
+  // 设计侧定了、改了页面以后这条会失败：那时照新的做法改写它。
+  it('大标题：copy.md 要的平面句号先不画，暂时保留字符「.」（Issue #41）', () => {
+    const [heading = ''] = designItems();
+    const h1 = page.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? '';
+
+    expect(heading).toBe('PRIVACY（后面跟一个平面的句号，是图形不是字符）');
+    expect(PRIVACY_HEADING).toEqual(['PRIVACY.']);
+    expect(h1).not.toContain('class="period');
+  });
+
+  it('页面上的字就是 src/data/privacy.ts 里的那几段，不多不少，顺序也一样', () => {
     const expected = [
       ...PRIVACY_HEADING,
       PRIVACY_LEAD,

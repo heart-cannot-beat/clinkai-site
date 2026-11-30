@@ -1,9 +1,9 @@
 // 隐私说明页（src/pages/privacy.astro）的文字。
 //
-// ⚠️ 草稿：交接包里没有隐私说明的文案，也没有设计稿。
-// P-06 按用户的要求先写了草稿，等用户看过再定（Issue #17）。定稿后只改这里。
+// 标题、页面标题和描述照抄 design/copy.md「隐私说明页」。正文以这一份为准：
+// 设计侧 2026-11-29 逐句看过，没有改动，copy.md 里不再抄一遍。这一页是对外的说明，上线前用户要自己读一遍。
 //
-// 写的时候只写代码里查得到的事实，每一句对应的出处：
+// 正文只写代码里查得到的事实，每一句对应的出处：
 // - 表单收哪几项：接口的字段表（src/worker/contact/schema.ts），页面上的这一串是从字段表生成的；
 // - 发到收件邮箱、不存库、日志不记内容和 IP：src/worker/contact/handler.ts 和它的测试；
 // - 按 IP 限流：wrangler.jsonc 的 CONTACT_RATE_LIMITER，说明在 docs/contact-api.md；
@@ -15,14 +15,22 @@
 
 import { VISIT_FIELDS, type VisitField } from '../worker/visit/schema';
 
-/** 页面标题，照子页面的写法：「ClinkAI」加页面名 */
+/** 这一页的地址。入口是预约沟通表单下面那句隐私说明里的链接（design/copy.md「隐私说明页」） */
+export const PRIVACY_HREF = '/privacy/';
+
+/** 页面标题 */
 export const PRIVACY_TITLE = 'ClinkAI 隐私说明';
 
 /** 这一页的描述，显示在搜索结果和分享卡片上 */
 export const PRIVACY_DESCRIPTION =
   '这个网站收集哪些信息、用来做什么、不做什么。';
 
-/** 英文大标题，一项一行 */
+/**
+ * 英文大标题，一项一行。
+ * design/copy.md 要的是 PRIVACY 后面跟一个平面的句号（图形，不是字符）。但标题是 190px，
+ * 「PRIVACY」加 110px 的圆点约 810px 宽，放不进 720px 的左栏，会压到右栏的正文上。
+ * 怎么排等设计侧定（Issue #41），这之前先保留字符「.」，页面上也不画圆点（privacy.astro 的 period={false}）。
+ */
 export const PRIVACY_HEADING = ['PRIVACY.'] as const;
 
 /** 标题下面的那段话 */

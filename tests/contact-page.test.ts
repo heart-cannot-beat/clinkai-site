@@ -1,9 +1,11 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { existsSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import copyMd from '../design/copy.md?raw';
 import ContactDetails from '../src/components/contact/ContactDetails.astro';
 import ContactForm from '../src/components/contact/ContactForm.astro';
 import { CONTACT_COPY, CONTACT_TODO } from '../src/data/contact';
+import { PRIVACY_HREF } from '../src/data/privacy';
 import { CONTACT_CTA } from '../src/data/site';
 import ContactPage from '../src/pages/contact.astro';
 import { CONTACT_PATH } from '../src/worker/contact/handler';
@@ -29,16 +31,52 @@ const text = (html: string) =>
 
 const main = (html: string) => html.match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
 
-// design/copy.md「子页面 · 预约沟通」一节：前半是页面上看得见的字，后半是占位文字
-function designCopy() {
+/** 句子中间的链接去掉标签，免得 text() 在链接两边多出空格 */
+const unlink = (html: string) => html.replace(/<\/?a\b[^>]*>/g, '');
+
+const items = (block: string) =>
+  [...block.matchAll(/^- (.+)$/gm)].map((match) => match[1]!);
+
+/** design/copy.md「子页面 · 预约沟通」一节，到下一节为止（包括里面的「###」小节） */
+function contactSection() {
   const start = copyMd.indexOf('## 子页面 · 预约沟通');
-  const section = copyMd.slice(start, copyMd.indexOf('\n## ', start + 1));
+  return copyMd.slice(start, copyMd.indexOf('\n## ', start + 1));
+}
+
+/** 这一节里「### 标题」开头的小节，到下一个小节为止 */
+function subsection(title: string) {
+  const section = contactSection();
+  const start = section.indexOf(`\n### ${title}`);
+  const end = section.indexOf('\n### ', start + 1);
+  return start < 0 ? '' : section.slice(start, end < 0 ? undefined : end);
+}
+
+/** 小节里两列的表：第一列 → 第二列。表头（第二列是「文字」）和分隔行跳过 */
+function tableRows(block: string): Record<string, string> {
+  return Object.fromEntries(
+    [...block.matchAll(/^\| (.+?) \| (.+?) \|$/gm)]
+      .filter((match) => match[2] !== '文字')
+      .map((match) => [match[1]!, match[2]!]),
+  );
+}
+
+// 这一节第一个「###」小节之前：前半是页面上看得见的字，后半是占位文字
+function designCopy() {
+  const section = contactSection();
+  const page = section.slice(0, section.indexOf('\n### '));
   const [visible = '', placeholders = ''] =
-    section.split('无障碍说明和占位文字：');
-  const items = (block: string) =>
-    [...block.matchAll(/^- (.+)$/gm)].map((match) => match[1]!);
+    page.split('无障碍说明和占位文字：');
   return { visible: items(visible), placeholders: items(placeholders) };
 }
+
+/** 「提交表单时的提示语」小节里的隐私说明（唯一的一条列表项） */
+function designPrivacy() {
+  return items(subsection('提交表单时的提示语'));
+}
+
+/** 页面上的隐私说明那一段（标签都留着） */
+const privacyNote = (html: string) =>
+  html.match(/<p[^>]*data-contact-privacy[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
 
 // 【待填】没补齐时整块隐藏的字：左下角的联系方式、月预算
 const DETAILS = ['邮箱', '【待填：邮箱】', '微信', '【待填：微信号】'];
@@ -56,14 +94,21 @@ describe('预约沟通页', () => {
     expect(visible.at(-1)).toBe('提交，预约沟通 →');
     expect(visible).toEqual(expect.arrayContaining([...DETAILS, ...BUDGET]));
     expect(placeholders).toEqual(['微信 / 邮箱 / 电话']);
+    expect(designPrivacy()).toHaveLength(1);
+    expect(
+      Object.keys(tableRows(subsection('提交表单时的提示语'))),
+    ).toHaveLength(8);
+    expect(items(subsection('表单的规则'))).toHaveLength(8);
   });
 
-  it('页面上的字照抄 copy.md，不多不少；【待填】的两块整块不出现', () => {
+  it('页面上的字照抄 copy.md，不多不少；【待填】的两块整块不出现；最后是隐私说明', () => {
     const expected = designCopy().visible.filter(
       (item) => !DETAILS.includes(item) && !BUDGET.includes(item),
     );
 
-    expect(text(main(page))).toBe(readable(expected));
+    expect(text(unlink(main(page)))).toBe(
+      `${readable(expected)} ${designPrivacy()[0]}`,
+    );
   });
 
   it('整页没有【待填】字样，也没有 Turnstile', () => {
@@ -160,29 +205,64 @@ describe('预约沟通页的表单', () => {
     );
   });
 
-  it('提示语和隐私说明的文案还没到：全是空的，隐私说明那一块不渲染', () => {
-    const pending = [
-      CONTACT_COPY.privacy,
-      CONTACT_COPY.success,
-      CONTACT_COPY.invalid,
-      CONTACT_COPY.rateLimited,
-      CONTACT_COPY.failed,
-      CONTACT_COPY.duplicate,
-      ...Object.values(CONTACT_COPY.fieldErrors),
-    ];
-
-    expect(pending.every((value) => value === null)).toBe(true);
-    expect(page).not.toContain('data-contact-privacy');
+  it('提交结果的五句提示语和按字段标错的三句照抄 copy.md', () => {
+    expect(tableRows(subsection('提交表单时的提示语'))).toEqual({
+      提交成功: CONTACT_COPY.success,
+      有字段没通过: CONTACT_COPY.invalid,
+      '提交太频繁（一分钟内太多次）': CONTACT_COPY.rateLimited,
+      '没发出去（发信失败、服务出错、网络不通、超时）': CONTACT_COPY.failed,
+      已经提交成功又点了一次: CONTACT_COPY.duplicate,
+      '必填的没填，或者多选一个都没选': CONTACT_COPY.fieldErrors.required,
+      太长: CONTACT_COPY.fieldErrors.too_long,
+      格式不对: CONTACT_COPY.fieldErrors.invalid,
+    });
   });
 
-  it('隐私说明的文案到了以后，显示在表单里', async () => {
-    const html = await container.renderToString(ContactForm, {
-      props: { copy: { ...CONTACT_COPY, privacy: '隐私说明（测试用）' } },
-    });
+  it('隐私说明照抄 copy.md；最后的「隐私说明」四个字是链接，后面的句号不在链接里', () => {
+    const { before, link, after } = CONTACT_COPY.privacy;
 
-    expect(html).toMatch(
-      /<p[^>]*data-contact-privacy[^>]*>\s*隐私说明（测试用）\s*<\/p>/,
+    expect(`${before}${link}${after}`).toBe(designPrivacy()[0]);
+    expect(link).toBe('隐私说明');
+    expect(after).toBe('。');
+  });
+
+  it('隐私说明在提示语下面，一直显示；链接指到隐私说明页，字和链接之间没有空格', () => {
+    const form = page.match(/<form[\s\S]*<\/form>/)?.[0] ?? '';
+    const note = privacyNote(page);
+
+    expect(form.indexOf('data-contact-status')).toBeLessThan(
+      form.indexOf('data-contact-privacy'),
     );
+    expect(note.replace(/<[^>]+>/g, '').trim()).toBe(designPrivacy()[0]);
+    expect(note).toMatch(
+      new RegExp(`详见<a href="${PRIVACY_HREF}"[^>]*>隐私说明</a>。\\s*$`),
+    );
+  });
+
+  it('隐私说明页的地址就是 src/pages/privacy.astro 构建出来的地址', () => {
+    expect(PRIVACY_HREF).toBe('/privacy/');
+    expect(existsSync('src/pages/privacy.astro')).toBe(true);
+  });
+
+  it('必填和长度上限和 copy.md「表单的规则」一样', () => {
+    const rules = items(subsection('表单的规则')).join('\n');
+    const limits = rules.match(
+      /\*\*长度上限\*\*：品牌名 (\d+)，链接 (\d+)，怎么联系你 (\d+)，补充说明 (\d+)。/,
+    );
+    const maxLength = (name: string) => {
+      const field = CONTACT_FIELDS.find((item) => item.name === name);
+      return field && 'maxLength' in field ? field.maxLength : undefined;
+    };
+
+    expect(limits?.slice(1).map(Number)).toEqual(
+      ['brand', 'site', 'contact', 'note'].map(maxLength),
+    );
+    expect(rules).toContain('只有「补充说明」选填');
+    expect(
+      CONTACT_FIELDS.filter((field) => !field.required).map(
+        (field) => field.name,
+      ),
+    ).toEqual(['note']);
   });
 
   it('把字段表和提示语交给提交脚本', async () => {
@@ -228,7 +308,9 @@ describe('【待填】：月预算', () => {
         item === '【待填：预算区间】' ? EXAMPLE_TIERS : item,
       );
 
-    expect(text(html)).toBe(readable(expected));
+    expect(text(unlink(html))).toBe(
+      `${readable(expected)} ${designPrivacy()[0]}`,
+    );
     expect(html).toMatch(/<select[^>]*name="budget"/);
     expect(html.match(/<option>/g)).toHaveLength(3);
     expect(html).not.toMatch(/class="form-row single/);

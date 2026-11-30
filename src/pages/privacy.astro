@@ -1,5 +1,6 @@
 ---
-// 隐私说明页（P-06）。文字在 src/data/privacy.ts：交接包里没有，是等用户确认的草稿。版式见 TextPage。
+// 隐私说明页（P-06）。文字在 src/data/privacy.ts（标题和描述照 design/copy.md「隐私说明页」，
+// 正文以那一份为准）。版式见 TextPage。入口是预约沟通表单下面那句隐私说明里的链接。
 // 表单收的那几项不手写，从接口的字段表读：表单改了，这一页跟着变。
 import { CONTACT_TODO, FIELD_LABELS } from '../data/contact';
 import {
@@ -26,6 +27,7 @@ const sections = privacySections({
   title={PRIVACY_TITLE}
   description={PRIVACY_DESCRIPTION}
   heading={PRIVACY_HEADING}
+  period={false}
   lead={PRIVACY_LEAD}
 >
   <div class="sections">

@@ -25,6 +25,12 @@ export interface Screen {
    */
   hiddenInDesign?: Exception[];
   /**
+   * 截站点时藏起来的东西（位置还占着）：交接包的文字说明里有、这一屏的设计稿还没画上去的东西。
+   * 藏起来以后比的是「其余部分照旧和设计稿一样」，这几块本身不比。选择器在站点上找不到时测试失败。
+   * 设计稿把它画上以后，对比会失败：那时把这一项删掉。
+   */
+  hiddenOnSite?: Exception[];
+  /**
    * 不比的区域：设计稿里这几块东西占的长方形，两遍都跳过。
    * 只用在【待填】让站点的排法和设计稿不一样、藏起来也对不上的地方。能用 hiddenInDesign 就不用这个：
    * 这里面站点画成什么样都不会失败。
@@ -120,6 +126,13 @@ export const SCREENS: Screen[] = [
         selector: 'dl',
         reason:
           '左下角的邮箱、微信都是【待填】，补齐之前站点不显示（src/data/contact.ts）',
+      },
+    ],
+    hiddenOnSite: [
+      {
+        selector: '[data-contact-privacy]',
+        reason:
+          '提交按钮下面那句隐私说明：design/copy.md（11-29 补）要求一直显示，design/screens/page-contact.html 还没画上（已在 Issue #41 报）',
       },
     ],
     skippedAreas: [

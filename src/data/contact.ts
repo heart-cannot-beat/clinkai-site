@@ -1,4 +1,4 @@
-// 预约沟通页（P-04）的文字、待填项和还没到的文案。
+// 预约沟通页（P-04）的文字、待填项、提交时的提示语和隐私说明。
 // 文字照抄 design/copy.md「子页面 · 预约沟通」，不要改写。
 // 页面（src/pages/contact.astro）、提交脚本（src/contact/）和接口的字段表
 // （src/worker/contact/schema.ts）都从这里读。
@@ -71,39 +71,59 @@ export const CONTACT_TODO: ContactTodo = {
   budgetTiers: null,
 };
 
-// ---------- 交接包里还没有的文案 ----------
-// 提交后的提示语、按字段标错的提示语、隐私说明，design/copy.md 里都没有，
-// 已在 Issue #15 里向设计侧要。**不要在这里自己写**：设计侧给了，照抄进来。
-// 还是 null 的那一句页面上不显示；隐私说明是 null 时那一块不渲染。
+// ---------- 提交时的提示语和隐私说明 ----------
+// 照抄 design/copy.md「子页面 · 预约沟通」的「提交表单时的提示语」一节（2026-11-29 补），不要改写。
+// 放在哪、长什么样见同一处的「表单的规则」：都在提交按钮下面，先提示语、后隐私说明；
+// 提示语一次只显示一句，隐私说明一直显示。
+
+/** 提交结果的提示语有哪几句。显示的那一句的键名写在提示语那一行的 data-message 上 */
+export type StatusMessage =
+  'success' | 'invalid' | 'rateLimited' | 'failed' | 'duplicate';
+
 export interface ContactCopy {
-  /** 隐私说明 */
-  readonly privacy: string | null;
+  /**
+   * 隐私说明，一句话，拆成三段：中间那段是指到隐私说明页的链接（copy.md：句子最后的「隐私说明」四个字）。
+   * 这句话必须和实际做法一致：表单内容只发邮件、不存库。做法变了，先改这句和隐私说明页。
+   */
+  readonly privacy: {
+    readonly before: string;
+    readonly link: string;
+    readonly after: string;
+  };
   /** 提交成功 */
-  readonly success: string | null;
-  /** 校验失败时的整体提示（每个字段自己的提示在 fieldErrors） */
-  readonly invalid: string | null;
-  /** 限流：一分钟内提交太多次（接口回 429） */
-  readonly rateLimited: string | null;
-  /** 提交失败：发信失败、服务端出错、网络不通、超时 */
-  readonly failed: string | null;
+  readonly success: string;
+  /** 有字段没通过时的整体提示（每个字段自己的提示在 fieldErrors） */
+  readonly invalid: string;
+  /** 提交太频繁：一分钟内提交太多次（接口回 429） */
+  readonly rateLimited: string;
+  /** 没发出去：发信失败、服务端出错、网络不通、超时 */
+  readonly failed: string;
   /** 已经提交成功以后又点了一次 */
-  readonly duplicate: string | null;
-  /** 出错字段下面的提示，按错误码：必填没填、超长、格式不对 */
+  readonly duplicate: string;
+  /** 出错字段下面的那行小字，按错误码：必填没填（多选一个都没选也算）、太长、格式不对 */
   readonly fieldErrors: {
-    readonly required: string | null;
-    readonly too_long: string | null;
-    readonly invalid: string | null;
+    readonly required: string;
+    readonly too_long: string;
+    readonly invalid: string;
   };
 }
 
 export const CONTACT_COPY: ContactCopy = {
-  privacy: null,
-  success: null,
-  invalid: null,
-  rateLimited: null,
-  failed: null,
-  duplicate: null,
-  fieldErrors: { required: null, too_long: null, invalid: null },
+  privacy: {
+    before: '提交的内容只会发到我们的邮箱，用来回复你和准备这次沟通。详见',
+    link: '隐私说明',
+    after: '。',
+  },
+  success: '收到了。我们会按你留的联系方式回复你。',
+  invalid: '有几项还没填好，已经标出来了。',
+  rateLimited: '提交得太频繁了，请过一分钟再试。',
+  failed: '没有发送成功，请稍后再试一次。',
+  duplicate: '已经收到了，不用再提交。',
+  fieldErrors: {
+    required: '这一项不能空着。',
+    too_long: '太长了，请写短一点。',
+    invalid: '格式不对，请检查一下。',
+  },
 };
 
 /** 月预算下拉的全部选项：各档加「先聊聊再说」。分档没补齐时是 null */
