@@ -4,13 +4,12 @@ import prototypeHtml from '../../design/motion/wall-prototype/index.html?raw';
 import designWall from '../../design/wall/tiles.json';
 import {
   FLIGHT_DURATION,
-  flightTransform,
   keyVisualStartTransform,
-  keyVisualTransform,
   planWallMotion,
   wallFrame,
   type WallMotionTile,
 } from './wall-motion';
+import { expectSameLook, prototypeTile, siteTile } from './wall-test-helpers';
 
 // 第 2 屏的动法（M-03）：公式照小样 design/motion/wall-prototype/index.html。
 // 小样的脚本原样拿来，在假浏览器里跑一遍，逐个进度、逐张小图和这里算出来的比。
@@ -82,56 +81,6 @@ function runPrototype() {
   };
 }
 
-/** 变换里的数，按顺序（函数名里的 3d 不算） */
-const numbers = (transform: string) =>
-  (transform.match(/(?<=[(,\s])-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? []).map(Number);
-
-/** 小样的一张小图：看得见吗、透明度、变换里的数、模糊 */
-function prototypeTile(element: HTMLElement) {
-  const { style } = element;
-  const transform = style.transform;
-  return {
-    hidden: style.visibility === 'hidden',
-    opacity: style.opacity === '' ? 1 : Number(style.opacity),
-    // 小样落定时写 none，母版落定时写 translate3d(0px,0px,0) scale(1)：都当「不变」
-    transform:
-      transform === '' || transform === 'none'
-        ? []
-        : numbers(transform).join(',') === '0,0,0,1'
-          ? []
-          : numbers(transform),
-    blur: Number(/blur\(([\d.]+)px\)/.exec(style.filter)?.[1] ?? 0),
-  };
-}
-
-/** 这里算出来的同一张小图 */
-function siteTile(progress: number, index: number) {
-  const frame = wallFrame(plan, progress);
-  if (index === plan.keyVisual) {
-    return {
-      hidden: false,
-      opacity: 1,
-      transform: frame.keyVisual
-        ? numbers(keyVisualTransform(frame.keyVisual))
-        : [],
-      blur: 0,
-    };
-  }
-  const pose = frame.flights[plan.flights.findIndex((f) => f.tile === index)]!;
-  if (pose.state === 'hidden') {
-    return { hidden: true, opacity: 1, transform: [], blur: 0 };
-  }
-  if (pose.state === 'settled') {
-    return { hidden: false, opacity: 1, transform: [], blur: 0 };
-  }
-  return {
-    hidden: false,
-    opacity: pose.opacity,
-    transform: numbers(flightTransform(pose)),
-    blur: Number(pose.blur.toFixed(1)),
-  };
-}
-
 const SAMPLES = Array.from({ length: 41 }, (_, k) => k / 40);
 
 describe('第 2 屏的动法和小样一致', () => {
@@ -169,21 +118,11 @@ describe('第 2 屏的动法和小样一致', () => {
     (p) => {
       prototype.at(p);
       prototype.tiles.forEach((element, index) => {
-        const expected = prototypeTile(element);
-        const actual = siteTile(p, index);
-        const where = `进度 ${p}，第 ${index} 张`;
-
-        expect(actual.hidden, where).toBe(expected.hidden);
-        if (expected.hidden) return;
-        expect(actual.opacity, where).toBeCloseTo(expected.opacity, 3);
-        expect(actual.blur, where).toBeCloseTo(expected.blur, 1);
-        expect(actual.transform, where).toHaveLength(expected.transform.length);
-        actual.transform.forEach((value, k) => {
-          expect(value, `${where}，变换的第 ${k} 个数`).toBeCloseTo(
-            expected.transform[k]!,
-            2,
-          );
-        });
+        expectSameLook(
+          siteTile(plan, p, index),
+          prototypeTile(element),
+          `进度 ${p}，第 ${index} 张`,
+        );
       });
     },
   );

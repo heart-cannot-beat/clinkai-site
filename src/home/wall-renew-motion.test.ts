@@ -20,11 +20,18 @@ import {
   type RoundSchedule,
 } from './wall-renew-motion';
 import { wallFrame, type WallMotionTile } from './wall-motion';
+import {
+  expectSameLook,
+  prototypeTile,
+  siteTile,
+  type TileLook,
+} from './wall-test-helpers';
 
 // 第 2 屏「版本墙：自己翻新」的动法（W-01，#54）：design/motion.md「02 版本墙：自己翻新」，
 // 数在 rounds.json，公式照小样 design/motion/wall-renew-prototype/。
 // 小样的脚本原样拿来，在假浏览器里一毫秒一毫秒地推它自己的钟，记下每一格什么时候换面、往哪边转，
 // 赢家什么时候抬起、落下，计数什么时候换，和这里排出来的逐项比。
+// 进场那一段也比：它的飞法以旧小样 design/motion/wall-prototype/ 为准，新小样要飞得一样（W-02，#57）。
 
 const rounds: DesignRounds = designRounds;
 const timing = rounds.timingMs;
@@ -56,7 +63,15 @@ function firstRounds(count: number): RoundSchedule[] {
 
 // ---------- 在假浏览器里跑小样 ----------
 
+/** 进场时看哪几个时刻：从母版独自站着到 39 张都落定，每 80ms 一次 */
+const ENTRANCE_SAMPLES = Array.from(
+  { length: 41 },
+  (_, k) => timing.entranceDelay + (timing.entranceFlight * k) / 40,
+);
+
 interface PrototypeLog {
+  /** 进场：ENTRANCE_SAMPLES 的每个时刻，40 格各是什么样子 */
+  entrance: { time: number; tiles: TileLook[] }[];
   /** 每格每次换面：时刻、换成哪一面 */
   faces: { time: number; face: number }[][];
   /** 每格每次开始翻：时刻、往哪边转 */
@@ -126,6 +141,7 @@ async function runPrototype(until: number): Promise<PrototypeLog> {
   const cap = document.getElementById('cap')!;
 
   const log: PrototypeLog = {
+    entrance: [],
     faces: tiles.map(() => []),
     turns: tiles.map(() => []),
     poses: tiles.map(() => []),
@@ -162,6 +178,10 @@ async function runPrototype(until: number): Promise<PrototypeLog> {
     await flush();
     const time = exposed.__t!();
     if (time > until) break;
+
+    if (ENTRANCE_SAMPLES.includes(time)) {
+      log.entrance.push({ time, tiles: tiles.map(prototypeTile) });
+    }
 
     tiles.forEach((tile, index) => {
       const face = faces[index]!.findIndex((element) => !element.hidden);
@@ -292,6 +312,20 @@ describe('第 2 屏「自己翻新」的动法和小样一致', () => {
       '@keyframes tick{from{transform:translateY(.45em);opacity:0}',
     );
     expect(css).toContain('.counter .s span{transition:opacity .28s}');
+  });
+
+  it('进场：每张小图的出发顺序、位置、倾斜、荡多远和原来第 2 屏的飞法（旧小样）一样', () => {
+    expect(log.entrance.map((sample) => sample.time)).toEqual(ENTRANCE_SAMPLES);
+    for (const { time, tiles } of log.entrance) {
+      const progress = (time - timing.entranceDelay) / timing.entranceFlight;
+      tiles.forEach((expected, index) => {
+        expectSameLook(
+          siteTile(plan.entrance, progress, index),
+          expected,
+          `进场 ${time}ms，第 ${index} 张`,
+        );
+      });
+    }
   });
 
   it('每轮的「选出一张」在同一时刻：其余变暗，赢家抬到 rounds.json 写的位置', () => {
@@ -434,7 +468,8 @@ describe('第 2 屏「自己翻新」的动法和小样一致', () => {
         renewFrame(plan, schedule, time).tiles.filter((tile) => tile.turn)
           .length,
     );
-    // 小样的公式下最多 23 张同时在翻（motion.md 写的是「不超过十几张」，两边对不上，已在 #54 报）
+    // 照公式，最多的一刻有 23 张同时在翻（第 2 轮）。设计侧在 #54 定了：照公式，这不是另加的上限，
+    // motion.md「一张小图怎么翻」写的就是这个数
     expect(prototype).toBe(23);
     expect(Math.abs(site - prototype)).toBeLessThanOrEqual(1);
   });
