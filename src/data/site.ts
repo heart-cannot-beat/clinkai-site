@@ -46,3 +46,10 @@ export const MENU_LABEL = '打开菜单';
 
 /** 右下角的滚动提示（design/copy.md） */
 export const SCROLL_HINT = 'SCROLL ↓';
+
+/**
+ * 左下角声音开关的无障碍名称（M-02）。开没开由按钮的按下状态（aria-pressed）表达，名字不变。
+ * design/copy.md 没有列这一项，用的是首屏小样（design/motion/hero-prototype/）里按钮上的字，已在 #32 里问设计侧。
+ * 开关只在动效模式下出现，静态帧里没有（和设计稿一样）。
+ */
+export const SOUND_TOGGLE_LABEL = '开启声音';
