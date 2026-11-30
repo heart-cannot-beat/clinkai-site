@@ -1,0 +1,4 @@
+{"viewport":"1440x900","scene":"products-ads","frames":601,"fps":60.1,"median":16.7,"p99":16.8,"over20ms":0,"max":16.8}
+{"viewport":"1440x900","scene":"products-creators-deck","frames":602,"fps":60.2,"median":16.7,"p99":16.8,"over20ms":0,"max":16.8}
+{"viewport":"1920x1080","scene":"products-ads","frames":601,"fps":60.1,"median":16.7,"p99":16.8,"over20ms":0,"max":16.8}
+{"viewport":"1920x1080","scene":"products-creators-deck","frames":601,"fps":60.1,"median":16.7,"p99":16.8,"over20ms":0,"max":16.8}
