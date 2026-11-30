@@ -2,6 +2,10 @@
 // 03 测试 · 一张（第 1 拍）。静态帧：design/screens/03-winner.html。
 // 整面墙去色变暗，胜出的那一张被抽出来放大；它在墙里的原位空着（VersionWall decorative）。
 // 这一屏只演示过程，不出现任何效果数字。计数从墙的数据里数，不手写。
+//
+// 动效（M-04）：和第 2 拍（NextRoundScreen）一起放进场景 03-winner（WinnerScene.astro），
+// 动法在 03-winner.scene.ts。灰墙放进 WallCover，屏幕不是 16:10 时和第 2 屏的墙一样放大盖满（bleed）。
+// data-* 是给场景模块找元素用的记号，画面不变。slot「winner-tile」放只在动效里出现的、还在墙里的那张横幅。
 import CounterBlock from '../components/CounterBlock.astro';
 import ExampleTag from '../components/ExampleTag.astro';
 import ScreenCorners from '../components/ScreenCorners.astro';
@@ -9,33 +13,43 @@ import SiteHeader from '../components/SiteHeader.astro';
 import { versionWall } from '../wall';
 import ExampleImage from '../media/ExampleImage.astro';
 import VersionWall from '../wall/VersionWall.astro';
+import WallCover from '../wall/WallCover.astro';
 import Screen from './Screen.astro';
 
 const { versions } = versionWall.counts;
 const winners = versionWall.tiles.filter((tile) => tile.winner).length;
 ---
 
-<Screen name="03-winner" background="ink">
+<Screen name="03-winner" background="ink" bleed>
   <SiteHeader variant="pill" decorative />
-  <div class="gray-wall">
-    <VersionWall decorative />
-  </div>
+  <WallCover>
+    <div class="gray-wall" data-gray-wall>
+      <VersionWall decorative />
+    </div>
+    <slot name="winner-tile" />
+  </WallCover>
   <figure
     class="card"
+    data-winner-card
     aria-label={`示例广告：Pebblesound 降噪耳机，${versions} 个版本里胜出的那一版，正在放大到满屏`}
   >
-    <p class="headline" lang="en">
+    <p class="headline" lang="en" data-card-part="mute">
       Mute
     </p>
-    <p class="headline faded" lang="en">
+    <p class="headline faded" lang="en" data-card-part="city">
       the city.
     </p>
-    <ExampleImage file="pebble_cut_hero.webp" width={700} class="product" />
-    <p class="brand">
+    <ExampleImage
+      file="pebble_cut_hero.webp"
+      width={700}
+      class="product"
+      data-card-part="product"
+    />
+    <p class="brand" data-card-part="brand">
       PEBBLESOUND
       <ExampleTag variant="outline">示例广告 · 非真实客户</ExampleTag>
     </p>
-    <p class="badge">
+    <p class="badge" data-card-part="badge">
       <span class="badge-dot" aria-hidden="true"></span>胜出
     </p>
   </figure>
