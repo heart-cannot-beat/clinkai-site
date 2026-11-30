@@ -177,6 +177,25 @@ describe('首页', () => {
     expect(home).toContain(sceneBootScript);
   });
 
+  it('第 5、6 屏接入了场景 05-layers、06-ending（M-06），外层各 2.5 个屏高', () => {
+    expect(home).toMatch(
+      /data-scene="05-layers"[^>]*style="--scene-length: 2.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="05-layers"/,
+    );
+    expect(home).toMatch(
+      /data-scene="06-ending"[^>]*style="--scene-length: 2.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="06-ending"/,
+    );
+  });
+
+  it('第 6 屏的场景是页面上最后一样东西：滚到页面最底时进度正好走到 1', () => {
+    const main = home.slice(home.indexOf('<main'), home.indexOf('</main>'));
+    const ending = main.lastIndexOf('data-scene="');
+
+    expect(main.slice(ending)).toMatch(/^data-scene="06-ending"/);
+    expect(home.slice(home.indexOf('</main>'))).not.toMatch(
+      /<(?:footer|section|div)\b/,
+    );
+  });
+
   it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-mode=/);
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-ready/);
