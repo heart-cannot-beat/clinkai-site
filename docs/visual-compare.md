@@ -9,6 +9,8 @@
 - 「关于我们」：`page-about`。
 - 「预约沟通」：`page-contact`。
 
+另有一条不截图的：`clicks.spec.ts` 关掉「减少动态效果」，走首页的滚动场景，每个场景拨到几个进度点，查看得见的链接和按钮是不是都点得到（没被叠在上面的层盖住，#51）。它和截图对比一起跑，终端那张表里它那一行的数字是「—」。
+
 ## 怎么跑
 
 ```sh
@@ -27,6 +29,7 @@ npm run test:visual               # 先构建，再比
 | `playwright.config.ts`         | 视口 1440×900、1 倍屏、开着「减少动态效果」、文字用灰度抗锯齿          |
 | `tests/visual/screens.ts`      | 比哪些屏，阈值是多少                                                   |
 | `tests/visual/screens.spec.ts` | 每一屏一条测试                                                         |
+| `tests/visual/clicks.spec.ts`  | 动效模式下首页的链接和按钮点得到（不截图）                             |
 | `tests/visual/routes.ts`       | 浏览器的请求全部从磁盘上答：站点、设计稿、字体；视频不给；站外地址拦掉 |
 | `tests/visual/capture.ts`      | 截图前的准备，和截图本身                                               |
 | `tests/visual/compare.ts`      | 两张图逐像素比，出差异图。单元测试在 `compare.test.ts`，归 Vitest 跑   |
