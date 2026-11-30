@@ -37,4 +37,9 @@ import TextPage from '../layouts/TextPage.astro';
     color: var(--paper);
     font-size: var(--text-button);
   }
+
+  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色底（Issue #49） */
+  .home-link:focus-visible {
+    outline-color: var(--ink);
+  }
 </style>

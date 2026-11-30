@@ -176,4 +176,10 @@ const tabindex = decorative ? -1 : undefined;
     background: var(--ink);
     color: var(--paper);
   }
+
+  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色胶囊底（Issue #49）。
+     胶囊右边留 6px，框外沿 5px，放得下 */
+  .pill .cta:focus-visible {
+    outline-color: var(--ink);
+  }
 </style>
