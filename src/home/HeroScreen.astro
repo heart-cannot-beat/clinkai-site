@@ -1,10 +1,13 @@
 ---
-// 01 首屏 · 一摞。静态帧：design/screens/01-hero.html（六块板炸开的状态）。
-// 落板、换层、视差在 M-02 做，这里没有脚本。文案照抄 design/copy.md。
+// 01 首屏 · 一摞。静态帧：design/screens/01-hero.html（六块板炸开的状态），文案照抄 design/copy.md。
+// 动效（M-02）：包在场景 01-hero 里，外层 7.2 个屏高（小样是 720vh），动法在 01-hero.scene.ts。
+// 下面的 HTML 就是静态帧：手机、微信内置浏览器、「减少动态效果」下原样显示。
+// 声音开关、可以点的图例、会换的大字、右下角的计数只在动效模式下由脚本补上（hero-stage.ts）。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ExampleImage from '../media/ExampleImage.astro';
 import { HERO_BOARD_IMAGES, HERO_IMAGE_SIZE } from '../media/hero';
+import Scene from '../scenes/Scene.astro';
 import Screen from './Screen.astro';
 
 // 六层，从下往上叠。板上的示例图来自四个虚构品牌（design/README.md「还没做的和已知问题」第 5 条）。
@@ -19,79 +22,96 @@ const LAYERS = [
   { no: '06', name: '结论' },
 ];
 
-// 图例从上往下是 06 到 01，每一行的细线连到对应那块板的左角
+// 图例从上往下是 06 到 01，每一行的细线连到对应那块板的左角。
+// word 是动效里这一层被抽出来时第三行大字换成的英文名（design/motion.md「01 首屏：一摞」）
 const LEGEND = [
-  { no: '06', name: '结论', top: 240 },
-  { no: '05', name: '内容', top: 301 },
-  { no: '04', name: '达人', top: 362 },
-  { no: '03', name: '广告', top: 424 },
-  { no: '02', name: '品牌', top: 485 },
-  { no: '01', name: '策略', top: 546 },
+  { no: '06', name: '结论', top: 240, word: 'RESULTS.' },
+  { no: '05', name: '内容', top: 301, word: 'CONTENT.' },
+  { no: '04', name: '达人', top: 362, word: 'CREATORS.' },
+  { no: '03', name: '广告', top: 424, word: 'ADS.' },
+  { no: '02', name: '品牌', top: 485, word: 'BRAND.' },
+  { no: '01', name: '策略', top: 546, word: 'STRATEGY.' },
 ];
 ---
 
-<Screen name="01-hero" background="hero-light">
-  <SiteHeader />
+<Scene name="01-hero" length={7.2}>
+  <Screen name="01-hero" background="hero-light">
+    {/* 动效模式下的细颗粒：铺满整个固定层，颗粒大小不跟画布缩放（静态帧用画布里的那一层） */}
+    <div slot="backdrop" class="grain grain-full"></div>
 
-  <div class="grain" aria-hidden="true"></div>
-  <div class="shadow shadow-wide" aria-hidden="true"></div>
-  <div class="shadow shadow-core" aria-hidden="true"></div>
-  <div class="stack" aria-hidden="true">
-    {LAYERS.map((layer, index) => (
-      <div class={`slab slab-${layer.no}`} style={`--i: ${index}`}>
-        {layer.image && (
-          <ExampleImage
-            file={layer.image}
-            width={HERO_IMAGE_SIZE}
-            height={HERO_IMAGE_SIZE}
-            priority
-            class="slab-image"
-          />
-        )}
-        <span class="slab-label">
-          {layer.no} {layer.name}
-        </span>
-        {layer.no === '01' && <div class="rules" />}
-        {layer.no === '02' && <span class="brand">HALFMILE</span>}
-        {layer.no === '06' && (
-          <div class="bars">
-            <span style="height: 60px" />
-            <span style="height: 90px" />
-            <span style="height: 74px" />
-            <span style="height: 128px" />
-            <span style="height: 170px" />
-          </div>
-        )}
-      </div>
-    ))}
-  </div>
-  <ol class="legend" aria-label="全案的六层">
-    {LEGEND.map((row) => (
-      <li style={`top: ${row.top}px`}>
-        <span class="legend-no">{row.no}</span>
-        {row.name}
-        <span class="legend-line" aria-hidden="true" />
-        <span class="legend-dot" aria-hidden="true" />
-      </li>
-    ))}
-  </ol>
+    <SiteHeader />
 
-  <h1 class="title" lang="en">
-    <span class="hero-word word-1">ONE TEAM.</span>
-    <span class="hero-word word-2">EVERY</span>
-    <span class="hero-word word-3">LAYER.</span>
-  </h1>
-  <p class="intro">
-    从策略、品牌、广告、达人、内容到结论，
-    <br />
-    出海营销的每一层，一个团队做完。
-  </p>
+    <div class="grain grain-canvas" aria-hidden="true"></div>
+    <div class="shadow shadow-wide" aria-hidden="true"></div>
+    <div class="shadow shadow-core" aria-hidden="true"></div>
+    <div class="stack" aria-hidden="true" data-hero-stack>
+      {LAYERS.map((layer, index) => (
+        <div
+          class={`slab slab-${layer.no}`}
+          style={`--i: ${index}`}
+          data-hero-slab
+        >
+          {layer.image && (
+            <ExampleImage
+              file={layer.image}
+              width={HERO_IMAGE_SIZE}
+              height={HERO_IMAGE_SIZE}
+              priority
+              class="slab-image"
+            />
+          )}
+          <span class="slab-label">
+            {layer.no} {layer.name}
+          </span>
+          {layer.no === '01' && <div class="rules" />}
+          {layer.no === '02' && <span class="brand">HALFMILE</span>}
+          {layer.no === '06' && (
+            <div class="bars">
+              <span style="height: 60px" />
+              <span style="height: 90px" />
+              <span style="height: 74px" />
+              <span style="height: 128px" />
+              <span style="height: 170px" />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+    <ol class="legend" aria-label="全案的六层" data-hero-legend>
+      {LEGEND.map((row) => (
+        <li
+          style={`top: ${row.top}px`}
+          data-hero-row={Number(row.no) - 1}
+          data-hero-word={row.word}
+        >
+          <span class="legend-no">{row.no}</span>
+          {row.name}
+          <span class="legend-line" aria-hidden="true" data-hero-line />
+          <span class="legend-dot" aria-hidden="true" data-hero-dot />
+        </li>
+      ))}
+    </ol>
 
-  <ScreenCorners scroll />
-</Screen>
+    <h1 class="title" lang="en">
+      <span class="hero-word word-1">ONE TEAM.</span>
+      <span class="hero-word word-2">EVERY</span>
+      <span class="hero-word word-3" data-hero-title-word>
+        LAYER.
+      </span>
+    </h1>
+    <p class="intro">
+      从策略、品牌、广告、达人、内容到结论，
+      <br />
+      出海营销的每一层，一个团队做完。
+    </p>
+
+    <ScreenCorners scroll />
+  </Screen>
+</Scene>
 
 <style>
-  /* 背景的细颗粒：一张内联的 SVG 噪点，不是外部资源 */
+  /* 背景的细颗粒：一张内联的 SVG 噪点，不是外部资源。
+     静态帧里在画布上（grain-canvas）；动效模式下换成铺满固定层的那一层（grain-full），画布上的藏起来 */
   .grain {
     position: absolute;
     inset: 0;
@@ -100,7 +120,16 @@ const LEGEND = [
     opacity: 0.1;
     mix-blend-mode: multiply;
     pointer-events: none;
+  }
+
+  .grain-canvas {
     z-index: var(--z-back);
+  }
+
+  /* 背景层在缩放过的画布里：颗粒按屏幕上的 240px 铺，和静态帧看起来一样细 */
+  .grain-full {
+    background-size: calc(240px / var(--scene-scale, 1))
+      calc(240px / var(--scene-scale, 1));
   }
 
   /* 叠板落在地上的影子：一大片淡的，中间一小片深的 */
@@ -298,5 +327,95 @@ const LEGEND = [
     font-size: var(--text-body);
     line-height: 1.5;
     z-index: var(--z-chrome);
+  }
+
+  /* ==================== 动效模式（M-02） ==================== */
+
+  :global(:root[data-scene-mode='motion']) .grain-canvas {
+    display: none;
+  }
+
+  /* GSAP 还没下载完的那一小会儿：先摆成进场之前的样子（板还没落下来，图例细线淡出），
+     不要先闪一下静态帧（docs/scenes.md 第 3 步） */
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .slab,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .legend-line,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .legend-dot {
+    opacity: 0;
+  }
+
+  /* 图例：当前这一层的那一行和它的细线变实，其余变淡；还没炸开、合成一块以后细线淡出 */
+  :global(:root[data-scene-mode='motion']) .legend li {
+    transition: opacity 0.25s ease;
+  }
+
+  :global(:root[data-scene-mode='motion']) .legend-line {
+    transform-origin: 0 50%;
+    transition:
+      opacity 0.3s ease,
+      background-color 0.25s ease;
+  }
+
+  :global(:root[data-scene-mode='motion']) .legend-dot {
+    transition: opacity 0.3s ease;
+  }
+
+  .legend li[data-state='off'] {
+    opacity: 0.35;
+  }
+
+  .legend li[data-state='on'] .legend-no {
+    color: var(--ink);
+  }
+
+  .legend li[data-state='on'] .legend-line {
+    background: var(--ink);
+  }
+
+  .legend[data-lines='off'] .legend-line,
+  .legend[data-lines='off'] .legend-dot {
+    opacity: 0;
+  }
+
+  /* 图例每一行的编号和名字包在按钮里（脚本补的）：样子不变，可点的范围上下各多出 6px */
+  .legend :global(.hero-legend-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin: -6px 0;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  /* 第三行大字：换字时新字从下面滚上来，只裁上下 */
+  :global(:root[data-scene-mode='motion']) .word-3 {
+    clip-path: inset(0 -100%);
+  }
+
+  .word-3 :global(.hero-word-roll) {
+    display: block;
+  }
+
+  .word-3 :global(.hero-word-spoken) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 右下角的计数，在 SCROLL ↓ 左边 */
+  :global(.hero-count) {
+    margin-right: 16px;
+    font-variant-numeric: tabular-nums;
   }
 </style>

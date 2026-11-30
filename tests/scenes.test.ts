@@ -130,11 +130,28 @@ describe('示例页', () => {
 });
 
 describe('首页', () => {
-  it('这一单不接入：首页上还没有场景', async () => {
-    const home = await container.renderToString(IndexPage);
+  let home = '';
 
-    expect(home).not.toMatch(/\sdata-scene[=\s>-]/);
-    expect(home).not.toContain(sceneBootScript);
+  beforeAll(async () => {
+    home = await container.renderToString(IndexPage);
+  });
+
+  it('首屏接入了场景 01-hero（M-02），外层 7.2 个屏高（小样是 720vh）', () => {
+    expect(home).toMatch(
+      /data-scene="01-hero"[^>]*style="--scene-length: 7\.2"[\s\S]*data-scene-sticky[\s\S]*data-screen="01-hero"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
+  it('首屏的场景在「增长服务」的锚点里面', () => {
+    expect(home.indexOf('id="services"')).toBeLessThan(
+      home.indexOf('data-scene="01-hero"'),
+    );
+  });
+
+  it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {
+    expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-mode=/);
+    expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-ready/);
   });
 });
 
