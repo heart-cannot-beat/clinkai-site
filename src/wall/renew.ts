@@ -6,6 +6,7 @@
 // 静态帧（退路，design/screens/02-wall-renew.html 那一帧）和动效版的墙（每格三面，同一时刻只显示一面）。
 // 动起来以后每一帧什么样在 src/home/wall-renew-motion.ts。
 
+import { CANVAS_WIDTH } from '../media/responsive';
 import {
   buildWall,
   tileData,
@@ -289,11 +290,12 @@ export function renderStillFrame(wall: RenewingWall): string {
 }
 
 /**
- * 静态稿里「胜出」标签的左边：design/screens/02-wall-renew.html 写的是 left: 1322px，
- * 是 rounds.json 的 right（1402）减 80。标签实际只有约 69 宽，所以静态帧里它的右上角比
- * rounds.json 写的偏左约 11px；动效版照 rounds.json 摆（右上角对齐）。两边对不上，已在 #54 报给设计侧。
+ * 静态帧里「胜出」标签的位置：它的右上角就是 rounds.json 第 1 轮 winner.badge 的 right、top，和动效版一样。
+ * 按右边定位，位置不随标签的字宽变；design/screens/02-wall-renew.html 也是这么写的（W-02，#57）。
  */
-export const STILL_BADGE_OFFSET = 80;
+export function stillBadgeStyle(winner: RoundWinner): string {
+  return `right: ${CANVAS_WIDTH - winner.badge.right}px; top: ${winner.badge.top}px`;
+}
 
 // ---------- 动效版 ----------
 

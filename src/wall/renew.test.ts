@@ -14,7 +14,7 @@ import {
   renderStillFrame,
   renewImageFiles,
   renewMotionData,
-  STILL_BADGE_OFFSET,
+  stillBadgeStyle,
   stillFramePoses,
   type DesignRounds,
 } from './renew';
@@ -277,12 +277,23 @@ describe('静态帧：和 design/screens/02-wall-renew.html 一字不差', () =>
     );
   });
 
-  it('「胜出」的位置照设计稿：left 是 rounds.json 的 right 减 80，top 照抄', () => {
-    const { right, top } = wall.winners[0]!.badge;
+  it('「胜出」的位置照 rounds.json：标签的右上角在 (1402, 530)，按右边定位，和设计稿写的一样', () => {
+    const winner = wall.winners[0]!;
 
+    expect([winner.badge.right, winner.badge.top]).toEqual([1402, 530]);
+    expect(stillBadgeStyle(winner)).toBe('right: 38px; top: 530px');
     expect(renewScreen).toContain(
-      `<span style="position: absolute; left: ${right - STILL_BADGE_OFFSET}px; top: ${top}px; z-index: 4;`,
+      `<span style="position: absolute; ${stillBadgeStyle(winner)}; z-index: 4;`,
     );
+  });
+
+  it('三轮的「胜出」是同一条规则：右上角在赢家抬起后的外框右上角往里 12px', () => {
+    for (const { liftedBox, badge } of wall.winners) {
+      expect([badge.right, badge.top]).toEqual([
+        liftedBox.left + liftedBox.width - 12,
+        liftedBox.top + 12,
+      ]);
+    }
   });
 });
 

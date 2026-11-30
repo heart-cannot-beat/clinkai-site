@@ -16,7 +16,7 @@ import {
   renderLiveTiles,
   renderStillFrame,
   renewMotionData,
-  STILL_BADGE_OFFSET,
+  stillBadgeStyle,
 } from './renew';
 
 type Props =
@@ -44,10 +44,7 @@ const firstWinner = renewingWall.winners[0]!;
   data-wall-still
 >
   <Fragment set:html={still} />
-  <span
-    class="badge"
-    style={`left: ${firstWinner.badge.right - STILL_BADGE_OFFSET}px; top: ${firstWinner.badge.top}px`}
-  >
+  <span class="badge" style={stillBadgeStyle(firstWinner)}>
     <span class="badge-dot"></span>
     {renewingWall.badgeText}
   </span>

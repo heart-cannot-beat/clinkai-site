@@ -151,8 +151,8 @@ const tiles=[...wall.querySelectorAll('.t')].map((el,i)=>{
 const show=(t,k)=>t.faces.forEach((f,j)=>f.hidden=j!==k);
 const mother=tiles.find(t=>t.el.classList.contains('m'));
 const MC=mother.c;
-// ---- entrance: the same flight as the wall prototype ----
-const fly=tiles.filter(t=>t!==mother).map(t=>({t,el:t.el,c:t.c,i:t.i,d:Math.hypot(t.c[0]-MC[0],t.c[1]-MC[1])}));
+// ---- entrance: the same flight as the wall prototype, numbered the same way (the mother is left out, the other 39 count from 0) ----
+const fly=tiles.filter(t=>t!==mother).map((t,i)=>({t,el:t.el,c:t.c,i,d:Math.hypot(t.c[0]-MC[0],t.c[1]-MC[1])}));
 fly.sort((a,b)=>(a.d+rnd(a.i)*160)-(b.d+rnd(b.i)*160));
 const PEAK=[0,0,0,90,90,90,240,240,520,520];
 fly.forEach((f,k)=>{
