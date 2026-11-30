@@ -163,6 +163,13 @@ describe('首页', () => {
     expect(anchor).toBeLessThan(home.indexOf('data-scene="02-wall"'));
   });
 
+  it('第 3 屏接入了场景 03-winner（M-04），外层 5 个屏高，两拍在同一个固定层里', () => {
+    expect(home).toMatch(
+      /data-scene="03-winner"[^>]*style="--scene-length: 5"[\s\S]*data-scene-sticky[\s\S]*data-screen="03-winner"[\s\S]*data-screen="03b-next-round"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
   it('第 4 屏接入了场景 04-creators（M-05），外层 4 个屏高', () => {
     expect(home).toMatch(
       /data-scene="04-creators"[^>]*style="--scene-length: 4"[\s\S]*data-scene-sticky[\s\S]*data-screen="04-creators"/,
