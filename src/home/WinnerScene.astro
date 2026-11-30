@@ -3,7 +3,7 @@
 // 和 NextRoundScreen（第 2 拍，1 → 8）。动法照 design/motion.md「03 测试，和下一轮：一张」，写在 03-winner.scene.ts。
 //
 // 静态帧（手机、微信内置浏览器、「减少动态效果」、没开脚本）：两拍上下排开，各占一屏，和接入前一样。
-// 动效模式：两拍放在同一块固定层里，第 2 拍叠在第 1 拍上面（底色透明）；页头、角落部件、计数块只用第 1 拍的那一份，
+// 动效模式：两拍放在同一块固定层里，第 2 拍叠在第 1 拍上面（底色透明，点击穿过它落到第 1 拍上）；页头、角落部件、计数块只用第 1 拍的那一份，
 // 第 2 拍里重复的三样藏起来，计数块的数字和说明由场景模块换。
 //
 // 进度 0 要和第 2 屏落定时的画面接得上：同一面彩色的墙、同一个位置。所以动效里墙上要有胜出的那一张
@@ -58,7 +58,8 @@ const wallCounter = JSON.stringify({
     display: block;
   }
 
-  /* 第 2 拍叠在第 1 拍上面，底色透明，透出第 1 拍的深色底 */
+  /* 第 2 拍叠在第 1 拍上面，底色透明，透出第 1 拍的深色底。
+     它盖满整块固定层，所以自己不接点击，点击穿过去落到第 1 拍上（页头、菜单按钮，#51） */
   :global(
     :root[data-scene-mode='motion']
       [data-scene='03-winner']
@@ -67,6 +68,18 @@ const wallCounter = JSON.stringify({
     position: absolute;
     inset: 0;
     background: transparent;
+    pointer-events: none;
+  }
+
+  /* 第 2 拍里的链接和按钮照常能点（比如接在它圆点上的声音开关）。
+     下面藏起来的那几样是 visibility: hidden，本来就接不到点击 */
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='03-winner']
+      [data-screen='03b-next-round']
+      :is(a[href], button)
+  ) {
+    pointer-events: auto;
   }
 
   /* 页头、角落部件、计数块两拍里各有一份，位置和样子一样：只留第 1 拍的，叠着画两遍字会变粗 */
