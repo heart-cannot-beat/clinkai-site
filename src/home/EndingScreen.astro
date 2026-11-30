@@ -1,9 +1,13 @@
 ---
 // 06 结尾 · 一个点。静态帧：design/screens/06-ending.html。
 // 设计稿这一屏没有左下角圆点和菜单按钮，这里照设计稿。文案照抄 design/copy.md。
+// 动效（M-06）：场景 06-ending，两行大字进场、句号落下、下面依次出现，写在 06-ending.scene.ts。
+// HTML 照旧是静态帧（也就是动效的结束画面）；data-ending-* 是给场景模块找元素用的。
 import SectionLabel from '../components/SectionLabel.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { CONTACT_CTA, NAV_ITEMS } from '../data/site';
+import Scene from '../scenes/Scene.astro';
+import { ENDING_SCENE_LENGTH } from './ending-motion';
 import Screen from './Screen.astro';
 
 // 两个按钮的去处和页头导航里的同一项一致，地址集中在 src/data/site.ts
@@ -11,51 +15,54 @@ const productsHref =
   NAV_ITEMS.find((item) => item.key === 'products')?.href ?? '#products';
 ---
 
-<Screen name="06-ending">
-  <SiteHeader decorative />
+<Scene name="06-ending" length={ENDING_SCENE_LENGTH}>
+  <Screen name="06-ending">
+    <SiteHeader decorative />
 
-  <div class="label">
-    <SectionLabel>工具 / 我们的产品</SectionLabel>
-  </div>
-  <div class="display" lang="en">
-    <div>MAKE IT</div>
-    <div class="last-line">
-      COUNT
-      <span class="period" aria-hidden="true">
-        <span class="period-dot"></span>
-        <span class="period-shadow"></span>
-      </span>
+    <div class="label">
+      <SectionLabel>工具 / 我们的产品</SectionLabel>
     </div>
-  </div>
+    <div class="display" lang="en">
+      <div data-ending-line>MAKE IT</div>
+      <div class="last-line" data-ending-line>
+        COUNT
+        <span class="period" aria-hidden="true">
+          <span class="period-dot" data-ending-dot></span>
+          <span class="period-shadow" data-ending-shadow></span>
+        </span>
+      </div>
+    </div>
 
-  <div class="footer">
-    <div class="products">
-      <h2>
-        我们自己的 AI 产品，
-        <br />
-        让每一分预算都有据可查。
-      </h2>
-      <ul>
-        <li>
-          <span class="bullet" aria-hidden="true"></span>ClinkAI Ads · 广告测试
-        </li>
-        <li>
-          <span class="bullet" aria-hidden="true"></span>ClinkAI Creators ·
-          达人合作
-        </li>
-      </ul>
+    <div class="footer">
+      <div class="products">
+        <h2 data-ending-intro>
+          我们自己的 AI 产品，
+          <br />
+          让每一分预算都有据可查。
+        </h2>
+        <ul data-ending-products>
+          <li>
+            <span class="bullet" aria-hidden="true"></span>ClinkAI Ads ·
+            广告测试
+          </li>
+          <li>
+            <span class="bullet" aria-hidden="true"></span>ClinkAI Creators ·
+            达人合作
+          </li>
+        </ul>
+      </div>
+      <div class="actions" data-ending-actions>
+        <a class="button outline" href={productsHref}>
+          看我们的产品<span aria-hidden="true">↗</span>
+        </a>
+        <a class="button solid" href={CONTACT_CTA.href}>
+          {CONTACT_CTA.label}
+          <span aria-hidden="true">{CONTACT_CTA.arrow}</span>
+        </a>
+      </div>
     </div>
-    <div class="actions">
-      <a class="button outline" href={productsHref}>
-        看我们的产品<span aria-hidden="true">↗</span>
-      </a>
-      <a class="button solid" href={CONTACT_CTA.href}>
-        {CONTACT_CTA.label}
-        <span aria-hidden="true">{CONTACT_CTA.arrow}</span>
-      </a>
-    </div>
-  </div>
-</Screen>
+  </Screen>
+</Scene>
 
 <style>
   .label {
@@ -177,5 +184,14 @@ const productsHref =
     padding: 16px 28px;
     background: var(--ink);
     color: var(--paper);
+  }
+
+  /* 动效模式下 GSAP 还没下载完、场景还没建好的那一小会儿：进度 0 时两行大字、句号和下面三样
+     都还没出场，先藏着，不先闪一下静态帧（docs/scenes.md 第 3 步）。页头和小节标签进度 0 就在 */
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .display,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .footer {
+    visibility: hidden;
   }
 </style>
