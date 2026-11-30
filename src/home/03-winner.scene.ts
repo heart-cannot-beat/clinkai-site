@@ -4,7 +4,10 @@
 // 0.95 → 1 停住。往回滚原样倒回去。
 // 每样东西在哪、多透明、计数到几，公式在 winner-motion.ts；这里只管写到页面上，而且只写变了的。
 // 两拍的静态帧（0.45 和 1）上，每样东西都放回静态帧的样式，和截图对比的那两帧一样。
+// 左下角圆点换成全站同一个声音开关（M-10）；这一屏不响。
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { defineScene } from '../scenes/define';
+import { mountSoundToggle, sound } from '../scenes/sound';
 import {
   brandShift,
   cardStyles,
@@ -112,6 +115,8 @@ export default defineScene(({ sticky, onProgress }) => {
 
   const first = one(sticky, '[data-screen="03-winner"]');
   const second = one(sticky, '[data-screen="03b-next-round"]');
+  const firstDot = one(first, '[data-sound-dot]');
+  const secondDot = one(second, '[data-sound-dot]');
 
   // 第 1 拍：墙、墙里那张横幅、抽出来的卡片和里面的东西
   const wall = one(first, '[data-gray-wall]');
@@ -282,8 +287,19 @@ export default defineScene(({ sticky, onProgress }) => {
   };
   view?.addEventListener('resize', onResize);
 
-  // 退回静态帧：样式、计数块的字都放回去
+  // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
+  // 第 2 拍整层叠在第 1 拍上面，第 1 拍的角落点不到，所以开关接在第 2 拍的圆点上
+  // （那个圆点在动效里本来就藏着，见 WinnerScene.astro）；第 1 拍的圆点同时藏起来，只画一个点。
+  // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
+  const unmountToggle = mountSoundToggle(secondDot, sound, SOUND_TOGGLE_LABEL, {
+    decorative: true,
+  });
+  firstDot.hidden = true;
+
+  // 退回静态帧：样式、计数块的字都放回去，开关换回圆点
   return () => {
+    unmountToggle();
+    firstDot.hidden = false;
     view?.removeEventListener('resize', onResize);
     for (const target of Object.values(targets).flat()) target.reset();
     [counter.label, counter.value, ...counter.lines].forEach(

@@ -3,8 +3,11 @@
 // 带纵深飞出来、落定 → 0.92 以后停住，和静态帧一模一样。
 // 进度由骨架的时间线给（onProgress）；每张小图在哪、多糊、计数到几，公式在 wall-motion.ts。
 // 这里只管把算出来的样子写到页面上，并且只写变了的：模糊最贵，变化不到 0.4px 不重写。
+// 左下角圆点换成全站同一个声音开关（M-10）；这一屏不响。
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { wallCounterLines } from '../data/wall';
 import { defineScene } from '../scenes/define';
+import { mountSoundToggle, sound } from '../scenes/sound';
 import {
   flightTransform,
   keyVisualTransform,
@@ -47,8 +50,9 @@ export default defineScene(({ sticky, onProgress }) => {
   const languageLine = [
     ...sticky.querySelectorAll<HTMLElement>('[data-counter-line]'),
   ][1];
-  if (tiles.length === 0 || !value || !languageLine) {
-    throw new Error('第 2 屏的画面不全：找不到小图或计数块');
+  const soundDot = sticky.querySelector<HTMLElement>('[data-sound-dot]');
+  if (tiles.length === 0 || !value || !languageLine || !soundDot) {
+    throw new Error('第 2 屏的画面不全：找不到小图、计数块或左下角圆点');
   }
 
   const plan = planWallMotion(tiles.map(readTile));
@@ -117,8 +121,15 @@ export default defineScene(({ sticky, onProgress }) => {
     shown = frame;
   });
 
-  // 退回静态帧：小图的样式和计数的文字都放回去
+  // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
+  // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
+  const unmountToggle = mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
+    decorative: true,
+  });
+
+  // 退回静态帧：小图的样式和计数的文字都放回去，开关换回圆点
   return () => {
+    unmountToggle();
     tiles.forEach((_, index) => restore(index));
     value.textContent = stillValue;
     languageLine.textContent = stillLine;

@@ -4,8 +4,12 @@
 // 两个按钮完全没出现时藏起来（visibility: hidden），键盘聚焦不到、也点不到。
 // 公式在 ending-motion.ts，这里只管写到页面上，而且只写变了的。
 // 这一屏是全页最后一屏：外层的底边就是页面的底，滚到最底时进度正好是 1。
+// 声音（M-10）：开着时往下滚到句号落定（0.6）响一声「叮」。这一屏的设计稿左下角没有圆点，
+// 所以这里没有开关，用的是别的屏打开的那同一个声音。
 import { defineScene } from '../scenes/define';
+import { cueOnScroll, DOT_CLINK, inViewport, sound } from '../scenes/sound';
 import {
+  ENDING_CLINK,
   ENDING_TIMING,
   footerShown,
   lineShown,
@@ -67,7 +71,14 @@ export default defineScene(({ sticky, onProgress }) => {
     if (key !== 'still') apply(element.style);
   };
 
+  const clink = cueOnScroll(sound, { ...ENDING_CLINK, ...DOT_CLINK }, () =>
+    inViewport(sticky),
+  );
+
   onProgress((progress) => {
+    // 句号落定响一声。要量固定层在不在窗口里（只在开着声音、正好滚过的那一下才量），放在改样式之前
+    clink(progress);
+
     // 两行大字
     lines.forEach((line, index) => {
       const style = lineStyle(lineShown(progress, index));

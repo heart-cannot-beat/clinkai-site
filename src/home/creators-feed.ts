@@ -86,6 +86,16 @@ export const CREATORS_TIMING = {
 } as const;
 
 /**
+ * 句号落定的那一刻响一声「叮」（M-10，#38）。工单写的是「句号落在中间那条视频右下角的那一刻
+ * （进度约 0.75）」，就是落定（settle）；第一次落地（land，0.69）不响。
+ * 响过以后往回滚到句号第一次落地之前（离开地面），才算下一次经过。音高和音量是 sound.ts 的 DOT_CLINK。
+ */
+export const CREATORS_CLINK = {
+  at: CREATORS_TIMING.period.settle,
+  rearm: CREATORS_TIMING.period.land,
+} as const;
+
+/**
  * 0 → 0.6 这一段每一列一共走几个视频的高度（11-29 定）：中间那列约 4 个；
  * 两侧四列各在 2.5 到 3.5 之间、互不相同（具体哪列多少是实现时定的）。
  * 从左往右，2 是中间那列。

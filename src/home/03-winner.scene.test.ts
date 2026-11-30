@@ -2,6 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SOUND_TOGGLE_LABEL } from '../data/site';
 import type { SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
@@ -9,6 +10,7 @@ import {
   SCENE_SELECTOR,
   STICKY_SELECTOR,
 } from '../scenes/runtime';
+import { withoutSoundToggle } from '../scenes/test-helpers';
 import winnerScene from './03-winner.scene';
 import WinnerScene from './WinnerScene.astro';
 
@@ -178,23 +180,23 @@ describe('第 3 屏接到运行时上', () => {
     expect(page.counter()[0]).toBe('03 / 广告投放 · 测试');
   });
 
-  it('进度 0.45（第 1 拍结束）：第 1 拍和静态帧一字不差，只多了藏起来的那张横幅；第 2 拍还藏着', async () => {
+  it('进度 0.45（第 1 拍结束）：除了声音开关，第 1 拍和静态帧一字不差，只多了藏起来的那张横幅；第 2 拍还藏着', async () => {
     const page = await open();
     page.scrub(0.3);
     page.scrub(0.45);
 
     page.winnerTile.removeAttribute('style');
-    expect(page.first.innerHTML).toBe(page.stillFirst);
+    expect(withoutSoundToggle(page.first)).toBe(page.stillFirst);
     expect(hidden(page.nextCard)).toBe(true);
     expect(page.tiles.every(hidden)).toBe(true);
   });
 
-  it('进度 1（第 2 拍结束）：第 2 拍和静态帧一字不差；墙和大卡片走了，计数 8 个新版本', async () => {
+  it('进度 1（第 2 拍结束）：除了声音开关，第 2 拍和静态帧一字不差；墙和大卡片走了，计数 8 个新版本', async () => {
     const page = await open();
     page.scrub(0.8);
     page.scrub(1);
 
-    expect(page.second.innerHTML).toBe(page.stillSecond);
+    expect(withoutSoundToggle(page.second)).toBe(page.stillSecond);
     expect(hidden(page.wall)).toBe(true);
     expect(hidden(page.card)).toBe(true);
     expect(page.counter()).toEqual([
@@ -229,5 +231,25 @@ describe('第 3 屏接到运行时上', () => {
 
     expect(page.report).not.toHaveBeenCalled();
     expect(page.scene.ownerDocument.body.innerHTML).toBe(page.still);
+  });
+});
+
+describe('声音开关（M-10）', () => {
+  it('只有一个开关，接在第 2 拍的圆点上（第 2 拍整层叠在上面，第 1 拍的角落点不到）；第 1 拍的圆点藏起来，只画一个点', async () => {
+    const page = await open();
+    const toggles = page.sticky.querySelectorAll<HTMLElement>(
+      'button.sound-toggle',
+    );
+    const firstDot = page.first.querySelector<HTMLElement>('[data-sound-dot]')!;
+    const secondDot =
+      page.second.querySelector<HTMLElement>('[data-sound-dot]')!;
+
+    expect(toggles).toHaveLength(1);
+    expect(secondDot.nextElementSibling).toBe(toggles[0]);
+    expect(secondDot.hidden).toBe(true);
+    expect(firstDot.hidden).toBe(true);
+    expect(toggles[0]!.getAttribute('aria-label')).toBe(SOUND_TOGGLE_LABEL);
+    expect(toggles[0]!.getAttribute('aria-hidden')).toBe('true');
+    expect(toggles[0]!.tabIndex).toBe(-1);
   });
 });

@@ -61,6 +61,21 @@ function matchesFeature(feature: string, device: FakeDevice): boolean {
   throw new Error(`假设备不认识这条媒体查询：${feature}`);
 }
 
+/**
+ * 动效模式下才有的声音开关（sound.ts 的 mountSoundToggle）拿掉、圆点放回来以后的 HTML。
+ * 场景测试拿它和静态帧比：除了开关，别的都该一字不差。不改 root 本身。
+ */
+export function withoutSoundToggle(root: Element): string {
+  const copy = root.cloneNode(true) as Element;
+  for (const button of copy.querySelectorAll('button.sound-toggle')) {
+    button.remove();
+  }
+  for (const dot of copy.querySelectorAll<HTMLElement>('[data-sound-dot]')) {
+    dot.hidden = false;
+  }
+  return copy.innerHTML;
+}
+
 /** 逗号是「或」，and 是「且」 */
 export function matchesQuery(query: string, device: FakeDevice): boolean {
   return query.split(',').some((part) =>
