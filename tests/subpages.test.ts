@@ -2,11 +2,15 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import manifest from '../design/assets/manifest.json';
+import designCopy from '../design/copy.md?raw';
 import designMotion from '../design/motion.md?raw';
 import AboutFacts from '../src/about/AboutFacts.astro';
 import AboutScreen from '../src/about/AboutScreen.astro';
 import { ABOUT_FACT_LABELS, ABOUT_FACTS } from '../src/data/about';
-import { ADS_RING_STILL_LABEL } from '../src/data/products';
+import {
+  ADS_RING_STILL_LABEL,
+  CREATORS_DECK_STILL_LABEL,
+} from '../src/data/products';
 import { CONTACT_CTA, NAV_ITEMS } from '../src/data/site';
 import { exampleImageFiles } from '../src/media/catalog';
 import { preparePicture } from '../src/media/picture';
@@ -16,10 +20,11 @@ import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
 import { RING_PLACES } from '../src/products/ads-ring';
+import { DECK_CREATORS, DECK_PLACES } from '../src/products/creators-deck';
 
 // 子页面「我们的产品」「关于我们」的静态版（P-03）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片，
-// 以及广告那一圈和星图里每个东西的位置、大小、明暗。
+// 以及广告那一圈和达人卡片里每个东西的位置、大小、明暗。
 // 字号、颜色这些样式上的对照靠截图（PR 里附图；进 CI 的截图对比是 P-07）。
 
 const designScreens = import.meta.glob<string>(
@@ -151,6 +156,10 @@ beforeAll(async () => {
 
 const site = (name: ScreenName) => rendered.get(name)!;
 
+/** 静态帧里画出来的部分：<template> 里的东西（第 3 屏等着进场的四位）不渲染、不下载 */
+const stillFrame = (html: string) =>
+  html.replace(/<template\b[\s\S]*?<\/template>/g, '');
+
 describe('子页面：每一屏照抄设计稿', () => {
   it('交接包里有这 4 个文件（防止读错路径导致空比空）', () => {
     for (const name of NAMES) {
@@ -159,15 +168,21 @@ describe('子页面：每一屏照抄设计稿', () => {
   });
 
   it.each(NAMES)('%s：读得到的文字一字不差，顺序也一样', (name) => {
-    expect(textRuns(site(name))).toEqual(textRuns(expectedFrame(name)));
+    expect(textRuns(stillFrame(site(name)))).toEqual(
+      textRuns(expectedFrame(name)),
+    );
   });
 
   it.each(NAMES)('%s：无障碍说明和设计稿一致', (name) => {
-    expect(descriptions(site(name))).toEqual(descriptions(expectedFrame(name)));
+    expect(descriptions(stillFrame(site(name)))).toEqual(
+      descriptions(expectedFrame(name)),
+    );
   });
 
   it.each(NAMES)('%s：用到的图片与设计稿一致，顺序也一样', (name) => {
-    expect(imageFiles(site(name))).toEqual(imageFiles(expectedFrame(name)));
+    expect(imageFiles(stillFrame(site(name)))).toEqual(
+      imageFiles(expectedFrame(name)),
+    );
   });
 
   it('图片的地址是站点自己的，不指向交接包', () => {
@@ -609,198 +624,157 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
   });
 });
 
-describe('我们的产品 · 第 3 屏：星图', () => {
-  const STAR_MAP = /<svg\b[^>]*viewBox="0 0 1440 900"[\s\S]*?<\/svg>/;
+describe('我们的产品 · 第 3 屏：四条达人画面', () => {
+  const deckOf = (html: string) =>
+    html.slice(html.indexOf('role="img"'), html.indexOf('<header'));
 
-  const PAPER = /rgba\(230,228,223,([\d.]+)\)/;
+  // 设计稿里色点的颜色 → 状态（颜色见 tokens.css 的 --status-*-on-dark）
+  const DOTS: Record<string, string> = {
+    'rgba(230,228,223,0.55)': 'unknown',
+    '#E6B450': 'wait',
+    '#7FD39A': 'ok',
+  };
 
-  /**
-   * SVG 里的一个图形：是什么、在哪、多不透明、长什么样。
-   * 设计稿把颜色直接写在属性里；站点用 class 上色（取设计规范的变量），不透明度写在属性里。
-   */
-  function shapes(svg: string) {
-    return [...svg.matchAll(/<(path|circle|ellipse)\b[^>]*>/g)].map(
-      ([tag, kind = '']) => {
-        const geometry =
-          kind === 'path'
-            ? (attribute(tag, 'd') ?? '')
-            : ['cx', 'cy', 'r', 'rx', 'ry', 'transform']
-                .map((name) => attribute(tag, name) ?? '')
-                .join(' ');
-        const fill = attribute(tag, 'fill') ?? '';
-        const stroke = attribute(tag, 'stroke') ?? '';
-        const className = attribute(tag, 'class')?.split(/\s+/)[0];
-
-        let look = className;
-        let alpha: number | null;
-        if (className !== undefined) {
-          const opacity =
-            attribute(tag, 'stroke-opacity') ?? attribute(tag, 'fill-opacity');
-          alpha = opacity === undefined ? null : Number(opacity);
-        } else {
-          if (kind === 'circle') {
-            look =
-              fill === '#E6E4DF'
-                ? 'brand-dot'
-                : fill === '#1C1C1B'
-                  ? 'hollow'
-                  : 'dot';
-          } else {
-            look = attribute(tag, 'stroke-width') === '1.5' ? 'link' : 'line';
-          }
-          const match = PAPER.exec(stroke) ?? PAPER.exec(fill);
-          alpha = match ? Number(match[1]) : null;
-        }
-
-        return {
-          kind,
-          geometry: numbers(geometry),
-          alpha,
-          look,
-          dash: attribute(tag, 'stroke-dasharray') ?? '',
-          cap: attribute(tag, 'stroke-linecap') ?? '',
-        };
-      },
+  /** 一张卡片在画布上的样子和上面写的字 */
+  function cardsOf(html: string, source: 'design' | 'site') {
+    const document = new Window().document as unknown as Document;
+    document.body.innerHTML = html;
+    const deck = document.querySelector('[role="img"]')!;
+    const cards = [...deck.children].filter(
+      (element) => element.tagName !== 'TEMPLATE',
     );
-  }
-
-  it('星空、轨道、连线和每一颗星都和设计稿一样：位置、大小、明暗、线型、先后顺序', () => {
-    const design = shapes(
-      STAR_MAP.exec(designFrame('page-products-creators'))?.[0] ?? '',
-    );
-    const ours = shapes(
-      STAR_MAP.exec(site('page-products-creators'))?.[0] ?? '',
-    );
-
-    expect(design).toHaveLength(225);
-    expect(design.filter((shape) => shape.kind === 'ellipse')).toHaveLength(4);
-    expect(design.filter((shape) => shape.look === 'link')).toHaveLength(4);
-    expect(ours).toEqual(design);
-  });
-
-  it('状态和连线一一对应：已确认是实线，待确认是虚线，未知是点线', () => {
-    const html = site('page-products-creators');
-    const links = shapes(STAR_MAP.exec(html)?.[0] ?? '').filter(
-      (shape) => shape.look === 'link',
-    );
-    const statuses = [...html.matchAll(/class="status-tag (\w+)/g)].map(
-      (match) => match[1],
-    );
-    const LINE: Record<string, string> = {
-      ok: '',
-      wait: '7 7',
-      unknown: '1.5 8',
-    };
-
-    expect(statuses).toEqual(['ok', 'ok', 'wait', 'unknown']);
-    expect(links.map((link) => link.dash)).toEqual(
-      statuses.map((status) => LINE[status ?? '']),
-    );
-  });
-
-  it('四步的名字写在各自轨道上，位置和设计稿一样', () => {
-    const names = (html: string) =>
-      [
-        ...html.matchAll(
-          /<span\b[^>]*style="[^"]*right: \d+px[^"]*"[^>]*>\s*([^<]+?)\s*<\/span>/g,
+    return cards.map((card) => {
+      const tag = card.outerHTML.slice(0, card.outerHTML.indexOf('>') + 1);
+      const [x, y, turn] = numbers(style(tag, 'transform') ?? '');
+      const [grey, bright] = numbers(style(tag, 'filter') ?? '');
+      // 账号名（标成英文的那个）外面那一块：账号名和「步骤加状态」那一行
+      const handle = card.querySelector('[lang="en"]')!;
+      const label = handle.parentElement!;
+      const labelTag = label.outerHTML.slice(
+        0,
+        label.outerHTML.indexOf('>') + 1,
+      );
+      const dot =
+        source === 'design'
+          ? DOTS[
+              (
+                style(
+                  [...label.querySelectorAll('span')].find((span) =>
+                    span.getAttribute('style')?.includes('width: 7px'),
+                  )!.outerHTML,
+                  'background',
+                ) ?? ''
+              ).replaceAll(' ', '')
+            ]
+          : /status-tag (\w+)/.exec(label.innerHTML)?.[1];
+      return {
+        file: imageFiles(card.outerHTML)[0],
+        box: [
+          Math.round((px(tag, 'width') ?? 0) * 100) / 100,
+          Math.round((px(tag, 'height') ?? 0) * 100) / 100,
+          x,
+          y,
+          turn,
+        ],
+        look: [grey, bright],
+        z: Number(style(tag, 'z-index')),
+        tag: [px(labelTag, 'left'), px(labelTag, 'top')],
+        handleSize: px(
+          handle.outerHTML.slice(0, handle.outerHTML.indexOf('>') + 1),
+          'font-size',
         ),
-      ].map(([tag, name]) => [name, px(tag, 'right'), px(tag, 'top')]);
-    const design = names(designFrame('page-products-creators'));
-
-    expect(design.map(([name]) => name)).toEqual([
-      '找达人',
-      '发邀约',
-      '跟进确认',
-      '收作品',
-    ]);
-    expect(names(site('page-products-creators'))).toEqual(design);
-  });
-
-  /** 一位达人：头像的位置和大小、文字的位置和字号、读得到的三段文字、状态 */
-  function creators(html: string) {
-    const STATUS_BY_COLOR: Record<string, string> = {
-      '#7FD39A': 'ok',
-      '#E6B450': 'wait',
-      'rgba(230,228,223,0.55)': 'unknown',
-    };
-    return [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(
-      ([, item = '']) => {
-        const img = /<img\b[^>]*>/.exec(item)?.[0] ?? '';
-        const text = /<p\b[^>]*>/.exec(item)?.[0] ?? '';
-        const handle = /<span\b[^>]*lang="en"[^>]*>/.exec(item)?.[0] ?? '';
-        const dot =
-          /<span\b[^>]*aria-hidden="true"[^>]*>/.exec(item)?.[0] ?? '';
-        const status =
-          /class="status-tag (\w+)/.exec(item)?.[1] ??
-          STATUS_BY_COLOR[(style(dot, 'background') ?? '').replaceAll(' ', '')];
-        return {
-          file: imageFiles(img)[0],
-          alt: attribute(img, 'alt') ?? '',
-          avatar: [
-            px(img, 'left'),
-            px(img, 'top'),
-            px(img, 'width'),
-            px(img, 'height'),
-          ],
-          text: [px(text, 'left'), px(text, 'right'), px(text, 'top')],
-          handleSize: px(handle, 'font-size'),
-          runs: textRuns(item),
-          status,
-        };
-      },
-    );
+        words: textRuns(label.outerHTML),
+        dot,
+      };
+    });
   }
 
-  it('四位达人的头像、账号名、状态和位置都和设计稿一样', () => {
-    const design = creators(designFrame('page-products-creators'));
-
-    expect(design.map((creator) => creator.runs[0])).toEqual([
-      '@slowmornings.co',
-      '@kenji.runs',
-      '@noor.on.the.go',
-      '@trailvolt',
-    ]);
-    expect(design.map((creator) => creator.status)).toEqual([
-      'ok',
-      'ok',
-      'wait',
-      'unknown',
-    ]);
-    expect(creators(site('page-products-creators'))).toEqual(design);
-  });
-
-  it('星空和轨道是一个带说明的 role="img"；达人列表在它外面，账号名和状态读屏读得到', () => {
+  it('整屏的卡片是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
     const html = site('page-products-creators');
-    const open = /<div[^>]*role="img"[^>]*>/.exec(html)?.[0] ?? '';
-    const start = html.indexOf(open);
-    const list = html.indexOf('<ul');
+    const label =
+      /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
     expect(html.match(/role="img"/g)).toHaveLength(1);
-    expect(attribute(open, 'aria-label')).toBe(
-      '示例：一个品牌和四位达人的建联进度，离品牌越近，合作走得越远',
-    );
-    // 整张 SVG 和四步的名字都在 role="img" 里面，列表在它后面
-    expect(html.indexOf('<svg')).toBeGreaterThan(start);
-    expect(html.indexOf('收作品')).toBeGreaterThan(start);
-    expect(html.indexOf('收作品')).toBeLessThan(list);
-    expect(html.slice(start, list).match(/<div\b/g)).toHaveLength(
-      html.slice(start, list).match(/<\/div>/g)?.length ?? -1,
-    );
-
-    const items = html.slice(list, html.indexOf('</ul>'));
-    expect(items).not.toMatch(/aria-hidden="true"[^>]*>[^<]*@/);
-    for (const creator of creators(items)) {
-      expect(creator.alt).toBe('');
-      expect(creator.runs).toHaveLength(3);
-      expect(creator.runs[1]).toMatch(/状态：$/);
+    expect(label).toBe(CREATORS_DECK_STILL_LABEL);
+    for (const { img } of images(deckOf(html))) {
+      expect(img).toMatch(/\salt(?:=""|[\s>])/);
     }
+    expect(images(deckOf(html))).toHaveLength(images(html).length);
   });
 
-  it('轨道上没写名字的小点不带数字或文字', () => {
-    const svg = STAR_MAP.exec(site('page-products-creators'))?.[0] ?? '';
+  it('静态帧的四张卡片：画面、位置、大小、转角、去色、亮度、叠放的先后，和卡片上的账号名、步骤、状态都和设计稿一样', () => {
+    const design = cardsOf(designFrame('page-products-creators'), 'design');
 
-    expect(textRuns(svg)).toEqual([]);
-    expect(svg).not.toMatch(/<(text|title|desc)\b/);
+    expect(design).toHaveLength(4);
+    expect(cardsOf(site('page-products-creators'), 'site')).toEqual(design);
+  });
+
+  it('后四位达人在 <template> 里：静态帧里不渲染、不下载，场景模块用到时才放进来', () => {
+    const html = site('page-products-creators');
+    const template = /<template\b[^>]*>([\s\S]*?)<\/template>/.exec(html)?.[1];
+
+    expect(template).toBeDefined();
+    expect(
+      textRuns(template ?? '').filter((run) => run.startsWith('@')),
+    ).toEqual(DECK_CREATORS.slice(4).map((creator) => creator.handle));
+    expect(stillFrame(html)).not.toContain('@milesandroutes');
+  });
+
+  it('四个位置的数和步骤、状态，和 design/motion.md 第 3 屏的表一样', () => {
+    const section = designMotion.slice(
+      designMotion.indexOf('### 第 3 屏 ClinkAI Creators'),
+      designMotion.indexOf('### 两屏共用：要能停下来'),
+    );
+    const rows = [
+      ...section.matchAll(
+        /^\| ([0-3]) \| ([^|]+) \| ([^（|]+)（[^）]+） \|([^\n]+)$/gm,
+      ),
+    ];
+    const STATUS: Record<string, string> = {
+      未知: 'unknown',
+      待确认: 'wait',
+      已确认: 'ok',
+    };
+
+    expect(rows).toHaveLength(4);
+    rows.forEach(([, place, step, status, rest = '']) => {
+      const p = DECK_PLACES[Number(place)]!;
+      const [x, y, w, turn, grey, bright, fs] = numbers(rest);
+      expect([p.step, p.statusLabel, p.status]).toEqual([
+        step!.trim(),
+        status!.trim(),
+        STATUS[status!.trim()],
+      ]);
+      expect([p.x, p.y, p.w, p.turn, p.grey, p.bright, p.fs]).toEqual([
+        x,
+        y,
+        w,
+        turn,
+        grey,
+        bright,
+        fs,
+      ]);
+    });
+  });
+
+  it('八位达人的账号名、画面和出场顺序照 design/copy.md 的表', () => {
+    const section = designCopy.slice(
+      designCopy.indexOf('### 第 3 屏 · ClinkAI Creators'),
+      designCopy.indexOf('## 子页面 · 关于我们'),
+    );
+    const rows = [...section.matchAll(/^\| (@[^ |]+) \| `([^`]+)` \|/gm)];
+
+    expect(
+      rows.map(([, handle, image]) => ({ handle, image: `${image}.jpg` })),
+    ).toEqual(DECK_CREATORS);
+  });
+
+  it('这一屏不放数字：除了编号「02」，没有别的数字', () => {
+    const text = textRuns(site('page-products-creators'))
+      .join(' ')
+      .replace('02 / 达人合作', '');
+
+    expect(text).not.toMatch(/\d/);
   });
 });
 
@@ -981,7 +955,8 @@ describe('子页面：图片走站点统一的图片管线', () => {
 
   it('第 1 屏只有字，下面两屏的图全部延迟加载', () => {
     expect(images(site('page-products'))).toHaveLength(0);
-    expect(images(productsPage)).toHaveLength(21 + 4);
+    // 第 3 屏后四位的图在 <template> 里，也是延迟加载
+    expect(images(productsPage)).toHaveLength(21 + 8);
     for (const { img } of images(productsPage)) {
       expect(img).toContain('loading="lazy"');
     }
@@ -1024,20 +999,23 @@ describe('子页面：素材和文案的规则', () => {
     }
   });
 
-  it('第 3 屏（星图）只用达人头像，账号名和清单里登记的一致', () => {
+  it('第 3 屏只用达人画面，八位都在；清单里登记了账号名的，和卡片上的一致', () => {
     const html = site('page-products-creators');
-    const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(
-      ([, item = '']) => item,
-    );
+    const cards = [
+      ...html.matchAll(
+        /<div\b[^>]*data-deck-card="\d"[^>]*>([\s\S]*?)<\/span>\s*<\/span>\s*<\/span>\s*<\/div>/g,
+      ),
+    ].map(([card = '']) => card);
 
-    expect(items).toHaveLength(4);
-    for (const item of items) {
-      const asset = assets.get(imageFiles(item)[0] ?? '');
+    expect(cards).toHaveLength(8);
+    for (const card of cards) {
+      const asset = assets.get(imageFiles(card)[0] ?? '');
+      const handle = textRuns(card).find((run) => run.startsWith('@'));
 
-      expect(asset?.kind).toBe('creator-avatar');
-      expect(textRuns(item)[0]).toBe(
-        asset && 'creatorHandle' in asset ? asset.creatorHandle : undefined,
-      );
+      expect(asset?.kind).toBe('creator-video-frame');
+      if (asset && 'creatorHandle' in asset) {
+        expect(handle).toBe(asset.creatorHandle);
+      }
     }
   });
 

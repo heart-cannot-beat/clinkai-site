@@ -97,12 +97,16 @@ describe('场景模块的清单', () => {
     }
   });
 
-  it('按时间播的场景：首页的版本墙，产品页的第 2 屏', async () => {
+  it('按时间播的场景：首页的版本墙，产品页的第 2、3 屏', async () => {
     const clocks: string[] = [];
     for (const [name, load] of sceneLoaders) {
       if (isClockScene((await load()).default)) clocks.push(name);
     }
-    expect(clocks.sort()).toEqual(['02-wall-renew', 'products-ads']);
+    expect(clocks.sort()).toEqual([
+      '02-wall-renew',
+      'products-ads',
+      'products-creators-deck',
+    ]);
   });
 
   it('两个文件重名时报错，不悄悄用其中一个', () => {
