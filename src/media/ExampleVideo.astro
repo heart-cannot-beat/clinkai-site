@@ -4,6 +4,7 @@
 // - 进入视口才加载、从头播放（preload="none"），离开视口就暂停；不显示控制条。
 // - 退路：系统开了「减少动态效果」、手机上、视频加载失败或浏览器不让自动播放，
 //   都不播，只显示垫在下面的封面图（同样大小的 <img>，走图片管线）。
+// - 放在滚动场景里、动效开着时，什么时候播由场景说了算（video.ts 的 SCENE_CUE_ATTRIBUTE）。
 // 视频真正开始播放之前是透明的，所以没播的时候看到的总是封面图。
 // 组件铺满所在的框（position: absolute; inset: 0），框由所在的屏负责。
 import { exampleVideoUrl } from './catalog';
@@ -73,55 +74,66 @@ const { name, poster, posterAlt, label, width, height } = Astro.props;
 </style>
 
 <script>
+  import { SCENE_MODE_ATTRIBUTE } from '../scenes/mode';
   import {
     canPlay,
+    createPlayback,
+    heldByScene,
     PHONE_QUERY,
     PLAY_THRESHOLD,
     REDUCED_MOTION_QUERY,
+    SCENE_CUE_ATTRIBUTE,
+    visibleEnough,
+    type Playback,
   } from './video';
 
+  const root = document.documentElement;
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
   const phone = window.matchMedia(PHONE_QUERY);
-  const allowed = () =>
-    canPlay({ reducedMotion: reducedMotion.matches, phone: phone.matches });
 
-  const stop = (video: HTMLVideoElement) => {
-    video.pause();
-    delete video.dataset.playing;
-  };
+  const videos = [
+    ...document.querySelectorAll<HTMLVideoElement>('video[data-example-video]'),
+  ];
+  const playbacks = new Map<HTMLVideoElement, Playback>(
+    videos.map((video) => [video, createPlayback(video)]),
+  );
+
+  // 进入视口从头播，离开就暂停；不能播时停下、回到封面图（规则在 video.ts）
+  const sync = (video: HTMLVideoElement) =>
+    playbacks.get(video)?.sync(
+      canPlay({
+        reducedMotion: reducedMotion.matches,
+        phone: phone.matches,
+        held: heldByScene(video, root),
+      }),
+    );
+  const syncAll = () => videos.forEach(sync);
 
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        const video = target as HTMLVideoElement;
-        if (isIntersecting && allowed()) {
-          // 进入视口：从头播放。浏览器不让播（省电模式等）就留在封面图
-          video.currentTime = 0;
-          video.play().catch(() => stop(video));
-        } else {
-          video.pause();
-        }
+      for (const entry of entries) {
+        const video = entry.target as HTMLVideoElement;
+        playbacks.get(video)?.setVisible(visibleEnough(entry));
+        sync(video);
       }
     },
     { threshold: PLAY_THRESHOLD },
   );
 
-  const videos = document.querySelectorAll<HTMLVideoElement>(
-    'video[data-example-video]',
-  );
   for (const video of videos) {
     video.muted = true;
-    video.addEventListener('playing', () => {
-      video.dataset.playing = '';
-    });
+    video.addEventListener('playing', () => playbacks.get(video)?.onPlaying());
     observer.observe(video);
   }
 
   // 播放途中打开「减少动态效果」或窗口缩到手机宽度：停下，回到封面图
-  const onChange = () => {
-    if (allowed()) return;
-    for (const video of videos) stop(video);
-  };
-  reducedMotion.addEventListener('change', onChange);
-  phone.addEventListener('change', onChange);
+  reducedMotion.addEventListener('change', syncAll);
+  phone.addEventListener('change', syncAll);
+
+  // 放在滚动场景里的视频：动效和静态帧换了、场景说播或者等着，都重新摆一次
+  const watcher = new MutationObserver(syncAll);
+  watcher.observe(root, { attributeFilter: [SCENE_MODE_ATTRIBUTE] });
+  for (const video of videos) {
+    watcher.observe(video, { attributeFilter: [SCENE_CUE_ATTRIBUTE] });
+  }
 </script>

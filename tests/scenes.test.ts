@@ -163,6 +163,13 @@ describe('首页', () => {
     expect(anchor).toBeLessThan(home.indexOf('data-scene="02-wall"'));
   });
 
+  it('第 4 屏接入了场景 04-creators（M-05），外层 4 个屏高', () => {
+    expect(home).toMatch(
+      /data-scene="04-creators"[^>]*style="--scene-length: 4"[\s\S]*data-scene-sticky[\s\S]*data-screen="04-creators"/,
+    );
+    expect(home).toContain(sceneBootScript);
+  });
+
   it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-mode=/);
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-ready/);
