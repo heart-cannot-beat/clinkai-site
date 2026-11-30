@@ -28,4 +28,9 @@ const { disabled } = Astro.props;
   .submit-button:disabled {
     cursor: default;
   }
+
+  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色底（Issue #49） */
+  .submit-button:focus-visible {
+    outline-color: var(--ink);
+  }
 </style>
