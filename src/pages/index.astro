@@ -1,16 +1,15 @@
 ---
-// 首页静态版（桌面，P-01）。6 屏，每屏就是 design/screens/ 里对应文件的那一帧，不带滚动动效；
-// 第 3 屏有两拍（测试、下一轮），静态版里上下排开（design/motion.md「通用规则」的退路）。
-// 滚动动效在第 3 批做，手机版在 P-02 做。
-// 页头的「增长服务」「作品」跳到首屏和第 2 屏：锚点是这里的 #services 和 #work，地址在 src/data/site.ts。
+// 首页。5 屏：首屏、版本墙、达人、其余四层、结尾。每屏就是 design/screens/ 里对应文件的那一帧（静态帧），
+// 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）；手机版等手机稿。
+// 版本墙（W-01）取代了原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
+// 页头的「增长服务」「作品」跳到首屏和版本墙：锚点是这里的 #services 和 #work，地址在 src/data/site.ts。
 import { HOME_ANCHORS } from '../data/site';
 import CreatorsScreen from '../home/CreatorsScreen.astro';
 import EndingScreen from '../home/EndingScreen.astro';
 import HeroScreen from '../home/HeroScreen.astro';
 import HomeScale from '../home/HomeScale.astro';
 import LayersScreen from '../home/LayersScreen.astro';
-import WallScreen from '../home/WallScreen.astro';
-import WinnerScene from '../home/WinnerScene.astro';
+import WallRenewScreen from '../home/WallRenewScreen.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -23,10 +22,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <HeroScreen />
     </div>
     <div id={HOME_ANCHORS.work}>
-      <WallScreen />
+      <WallRenewScreen />
     </div>
-    {/* 第 3 屏的两拍：静态帧下上下排开，动效里是同一个场景 */}
-    <WinnerScene />
     <CreatorsScreen />
     <LayersScreen />
     <EndingScreen />

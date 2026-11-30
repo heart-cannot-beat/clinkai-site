@@ -1,0 +1,105 @@
+---
+// 02 版本墙 · 自己翻新（W-01，#54），取代原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
+// 静态帧：design/screens/02-wall-renew.html（翻到一半的那一刻，轮数 2）。这一屏只出现广告图片和产品图。
+//
+// 动效：场景 02-wall-renew，外层 1.5 个屏高。按时间自己播、不绑滚动进度（Scene 的 clock），
+// 动法在 02-wall-renew.scene.ts 和 wall-renew-motion.ts：固定层六成进了视口时开始，
+// 进场（原来第 2 屏的飞法，只播一次）→ 停 → 选出一张 → 其余翻成下一轮 → 收 → 下一轮，第 3 轮之后翻回第 1 轮。
+// 手机、微信内置浏览器、「减少动态效果」、没开脚本时不播，就是上面那一帧。
+import CounterBlock from '../components/CounterBlock.astro';
+import ScreenCorners from '../components/ScreenCorners.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import {
+  RENEW_COUNTER_LABEL,
+  RENEW_COUNTER_UNIT,
+  RENEW_ROUNDS_CAPTION,
+  RENEW_STILL_ROUND,
+} from '../data/wall';
+import Scene from '../scenes/Scene.astro';
+import { versionWall } from '../wall';
+import RenewingWall from '../wall/RenewingWall.astro';
+import WallCover from '../wall/WallCover.astro';
+import Screen from './Screen.astro';
+import { keyVisualStartTransform, planWallMotion } from './wall-motion';
+
+// 进场开始时母版在屏幕正中、大 24%：脚本接手之前先用样式摆成这样（docs/scenes.md 第 3 步）
+const keyVisualStart = keyVisualStartTransform(
+  planWallMotion(versionWall.tiles),
+);
+---
+
+<Scene name="02-wall-renew" length={1.5} clock>
+  <Screen name="02-wall-renew" background="ink" bleed>
+    <SiteHeader variant="pill" decorative />
+    <WallCover>
+      <RenewingWall keyVisualStart={keyVisualStart} />
+    </WallCover>
+    <CounterBlock
+      label={RENEW_COUNTER_LABEL}
+      value={RENEW_STILL_ROUND}
+      lines={[RENEW_COUNTER_UNIT, RENEW_ROUNDS_CAPTION]}
+    />
+    <ScreenCorners decorative />
+  </Screen>
+</Scene>
+
+<style>
+  /* 脚本接手之前（外层还没有 data-scene-ready）：先摆成进场开始的样子，不先闪一下静态帧。
+     只有母版，在屏幕正中；轮数和第二行是文字，样式写不了，先藏起来 */
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='02-wall-renew']:not([data-scene-ready])
+      [data-wall-live]
+      [data-tile]:not([data-key-visual])
+  ) {
+    visibility: hidden;
+  }
+
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='02-wall-renew']:not([data-scene-ready])
+      [data-wall-live]
+      [data-key-visual]
+  ) {
+    transform: var(--key-visual-start);
+  }
+
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='02-wall-renew']:not([data-scene-ready])
+      :is([data-counter-value], [data-counter-line]:last-of-type)
+  ) {
+    visibility: hidden;
+  }
+
+  /* 轮数换的时候新数字从下面滑上来：计数块裁掉块外面的那一截（小样的 .counter） */
+  :global(
+    :root[data-scene-mode='motion'] [data-scene='02-wall-renew'] .counter-block
+  ) {
+    overflow: hidden;
+  }
+
+  /* 暂停按钮（场景模块放进计数块，只在动效模式下有）：平时看不见，键盘聚焦到它时才显示 */
+  :global(.wall-pause) {
+    position: absolute;
+    right: 14px;
+    top: 10px;
+    padding: 4px 12px;
+    border: 1px solid var(--outline-button);
+    border-radius: var(--radius-pill);
+    background: var(--paper-light);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-nav);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :global(.wall-pause:focus) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+</style>

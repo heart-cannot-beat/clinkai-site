@@ -1,6 +1,8 @@
-// 场景模块的写法。每屏一个文件，命名 <场景名>.scene.ts，默认导出 defineScene(...)。
+// 场景模块的写法。每屏一个文件，命名 <场景名>.scene.ts，默认导出 defineScene(...)
+// （时间线绑滚动进度）或 defineClockScene(...)（按时间自己播，W-01 加）。
 // 这里只引 GSAP 的类型：GSAP 本身由运行时按需加载，静态帧下不下载（见 start.ts）。
 import type { gsap } from 'gsap';
+import type { SceneClock } from './clock';
 
 export type Gsap = typeof gsap;
 export type SceneTimeline = gsap.core.Timeline;
@@ -31,4 +33,41 @@ export type SceneBuild = (context: SceneContext) => void | (() => void);
 
 export function defineScene(build: SceneBuild): SceneBuild {
   return build;
+}
+
+export interface ClockSceneContext {
+  /** 这一屏固定在屏幕上的那一层（position: sticky）。要动的元素都从它往下找 */
+  sticky: HTMLElement;
+  /**
+   * 这一屏自己的钟（src/scenes/clock.ts）：固定层六成进了视口才开始走，
+   * 不在视口里、页面不可见、按了暂停时停住。画面按 clock.onFrame 给的时间画
+   */
+  clock: SceneClock;
+}
+
+/**
+ * 按时间自己播的一屏：不绑滚动进度，不用 GSAP。
+ * 自己动手改的东西要返回一个函数改回去（钟由运行时停掉）。
+ */
+export type ClockSceneBuild = (
+  context: ClockSceneContext,
+) => void | (() => void);
+
+export interface ClockScene {
+  kind: 'clock';
+  build: ClockSceneBuild;
+}
+
+/** 用它的屏，Scene 要加 clock（<Scene name="…" length={…} clock>）：运行时不用先加载模块就知道要不要 GSAP */
+export function defineClockScene(build: ClockSceneBuild): ClockScene {
+  return { kind: 'clock', build };
+}
+
+/** 场景模块的默认导出：两种之一 */
+export type SceneDefinition = SceneBuild | ClockScene;
+
+export function isClockScene(
+  definition: SceneDefinition,
+): definition is ClockScene {
+  return typeof definition === 'object' && definition.kind === 'clock';
 }

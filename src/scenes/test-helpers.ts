@@ -2,6 +2,70 @@
 // 碰到不认识的写法直接报错，免得规则改了、测试还在悄悄通过。
 import { Window } from 'happy-dom';
 import { sceneBootScript } from './boot';
+import type { ClockEnvironment } from './clock';
+
+/**
+ * 按时间自己播的场景用的假浏览器：测试自己决定这一屏露出几成、页面可不可见、时间往前走多少。
+ * advance(ms) 按每帧 step 毫秒一帧一帧推；钟开始走以后的第一帧不算时间（和真的钟一样）。
+ */
+export function fakeClockEnvironment() {
+  let handle = 0;
+  let now = 0;
+  let visible = true;
+  const frames = new Map<number, (now: number) => void>();
+  const viewport = new Set<(ratio: number) => void>();
+  const page = new Set<(visible: boolean) => void>();
+  const thresholds: number[][] = [];
+
+  const environment: ClockEnvironment = {
+    requestFrame(callback) {
+      handle += 1;
+      frames.set(handle, callback);
+      return handle;
+    },
+    cancelFrame(id) {
+      frames.delete(id);
+    },
+    watchViewport(_target, list, onChange) {
+      thresholds.push(list);
+      viewport.add(onChange);
+      return () => viewport.delete(onChange);
+    },
+    watchPage(onChange) {
+      page.add(onChange);
+      return () => page.delete(onChange);
+    },
+    pageVisible: () => visible,
+  };
+
+  return {
+    environment,
+    thresholds,
+    /** 这一屏露出几成（0 是不在视口里） */
+    showRatio(ratio: number) {
+      for (const onChange of [...viewport]) onChange(ratio);
+    },
+    setPageVisible(next: boolean) {
+      visible = next;
+      for (const onChange of [...page]) onChange(next);
+    },
+    /** 往前走 ms 毫秒（浏览器的时间），每 step 毫秒一帧 */
+    advance(ms: number, step = 16) {
+      let left = ms;
+      while (left > 0) {
+        const delta = Math.min(step, left);
+        now += delta;
+        left -= delta;
+        const pending = [...frames.values()];
+        frames.clear();
+        for (const callback of pending) callback(now);
+      }
+    },
+    /** 有没有在等下一帧 */
+    running: () => frames.size > 0,
+    watchers: () => ({ viewport: viewport.size, page: page.size }),
+  };
+}
 
 export interface FakeDevice {
   width: number;

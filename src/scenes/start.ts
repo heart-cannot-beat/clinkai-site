@@ -1,4 +1,5 @@
 // 场景运行时在浏览器里的接线。由 Scene.astro 的脚本调用；一页不管有几个场景只起一次。
+import { browserClockEnvironment } from './clock';
 import { resolveSceneMode, STATIC_QUERY } from './mode';
 import { sceneLoaders } from './registry';
 import { createSceneRuntime, SCENE_SELECTOR } from './runtime';
@@ -23,6 +24,7 @@ export function startScenes(): void {
     watchMode: (onChange) => media.addEventListener?.('change', onChange),
     // GSAP 在单独的文件里，只有动效模式才会走到这一行去下载
     loadGsap: () => import('./gsap'),
+    clockEnvironment: browserClockEnvironment(window),
   });
   void runtime.apply();
 }

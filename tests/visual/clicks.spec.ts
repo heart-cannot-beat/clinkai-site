@@ -1,7 +1,8 @@
 // 动效模式下，首页每一屏看得见的链接和按钮都点得到（#51）。
 // 截图对比开着「减少动态效果」看静态帧；这一条关掉它，走滚动场景：每个场景拨到几个进度点，在每个看得见的
 // 链接、按钮的中心问浏览器「这里点下去落在谁身上」，落在别的元素上就算点不到。
-// 第 3 屏的第 2 拍整层叠在第 1 拍上面（src/home/WinnerScene.astro），曾经这样盖住了第 1 拍的页头。
+// 原来第 3 屏的第 2 拍整层叠在第 1 拍上面，曾经这样盖住了第 1 拍的页头。
+// 按时间自己播的版本墙（W-01）不看进度，等它播到赢家抬起来、开始翻新的那几秒再查（抬起来的那张最靠前）。
 // 不截图、不和设计稿比，和截图对比放在一起是因为要用同一套浏览器和从磁盘答请求的办法（routes.ts）。
 import { expect, test } from '@playwright/test';
 import { serveFromDisk, SITE_ORIGIN } from './routes';
@@ -10,6 +11,8 @@ test.use({ reducedMotion: 'no-preference' });
 
 /** 每个场景看这几个进度点：开头、两拍中间、结尾 */
 const PROGRESS = [0, 0.2, 0.5, 0.8, 1];
+/** 按时间自己播的场景：停在开头，等到这几个时刻（毫秒，从开始滚到这一屏算）再查：进场中、选出一张、翻新中 */
+const CLOCK_WAITS = [2000, 5000, 7000];
 
 test('首页动效：每一屏看得见的链接和按钮都点得到', async ({ context }) => {
   const traffic = await serveFromDisk(context);
@@ -28,7 +31,25 @@ test('首页动效：每一屏看得见的链接和按钮都点得到', async ({
   const blocked: string[] = [];
   for (const name of scenes) {
     const scene = page.locator(`[data-scene="${name}"]`);
-    for (const progress of PROGRESS) {
+    const clock = await scene.evaluate((element) =>
+      element.hasAttribute('data-scene-clock'),
+    );
+    // 按时间播的场景：先滚到这一屏（钟从这时开始走），再按 CLOCK_WAITS 等
+    if (clock) {
+      await scene.evaluate((element) =>
+        window.scrollTo(
+          0,
+          element.getBoundingClientRect().top + window.scrollY,
+        ),
+      );
+    }
+    const startedAt = Date.now();
+    for (const [step, progress] of clock
+      ? CLOCK_WAITS.map((wait) => [wait, 0] as const)
+      : PROGRESS.map((at) => [at, at] as const)) {
+      if (clock) {
+        await page.waitForTimeout(Math.max(0, step - (Date.now() - startedAt)));
+      }
       await scene.evaluate(async (element, at) => {
         const box = element.getBoundingClientRect();
         const run = box.height - window.innerHeight;
@@ -81,7 +102,11 @@ test('首页动效：每一屏看得见的链接和按钮都点得到', async ({
         return out;
       });
       for (const miss of misses)
-        blocked.push(`${name} 进度 ${progress}：${miss}`);
+        blocked.push(
+          clock
+            ? `${name} 第 ${step} 毫秒：${miss}`
+            : `${name} 进度 ${progress}：${miss}`,
+        );
     }
   }
 

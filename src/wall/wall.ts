@@ -19,10 +19,12 @@ export interface DesignTile {
   template: string;
   /** 标题的语言；没有标题的小图是 null */
   language: string | null;
-  /** 中间最大的母版：第 2 屏的动画从它开始 */
+  /** 中间最大的母版：版本墙的进场从它开始 */
   keyVisual: boolean;
-  /** 第 3 屏被抽出来放大的那一张；灰墙里它的位置空着 */
+  /** 这一轮的赢家：其余变暗时它原地抬起来，下一轮里它留在原位 */
   winner: boolean;
+  /** 只有 rounds.json 里有：上一轮的赢家，这一轮里留在原位、内容不变 */
+  carriedOver?: boolean;
   /** 小图内部的内容。图片地址是设计稿里的相对路径 ../assets/img/… */
   html: string;
 }
@@ -52,14 +54,8 @@ export interface Wall {
   counts: { versions: number; languages: number; sizes: number };
   languages: string[];
   sizes: string[];
-  /** 整面墙的无障碍说明，带「示例」，版本数是数出来的 */
-  label: string;
   tiles: WallTile[];
 }
-
-// 照抄 design/copy.md 第 2 屏的无障碍说明。{versions} 换成数出来的版本数
-const LABEL =
-  '示例：同一个降噪耳机广告创意的 {versions} 个版本。中间最大的一张是母版，其余的换了画面、底色、标题、语言和尺寸，铺到屏幕外面';
 
 // 设计稿里图片只有这一种写法：地址、空的 alt、内联样式
 const DESIGN_IMG = /<img src="([^"]*)" alt="" style="([^"]*)">/g;
@@ -170,16 +166,15 @@ export function buildWall(
     },
     languages,
     sizes,
-    label: LABEL.replace('{versions}', String(tiles.length)),
     tiles,
   };
 }
 
 /**
- * 给场景模块读的属性：这是一张小图（data-tile），它的比例和语言（计数要数），母版另外标出来。
- * 只是记号，不影响画面。
+ * 动效版的墙要读的属性：这是一格（data-tile），它的比例和语言（进场时计数要数），母版另外标出来。
+ * 只是记号，不影响画面（src/wall/renew.ts 的 renderLiveTiles）。
  */
-function tileData(tile: WallTile): string {
+export function tileData(tile: WallTile): string {
   return [
     ' data-tile',
     ` data-ratio="${escapeHtml(tile.ratio)}"`,
@@ -191,22 +186,17 @@ function tileData(tile: WallTile): string {
 }
 
 /**
- * 把小图排成静态 HTML，一行一张。坐标是设计稿 1440×900 画布上的像素。
- * withoutWinner：第 3 屏的灰墙，不输出胜出的那一张，它的位置空着。
- * annotated：每张小图带上 tileData 的属性（第 2 屏的动效要读，src/home/02-wall.scene.ts）。
+ * 一张小图的 HTML，设计稿里的写法。坐标是设计稿 1440×900 画布上的像素。
+ * stylePrefix 写在位置前面（静态帧里翻到一半、抬着的那几张，样式最前面是 transform 这些）。
  */
-export function renderWallTiles(
-  wall: Wall,
-  {
-    withoutWinner = false,
-    annotated = false,
-  }: { withoutWinner?: boolean; annotated?: boolean } = {},
+export function tileHtml(
+  tile: WallTile,
+  { stylePrefix = '', attributes = '' } = {},
 ): string {
-  return wall.tiles
-    .filter((tile) => !(withoutWinner && tile.winner))
-    .map(
-      (tile) =>
-        `<div${annotated ? tileData(tile) : ''} style="position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`,
-    )
-    .join('\n');
+  return `<div${attributes} style="${stylePrefix}position: absolute; left: ${tile.left}px; top: ${tile.top}px; width: ${tile.width}px; height: ${tile.height}px; overflow: hidden; background: ${tile.background}; color: ${tile.color}">${tile.html}</div>`;
+}
+
+/** 整面墙排成静态 HTML，一行一张（和设计稿 design/wall/preview*.html 里的写法一样） */
+export function renderWallTiles(wall: { tiles: readonly WallTile[] }): string {
+  return wall.tiles.map((tile) => tileHtml(tile)).join('\n');
 }

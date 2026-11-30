@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../../design/assets/manifest.json';
-import wallScreen from '../../design/screens/02-wall.html?raw';
-import winnerScreen from '../../design/screens/03-winner.html?raw';
+import preview from '../../design/wall/preview.html?raw';
 import designWall from '../../design/wall/tiles.json';
-import { designScreenTiles } from './test-helpers';
+import { designTiles } from './test-helpers';
 import {
   buildWall,
   plainImage,
@@ -13,7 +12,8 @@ import {
   type WallImage,
 } from './wall';
 
-// 基准是设计交接包里的定稿数据 design/wall/tiles.json 和每屏的 HTML 源。
+// 基准是设计交接包里的定稿数据 design/wall/tiles.json 和它的预览页 design/wall/preview.html。
+// 第 2、3 轮（rounds.json）和首页版本墙的静态帧在 renew.test.ts。
 // 设计侧重新导出后这里的测试会挂，按 docs/version-wall.md 同步。
 
 // 照设计稿的写法画图：一个 <img>，地址是设计稿里的相对路径。
@@ -238,39 +238,15 @@ describe('版本墙的三个计数：从数据里数，不手写', () => {
 describe('版本墙输出的静态 HTML', () => {
   const wall = buildWall(designWall, designImage);
 
-  it('第 2 屏：和设计稿里的 40 张逐字一致', () => {
+  it('和设计稿的预览页 design/wall/preview.html 里的 40 张逐字一致', () => {
     const lines = renderWallTiles(wall).split('\n');
 
     expect(lines).toHaveLength(40);
-    expect(lines).toEqual(designScreenTiles(wallScreen));
+    expect(lines).toEqual(designTiles(preview));
   });
 
-  it('第 3 屏的灰墙：不输出胜出的那一张，其余 39 张逐字一致', () => {
-    const lines = renderWallTiles(wall, { withoutWinner: true }).split('\n');
-
-    expect(lines).toHaveLength(39);
-    expect(lines).toEqual(designScreenTiles(winnerScreen));
-  });
-
-  it('被抽走的是右下那张钴蓝横幅，它的位置空着', () => {
-    const banner =
-      'left: 1162px; top: 545px; width: 316px; height: 165px; overflow: hidden; background: #2743C9';
-
-    expect(renderWallTiles(wall)).toContain(banner);
-    expect(renderWallTiles(wall, { withoutWinner: true })).not.toContain(
-      banner,
-    );
-  });
-
-  it('抽走哪一张看数据里的 winner，不看序号；其余的位置不动', () => {
-    const small = buildWall(smallWall, designImage);
-
-    expect(renderWallTiles(small, { withoutWinner: true })).toBe(
-      [
-        '<div style="position: absolute; left: -10px; top: 0px; width: 100px; height: 100px; overflow: hidden; background: #2743C9; color: #F3EEE2"></div>',
-        '<div style="position: absolute; left: 200px; top: 0px; width: 100px; height: 100px; overflow: hidden; background: #2743C9; color: #F3EEE2"></div>',
-      ].join('\n'),
-    );
+  it('小图里面没有嵌套的 div（designTiles 按第一个 </div> 取一整张）', () => {
+    for (const tile of wall.tiles) expect(tile.html).not.toContain('<div');
   });
 
   it('设计稿里只有一张母版、一张胜出', () => {
@@ -345,20 +321,5 @@ describe('广告屏的墙里没有达人素材（CLAUDE.md 规则 4）', () => {
     for (const file of usedFiles) {
       expect(assets.get(file)?.brand, file).toBe('Pebblesound');
     }
-  });
-});
-
-describe('版本墙的无障碍说明：标「示例」，版本数用数出来的', () => {
-  it('和设计稿第 2 屏的说明一字不差', () => {
-    const designLabel = /<div role="img" aria-label="([^"]+)"/.exec(
-      wallScreen,
-    )?.[1];
-
-    expect(designLabel).toMatch(/^示例：/);
-    expect(buildWall(designWall, designImage).label).toBe(designLabel);
-  });
-
-  it('版本数变了，说明里的数字跟着变', () => {
-    expect(buildWall(smallWall, designImage).label).toContain(' 3 个版本');
   });
 });

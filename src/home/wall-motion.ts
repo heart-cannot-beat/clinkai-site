@@ -1,7 +1,8 @@
-// 第 2 屏「铺满」的动法（M-03）：design/motion.md「02 出素材：铺满」，
-// 常量和公式照小样 design/motion/wall-prototype/index.html 原样搬过来（小样里的 render）。
+// 版本墙进场的飞法（M-03 做的，原来是第 2 屏「铺满」的滚动动效；W-01 起是版本墙的进场）。
+// 常量和公式照小样 design/motion/wall-prototype/index.html 原样搬过来（小样里的 render）：
+// design/motion.md「02 版本墙：自己翻新」写明进场的飞法以这份小样为准，只把滚动进度换成时间。
 // 这里只有数和公式，不碰页面：给一个进度 p，算出每张小图在哪、多透明、多糊，计数数到几。
-// 页面怎么改在 02-wall.scene.ts。
+// 时间怎么换成进度在 wall-renew-motion.ts，页面怎么改在 02-wall-renew.scene.ts。
 //
 // 每次播放都一样：出发顺序、起点的偏移、倾斜、朝镜头荡多远，都由小图的序号算出来（rnd），不用真随机。
 // 序号是小样里的算法：除了母版以外的 39 张，按 design/wall/tiles.json 的顺序数（小样的 DOM 也是这个顺序，

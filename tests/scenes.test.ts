@@ -5,6 +5,7 @@ import PartsPage from '../src/pages/parts.astro';
 import ScenePage from '../src/pages/parts/scene.astro';
 import Scene from '../src/scenes/Scene.astro';
 import { sceneBootScript } from '../src/scenes/boot';
+import { isClockScene } from '../src/scenes/define';
 import {
   collectScenes,
   sceneLoaders,
@@ -75,10 +76,21 @@ describe('场景模块的清单', () => {
     expect(sceneLoaders.has('demo')).toBe(true);
   });
 
-  it('清单里每个模块的默认导出都是一个函数', async () => {
+  it('清单里每个模块的默认导出是绑滚动的函数（defineScene），或者按时间播的场景（defineClockScene）', async () => {
     for (const [name, load] of sceneLoaders) {
-      expect(typeof (await load()).default, name).toBe('function');
+      const definition = (await load()).default;
+      if (typeof definition === 'function') continue;
+      expect(definition, name).toMatchObject({ kind: 'clock' });
+      expect(typeof definition.build, name).toBe('function');
     }
+  });
+
+  it('按时间播的场景只有版本墙一个（02-wall-renew）', async () => {
+    const clocks: string[] = [];
+    for (const [name, load] of sceneLoaders) {
+      if (isClockScene((await load()).default)) clocks.push(name);
+    }
+    expect(clocks).toEqual(['02-wall-renew']);
   });
 
   it('两个文件重名时报错，不悄悄用其中一个', () => {
@@ -149,25 +161,26 @@ describe('首页', () => {
     );
   });
 
-  it('第 2 屏接入了场景 02-wall（M-03），外层 5.2 个屏高（小样是 520vh）', () => {
+  it('版本墙接入了场景 02-wall-renew（W-01），外层 1.5 个屏高，按时间自己播', () => {
     expect(home).toMatch(
-      /data-scene="02-wall"[^>]*style="--scene-length: 5\.2"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall"/,
+      /data-scene="02-wall-renew" data-scene-clock style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,
     );
     expect(home).toContain(sceneBootScript);
   });
 
-  it('第 2 屏的场景在「作品」的锚点里面', () => {
+  it('版本墙的场景在「作品」的锚点里面', () => {
     const anchor = home.indexOf('id="work"');
 
     expect(anchor).toBeGreaterThan(-1);
-    expect(anchor).toBeLessThan(home.indexOf('data-scene="02-wall"'));
+    expect(anchor).toBeLessThan(home.indexOf('data-scene="02-wall-renew"'));
   });
 
-  it('第 3 屏接入了场景 03-winner（M-04），外层 5 个屏高，两拍在同一个固定层里', () => {
-    expect(home).toMatch(
-      /data-scene="03-winner"[^>]*style="--scene-length: 5"[\s\S]*data-scene-sticky[\s\S]*data-screen="03-winner"[\s\S]*data-screen="03b-next-round"/,
-    );
-    expect(home).toContain(sceneBootScript);
+  it('只有版本墙按时间播，别的屏还是绑滚动进度', () => {
+    expect(
+      [...home.matchAll(/data-scene="([^"]+)" data-scene-clock/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(['02-wall-renew']);
   });
 
   it('第 4 屏接入了场景 04-creators（M-05），外层 4 个屏高', () => {

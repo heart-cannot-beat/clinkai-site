@@ -2,7 +2,7 @@
  "note": "全部图片和视频都是 AI 生成的示例：品牌是虚构的，人物也是 AI 生成的虚构人物，不是真实客户或真实达人。页面上每一处都要标「示例」。达人账号名是编的，上线前逐个查有没有撞到真人账号。",
  "rules": [
   "kind 为 creator-video、creator-video-frame 和 creator-avatar 的素材只能出现在达人屏（04）和产品页第 3 屏（星图）里",
-  "kind 为 ad-image 和 product-cutout 的图用在广告屏（02、03、03b）、首屏叠板和产品页第 2 屏",
+  "kind 为 ad-image 和 product-cutout 的图用在广告屏（02 版本墙）、首屏叠板和产品页第 2 屏",
   "线上版本转成 AVIF/WebP、多尺寸、按需加载（P-05）",
   "视频先给 webm、再给 mp4，两个都要带；永远静音，不带声轨；播放规则见 motion.md 的 04 屏",
   "usedIn 为空的图现在没有任何一屏在用，不用进线上；留着是因为以后的版本可能用到"
@@ -341,8 +341,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "鹅卵石堆顶上的耳机盒"
@@ -356,9 +355,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -371,8 +368,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": true,
    "note": "两只耳机悬在打开的空盒上方"
@@ -386,9 +382,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -401,9 +395,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -416,9 +408,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -431,7 +421,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -444,8 +434,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": true,
    "note": "手指从上方捏着一只耳机，另一只在盒里"
@@ -459,8 +448,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": true,
    "note": "合上的耳机盒，正侧面"
@@ -474,9 +462,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": true
   },
@@ -500,8 +486,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "口袋里的东西平铺"
@@ -515,8 +500,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "耳机蓝线的微距"
@@ -530,8 +514,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "「静音」系列：垫了毛毡的闹钟"
@@ -545,8 +528,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "「静音」系列：夹着枕头的大镲"
@@ -560,8 +542,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "「静音」系列：塞了棉花的老式喇叭"
@@ -575,8 +556,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "「静音」系列：套着毛线袜的扩音器"
@@ -590,8 +570,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "「静音」系列：塞了软木塞的哨子"
@@ -605,9 +584,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": false
   },
@@ -620,9 +597,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": false
   },
@@ -635,8 +610,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "牛仔裤零钱袋里的耳机盒"
@@ -650,11 +624,626 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "银发女士的侧脸"
+  },
+  {
+   "file": "img/pebble_r2_bike_tram.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 103978,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：等电车开过的骑车人"
+  },
+  {
+   "file": "img/pebble_r2_cafe_cups.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 63367,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：杯碟之间垫着蓝毛毡的一摞咖啡杯"
+  },
+  {
+   "file": "img/pebble_r2_cafe_reader.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 104996,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：咖啡馆里写字的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r2_commute_bell.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 70971,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮中间最大的那一张：裹着毛毡的车铃"
+  },
+  {
+   "file": "img/pebble_r2_flight_tray.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 183917,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：飞机小桌板俯拍"
+  },
+  {
+   "file": "img/pebble_r2_flight_window.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 123801,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：靠着舷窗睡着的人"
+  },
+  {
+   "file": "img/pebble_r2_gym_kettlebell.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 79179,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：放在枕头上的壶铃"
+  },
+  {
+   "file": "img/pebble_r2_gym_rest.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 110473,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：健身房里组间休息的人"
+  },
+  {
+   "file": "img/pebble_r2_monday_cloche.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 69886,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：扣在玻璃罩里的手机"
+  },
+  {
+   "file": "img/pebble_r2_neighbours_hammer.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 71073,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：套着毛线袜的锤子"
+  },
+  {
+   "file": "img/pebble_r2_office_deskbell.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 44917,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮胜出的那一张：戴着毛线帽的前台按铃。第 3 轮里它留在原位"
+  },
+  {
+   "file": "img/pebble_r2_platform.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 78234,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：站台上站着不动的人"
+  },
+  {
+   "file": "img/pebble_r2b_cafe_table.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 170156,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：咖啡桌俯拍"
+  },
+  {
+   "file": "img/pebble_r2b_doors.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 81327,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：地铁里托着耳机盒的手"
+  },
+  {
+   "file": "img/pebble_r2b_drill.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 57885,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：钻头上插着软木塞的电钻"
+  },
+  {
+   "file": "img/pebble_r2b_ear_scarf.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 150557,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：围巾上方的耳朵特写"
+  },
+  {
+   "file": "img/pebble_r2b_escalator.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 79274,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：扶梯上的背影"
+  },
+  {
+   "file": "img/pebble_r2b_headband.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 115846,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：戴发带的侧脸"
+  },
+  {
+   "file": "img/pebble_r2b_monday_bed.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 132310,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：清晨的床，伸向耳机盒的手"
+  },
+  {
+   "file": "img/pebble_r2b_neck_pillow.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 195016,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：飞机座位上的颈枕和耳机盒"
+  },
+  {
+   "file": "img/pebble_r2b_plates.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 59756,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮「静音」系列：垫着蓝毛毡的杠铃片"
+  },
+  {
+   "file": "img/pebble_r2b_window_sill.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 102475,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 2 轮：舷窗边的耳机盒"
+  },
+  {
+   "file": "img/pebble_r3_call_phone.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 82138,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮「静音」系列：听筒缠着围巾的电话"
+  },
+  {
+   "file": "img/pebble_r3_corridor.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 75494,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：走廊里迎面走来的人"
+  },
+  {
+   "file": "img/pebble_r3_glass_room.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 87800,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：玻璃会议室外办公的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r3_hotdesk.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 168851,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：共享工位俯拍"
+  },
+  {
+   "file": "img/pebble_r3_keyboard.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 86252,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮胜出的那一张：盖着毛毡的键盘"
+  },
+  {
+   "file": "img/pebble_r3_lean_back.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 83971,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：靠在椅子上闭眼的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r3_longtable.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 100191,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：长桌上看文件的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r3_office_cradle.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 67378,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮中间最大的那一张：球之间塞了棉花的牛顿摆"
+  },
+  {
+   "file": "img/pebble_r3_printer.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 69653,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮「静音」系列：绑着枕头的打印机"
+  },
+  {
+   "file": "img/pebble_r3_standup.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 93798,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：站会旁边写字的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r3_typing.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 181145,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：打字的手。旁边的耳机盒里只有一只耳机，另一只不在画面里，是故意的"
+  },
+  {
+   "file": "img/pebble_r3_window.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 101368,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：窗边端着杯子的侧脸"
+  },
+  {
+   "file": "img/pebble_r3b_chair.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 90480,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：搭着开衫的椅子"
+  },
+  {
+   "file": "img/pebble_r3b_desk_corner.jpg",
+   "width": 1024,
+   "height": 1024,
+   "bytes": 181021,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：桌角俯拍"
+  },
+  {
+   "file": "img/pebble_r3b_drawer.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 188838,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：抽屉俯拍"
+  },
+  {
+   "file": "img/pebble_r3b_ear_monitor.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 128998,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：办公室里的耳朵特写"
+  },
+  {
+   "file": "img/pebble_r3b_kettle.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 56869,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮「静音」系列：壶嘴塞着软木塞的水壶"
+  },
+  {
+   "file": "img/pebble_r3b_lift.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 84875,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：电梯里闭着眼的人"
+  },
+  {
+   "file": "img/pebble_r3b_notebooks.jpg",
+   "width": 880,
+   "height": 1100,
+   "bytes": 88759,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：一摞笔记本上的耳机盒"
+  },
+  {
+   "file": "img/pebble_r3b_pingpong.jpg",
+   "width": 1100,
+   "height": 733,
+   "bytes": 69268,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮「静音」系列：贴了毛毡的乒乓球拍"
+  },
+  {
+   "file": "img/pebble_r3b_plants.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 102065,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：绿植旁看书的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
+  },
+  {
+   "file": "img/pebble_r3b_standing_desk.jpg",
+   "width": 619,
+   "height": 1100,
+   "bytes": 86820,
+   "kind": "ad-image",
+   "brand": "Pebblesound",
+   "category": "降噪耳机",
+   "usedIn": [
+    "02-wall-renew"
+   ],
+   "transparent": false,
+   "note": "第 3 轮：站立办公桌前伸懒腰的人。原图下方桌上还有一个装着耳机的盒子，和耳朵上那只对不上，墙里已经放大裁掉；换裁法时不要把它露出来"
   },
   {
    "file": "img/pebble_scene_bus_night.jpg",
@@ -665,8 +1254,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "夜班公交靠窗的人。原图下方腿上还有一个装着两只耳机的盒子，和她耳朵上那只对不上，已经裁掉；不要换回未裁的原图"
@@ -680,8 +1268,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "车流里站着不动的人"
@@ -695,8 +1282,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false,
    "note": "工地旁边看书的人"
@@ -710,9 +1296,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner",
-    "03b-next-round"
+    "02-wall-renew"
    ],
    "transparent": false
   },
@@ -725,8 +1309,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "02-wall",
-    "03-winner"
+    "02-wall-renew"
    ],
    "transparent": false
   },

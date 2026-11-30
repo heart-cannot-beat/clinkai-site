@@ -1,0 +1,51 @@
+{
+  "size": "1920x1080",
+  "mode": "motion",
+  "round23AtHero": 0,
+  "wallImagesAtHero": 0,
+  "tabsToPause": 15,
+  "pauseShownOnFocus": {
+    "text": "暂停墙的动画",
+    "opacity": "1",
+    "focused": true
+  },
+  "pauseHiddenAfterBlur": "0",
+  "round23AfterStart": 44,
+  "frames": {
+    "count": 776,
+    "fps": 60,
+    "p50": "16.7",
+    "p99": "16.8",
+    "max": "83.4",
+    "over20ms": 1
+  },
+  "longFrames": [[11959, 83]],
+  "afterFirstRound": {
+    "value": "3",
+    "caption": "每一轮的结果，都喂给下一轮 · 示例",
+    "flat": true,
+    "visible": 40
+  },
+  "scrollAway": {
+    "frozenWhileAway": true,
+    "sameRoundOnReturn": true,
+    "tilesChangedInFirst60msBack": 1,
+    "entranceReplayed": false
+  },
+  "otherTab": {
+    "visibilityState": "hidden",
+    "frozenWhileHidden": true,
+    "sameRoundOnReturn": true,
+    "tilesChangedInFirst60msBack": 2
+  },
+  "pause": {
+    "labelWhilePaused": "继续播放",
+    "frozen": true,
+    "movesAfterResume": true,
+    "labelAfter": "暂停墙的动画"
+  },
+  "roundsSeen": "3 → 1 → 2 → 3",
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:4329/favicon.ico"
+  ]
+}

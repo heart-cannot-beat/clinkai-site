@@ -1,0 +1,169 @@
+---
+// 首页第 2 屏那面会自己翻新的版本墙（W-01，#54）。构建时从 tiles.json 和 rounds.json 输出两份静态 HTML：
+//
+// - 静态帧（退路）：design/screens/02-wall-renew.html 那一帧，翻到一半的那一刻。手机、微信内置浏览器、
+//   「减少动态效果」、没开脚本时显示它。
+// - 动效版：每格三面（三轮各一面），第 2、3 轮的两面先藏着（hidden）。动效模式下只显示它，
+//   画面由 src/home/02-wall-renew.scene.ts 按这一屏自己的钟改。
+//
+// 两份同一时刻只显示一份；藏起来的那一份（display: none）里的图是延迟加载的，不会去下载。
+// 「胜出」标签和墙在同一层（放在 WallCover 里，跟着墙一起缩放）。
+// 小图的坐标按设计稿 1440×900 的画布写死，墙比画布大，四边由所在的屏裁掉。
+// 示例素材陈列页（/media/）只摆静态帧（stillOnly）。
+import { RENEW_STILL_LABEL, renewLiveLabel } from '../data/wall';
+import { renewingWall, versionWall } from './index';
+import {
+  renderLiveTiles,
+  renderStillFrame,
+  renewMotionData,
+  STILL_BADGE_OFFSET,
+} from './renew';
+
+type Props =
+  | {
+      /** 进场开始时母版的样子（transform）：脚本还没接手之前先用样式摆好 */
+      keyVisualStart: string;
+      stillOnly?: false;
+    }
+  | {
+      /** 只输出静态帧，不带动效版（/media/ 页面） */
+      stillOnly: true;
+      keyVisualStart?: undefined;
+    };
+
+const { keyVisualStart, stillOnly = false } = Astro.props;
+const still = renderStillFrame(renewingWall);
+const live = stillOnly ? '' : renderLiveTiles(renewingWall);
+const firstWinner = renewingWall.winners[0]!;
+---
+
+<div
+  class="wall-still"
+  role="img"
+  aria-label={RENEW_STILL_LABEL}
+  data-wall-still
+>
+  <Fragment set:html={still} />
+  <span
+    class="badge"
+    style={`left: ${firstWinner.badge.right - STILL_BADGE_OFFSET}px; top: ${firstWinner.badge.top}px`}
+  >
+    <span class="badge-dot"></span>
+    {renewingWall.badgeText}
+  </span>
+</div>
+
+{!stillOnly && (
+  <div
+    class="wall-depth"
+    data-wall-depth
+    style={`--key-visual-start: ${keyVisualStart}`}
+  >
+    <div
+      class="wall-live"
+      role="img"
+      aria-label={renewLiveLabel(versionWall.counts.versions)}
+      data-wall-live
+      data-renew={JSON.stringify(renewMotionData(renewingWall))}
+      set:html={live}
+    />
+    <span class="badge live-badge" aria-hidden="true" data-wall-badge>
+      <span class="badge-dot"></span>
+      {renewingWall.badgeText}
+    </span>
+  </div>
+)}
+
+<style>
+  .wall-still,
+  .wall-depth,
+  .wall-live {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 两份只显示一份：默认（静态帧）显示静态帧，动效模式下显示动效版 */
+  .wall-depth {
+    display: none;
+  }
+
+  :global(:root[data-scene-mode='motion']) .wall-still {
+    display: none;
+  }
+
+  :global(:root[data-scene-mode='motion']) .wall-depth {
+    display: block;
+  }
+
+  /* 进场时小图带纵深飞（照小样的 .stage 和 .wall）：镜头离墙面 1300px，略高于画布中心；
+     墙这一层保留 3D，荡到镜头前的从别的小图前面掠过。进场完了场景模块记上 data-wall-flat，墙变平 */
+  .wall-depth {
+    perspective: 1300px;
+    perspective-origin: 50% 48%;
+  }
+
+  .wall-live {
+    transform-style: preserve-3d;
+  }
+
+  .wall-live[data-wall-flat] {
+    transform-style: flat;
+  }
+
+  /* 动效版的一格：外框只管位置，里面的三面各自带底色、裁在格子里（小样的 .t 和 .f） */
+  .wall-live :global([data-tile]) {
+    position: absolute;
+    backface-visibility: hidden;
+  }
+
+  .wall-live :global([data-face][hidden]) {
+    display: none;
+  }
+
+  /* 翻的时候压暗的那一层：近黑色，侧对镜头时最暗（小样的 .sh） */
+  .wall-live :global([data-shade]) {
+    position: absolute;
+    inset: 0;
+    background: #111110;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 「胜出」：赢的那张右上角的小标签。浅色底的赢家用墨色底（.ink） */
+  .badge {
+    position: absolute;
+    z-index: var(--z-type);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    background: var(--sample-card-cream);
+    color: var(--ink);
+    font-size: var(--text-small);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* 动效版的标签：位置是它的右上角（rounds.json 的 right、top），由场景模块写；平时收着、看不见 */
+  .live-badge {
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transform: translate(-100%, 10px) scale(0.7);
+    transform-origin: 100% 50%;
+    pointer-events: none;
+  }
+
+  .live-badge.ink {
+    background: var(--ink);
+    color: var(--sample-card-cream);
+  }
+</style>
