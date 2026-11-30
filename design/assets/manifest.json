@@ -1,7 +1,7 @@
 {
  "note": "全部图片和视频都是 AI 生成的示例：品牌是虚构的，人物也是 AI 生成的虚构人物，不是真实客户或真实达人。页面上每一处都要标「示例」。达人账号名是编的，上线前逐个查有没有撞到真人账号。",
  "rules": [
-  "kind 为 creator-video、creator-video-frame 和 creator-avatar 的素材只能出现在达人屏（04）和产品页第 3 屏（星图）里",
+  "kind 为 creator-video、creator-video-frame 和 creator-avatar 的素材只能出现在达人屏（04）和产品页第 3 屏里",
   "kind 为 ad-image 和 product-cutout 的图用在广告屏（02 版本墙）、首屏叠板和产品页第 2 屏",
   "线上版本转成 AVIF/WebP、多尺寸、按需加载（P-05）",
   "视频先给 webm、再给 mp4，两个都要带；永远静音，不带声轨；播放规则见 motion.md 的 04 屏",
@@ -58,9 +58,7 @@
    "kind": "creator-avatar",
    "brand": "Dawnroast",
    "category": "咖啡豆",
-   "usedIn": [
-    "page-products-creators"
-   ],
+   "usedIn": [],
    "transparent": false,
    "creatorHandle": "@slowmornings.co"
   },
@@ -72,9 +70,7 @@
    "kind": "creator-avatar",
    "brand": "Fieldcell",
    "category": "户外电源",
-   "usedIn": [
-    "page-products-creators"
-   ],
+   "usedIn": [],
    "transparent": false,
    "creatorHandle": "@trailvolt"
   },
@@ -86,9 +82,7 @@
    "kind": "creator-avatar",
    "brand": "Halfmile",
    "category": "跑鞋",
-   "usedIn": [
-    "page-products-creators"
-   ],
+   "usedIn": [],
    "transparent": false,
    "creatorHandle": "@kenji.runs"
   },
@@ -101,8 +95,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "04-creators",
-    "page-products-creators"
+    "04-creators"
    ],
    "transparent": false,
    "creatorHandle": "@noor.on.the.go",
@@ -291,6 +284,20 @@
    "note": "猫躺在喂食器旁边的地毯上"
   },
   {
+   "file": "img/nibbl_packshot.jpg",
+   "width": 704,
+   "height": 880,
+   "bytes": 47177,
+   "kind": "ad-image",
+   "brand": "Nibbl",
+   "category": "宠物喂食器",
+   "usedIn": [
+    "page-products-ads"
+   ],
+   "transparent": false,
+   "note": "棚拍产品图：灰纸上只有产品，从原来的产品图里裁出来，产品在画面上半。产品页第 2 屏里压在胜出那张后面，当作这个产品的另一个版本"
+  },
+  {
    "file": "img/nibbl_tv.jpg",
    "width": 960,
    "height": 960,
@@ -317,6 +324,20 @@
    ],
    "transparent": false,
    "note": "扫地机器人在沙发底下，前面有一只耳环"
+  },
+  {
+   "file": "img/nook_packshot.jpg",
+   "width": 1024,
+   "height": 683,
+   "bytes": 89423,
+   "kind": "ad-image",
+   "brand": "Nookbot",
+   "category": "扫地机器人",
+   "usedIn": [
+    "page-products-ads"
+   ],
+   "transparent": false,
+   "note": "棚拍产品图：灰纸上只有产品，从原来的产品图里裁出来，产品在画面上半。产品页第 2 屏里压在胜出那张后面，当作这个产品的另一个版本"
   },
   {
    "file": "img/nook_stripes.jpg",
@@ -1322,7 +1343,8 @@
    "brand": "Dewlab",
    "category": "护肤精华",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@juno.glow"
@@ -1350,7 +1372,8 @@
    "brand": "Nibbl",
    "category": "宠物喂食器",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@twocats.onesofa"
@@ -1364,7 +1387,8 @@
    "brand": "Nookbot",
    "category": "扫地机器人",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@tidywithtess"
@@ -1378,7 +1402,8 @@
    "brand": "Acme Charge",
    "category": "家用新能源车充电枪",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@milesandroutes"
@@ -1393,7 +1418,8 @@
    "category": "咖啡豆",
    "usedIn": [
     "01-hero",
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@slowmornings.co"
@@ -1407,7 +1433,8 @@
    "brand": "Fieldcell",
    "category": "户外电源",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@trailvolt"
@@ -1421,7 +1448,8 @@
    "brand": "Halfmile",
    "category": "跑鞋",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false
   },
@@ -1434,7 +1462,8 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
-    "04-creators"
+    "04-creators",
+    "page-products-creators"
    ],
    "transparent": false,
    "creatorHandle": "@noor.on.the.go",
