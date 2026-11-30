@@ -336,10 +336,19 @@ describe('首页：素材和文案的规则', () => {
     manifest.assets.map((asset) => [asset.file.split('/').pop()!, asset]),
   );
   const AD_SCREENS: ScreenName[] = ['02-wall', '03-winner', '03b-next-round'];
+  // 2026-11-30 的交接包把这三屏用的图改标成了取代它们的 02-wall-renew（W-01，#54）；
+  // 三屏在同一个 PR 里拿掉，到时这张表跟着删
+  const MANIFEST_SCREEN: Partial<Record<ScreenName, string>> = {
+    '02-wall': '02-wall-renew',
+    '03-winner': '02-wall-renew',
+    '03b-next-round': '02-wall-renew',
+  };
 
   it.each(NAMES)('%s：每个素材都在图片清单里登记了用在这一屏', (name) => {
     for (const file of new Set(mediaFiles(site(name)))) {
-      expect(assets.get(file)?.usedIn, `${name} 的 ${file}`).toContain(name);
+      expect(assets.get(file)?.usedIn, `${name} 的 ${file}`).toContain(
+        MANIFEST_SCREEN[name] ?? name,
+      );
     }
   });
 
