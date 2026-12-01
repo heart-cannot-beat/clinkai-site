@@ -206,10 +206,8 @@ describe('首页', () => {
     expect(home).toContain(sceneBootScript);
   });
 
-  it('第 5、6 屏接入了场景 05-layers、06-ending（M-06），外层各 2.5 个屏高', () => {
-    expect(home).toMatch(
-      /data-scene="05-layers"[^>]*style="--scene-length: 2.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="05-layers"/,
-    );
+  it('第 6 屏接入了场景 06-ending（M-06），外层 2.5 个屏高；第 5 屏 #76 拿掉了，页面上没有它的场景', () => {
+    expect(home).not.toContain('05-layers');
     expect(home).toMatch(
       /data-scene="06-ending"[^>]*style="--scene-length: 2.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="06-ending"/,
     );

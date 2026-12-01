@@ -2,9 +2,9 @@
 
 站点的每一屏和 `design/screens/` 里对应的设计稿逐像素比，差得超过阈值就失败。代码在 `tests/visual/`，用 Playwright（Chromium）。CI 里是单独的一个 job。
 
-现在比 10 张：
+现在比 9 张：
 
-- 首页 5 屏：`01-hero`、`02-wall-renew`、`04-creators`、`05-layers`、`06-ending`。版本墙（W-01）取代了原来的 `02-wall`、`03-winner`、`03b-next-round`，比的是它的静态帧（翻到一半的那一刻）；它按时间自己播的那部分不截图，看 PR 里的录屏。
+- 首页 4 屏：`01-hero`、`02-wall-renew`、`04-creators`、`06-ending`（原来的 `05-layers` 在 #76 拿掉了）。版本墙（W-01）取代了原来的 `02-wall`、`03-winner`、`03b-next-round`，比的是它的静态帧（翻到一半的那一刻）；它按时间自己播的那部分不截图，看 PR 里的录屏。
 - 「我们的产品」一页三屏：`page-products`、`page-products-ads`、`page-products-creators`。第 2、3 屏按时间自己播（#56），比的是它们的静态帧；动起来的样子看 PR 里的录屏。
 - 「关于我们」：`page-about`。
 - 「预约沟通」：`page-contact`。
@@ -112,7 +112,6 @@ CI 的机器默认没有中日韩字体。`visual` job 会装 `fonts-noto-cjk`�
 | `01-hero`                |             0 个 |                            0.000%（0） |     0.020% |
 | `02-wall-renew`          |             0 个 |                         0.228%（2950） |     0.400% |
 | `04-creators`            |             0 个 |                          0.008%（104） |     0.030% |
-| `05-layers`              |             0 个 |                            0.000%（0） |     0.002% |
 | `06-ending`              |             0 个 |                            0.000%（0） |     0.002% |
 | `page-products`          |             0 个 |                            0.000%（0） |     0.002% |
 | `page-products-ads`      |             0 个 |                          0.035%（460） |     0.060% |

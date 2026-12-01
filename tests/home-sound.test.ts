@@ -180,7 +180,7 @@ const click = (button: HTMLElement) =>
   );
 
 describe('首页的声音开关（M-10）', () => {
-  it('动效模式：首屏、版本墙、第 4、5 屏左下角的圆点都换成开关，每屏只画一个点；第 6 屏的设计稿没有圆点，没有开关', async () => {
+  it('动效模式：首屏、版本墙、第 4 屏左下角的圆点都换成开关，每屏只画一个点；第 6 屏的设计稿没有圆点，没有开关', async () => {
     const page = await open();
 
     expect(page.report).not.toHaveBeenCalled();
@@ -188,7 +188,6 @@ describe('首页的声音开关（M-10）', () => {
       '01-hero',
       '02-wall-renew',
       '04-creators',
-      '05-layers',
     ]);
     const dots = [
       ...page.document.querySelectorAll<HTMLElement>('[data-sound-dot]'),
@@ -227,12 +226,12 @@ describe('首页的声音开关（M-10）', () => {
     click(toggleOn('04-creators'));
     await settle();
     expect(page.sound.on).toBe(true);
-    expect(pressed()).toEqual(Array(4).fill('true'));
+    expect(pressed()).toEqual(Array(3).fill('true'));
 
     click(toggleOn('02-wall-renew'));
     await settle();
     expect(page.sound.on).toBe(false);
-    expect(pressed()).toEqual(Array(4).fill('false'));
+    expect(pressed()).toEqual(Array(3).fill('false'));
   });
 });
 
@@ -240,12 +239,7 @@ describe('首页的「叮」（M-10）', () => {
   it('声音关着：整页每一屏滚到底再滚回来、版本墙播一整圈，一声不响，也不创建音频上下文', async () => {
     const page = await open();
 
-    expect(page.scenes).toEqual([
-      '01-hero',
-      '04-creators',
-      '05-layers',
-      '06-ending',
-    ]);
+    expect(page.scenes).toEqual(['01-hero', '04-creators', '06-ending']);
     page.clock.showRatio(1);
     page.clock.advance(25_000, 50);
     for (const name of page.scenes) page.walk(name, 0, 1);

@@ -91,11 +91,11 @@ const canvas = (
  * 带图片比的上限大约是实测值的 1.7 倍；没有图片的屏和第一遍一样紧。
  */
 export const SCREENS: Screen[] = [
-  // 首页 5 屏。版本墙（W-01）取代了原来的 02-wall、03-winner、03b-next-round，比的是它的静态帧
+  // 首页 4 屏。版本墙（W-01）取代了原来的 02-wall、03-winner、03b-next-round，比的是它的静态帧；
+  // 原来的 05-layers 在 #76 拿掉了
   canvas('01-hero', '/', 0.02), // 实测 0
   canvas('02-wall-renew', '/', 0.4), // 实测 0.228%
   canvas('04-creators', '/', 0.03), // 实测 0.008%
-  canvas('05-layers', '/', 0.002), // 没有图片，实测 0
   canvas('06-ending', '/', 0.002), // 没有图片，实测 0
 
   // 我们的产品：一页三屏

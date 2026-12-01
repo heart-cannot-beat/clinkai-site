@@ -53,13 +53,13 @@
   --text-body: 15px;         /* 小节标签、说明、图例 */
   --text-button: 16px;
   --text-lead: 17px;
-  --text-desc: 19px;         /* 05 屏每行右边的说明 */
+  --text-desc: 19px;         /* 每行右边的说明（产品页第 1 屏；原来还有 05 屏） */
   --text-intro: 22px;        /* 关于我们的介绍段 */
   --text-logo: 24px;
   --text-card-title: 30px;
   --display-counter: 100px;  /* 计数块里的数字，字距 -0.04em，行高 0.9 */
   --display-hero: 120px;     /* 首屏三行大字，字距 -0.025em，行高 1 */
-  --display-zh: 124px;       /* 05 屏的中文大字，字距 0.02em */
+  --display-zh: 124px;       /* 原 05 屏的中文大字，字距 0.02em（05 屏 12-02 拿掉，现在没有地方用） */
   --display-row: 92px;       /* 产品页第 1 屏的两行产品名，字距 -0.035em */
   --display-product: 132px;  /* 产品页第 2 屏的产品名（一行），字距 -0.04em，行高 1 */
   --display-product-stack: 176px;  /* 产品页第 3 屏的产品名（两行，压在达人画面上），字距 -0.045em，行高 0.88（11-30 加） */

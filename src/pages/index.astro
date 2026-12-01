@@ -1,14 +1,14 @@
 ---
-// 首页。5 屏：首屏、版本墙、达人、其余四层、结尾。每屏就是 design/screens/ 里对应文件的那一帧（静态帧），
+// 首页。4 屏：首屏、版本墙、达人、结尾。每屏就是 design/screens/ 里对应文件的那一帧（静态帧），
 // 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）；手机版等手机稿。
 // 版本墙（W-01）取代了原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
+// 原来的第 5 屏「其余四层」12-02 拿掉了（#76）：它只是把首屏图例里的四句说明再说一遍。屏的编号不重排。
 // 页头的「增长服务」「作品」跳到首屏和版本墙：锚点是这里的 #services 和 #work，地址在 src/data/site.ts。
 import { HOME_ANCHORS } from '../data/site';
 import CreatorsScreen from '../home/CreatorsScreen.astro';
 import EndingScreen from '../home/EndingScreen.astro';
 import HeroScreen from '../home/HeroScreen.astro';
 import HomeScale from '../home/HomeScale.astro';
-import LayersScreen from '../home/LayersScreen.astro';
 import WallRenewScreen from '../home/WallRenewScreen.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -25,7 +25,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <WallRenewScreen />
     </div>
     <CreatorsScreen />
-    <LayersScreen />
     <EndingScreen />
   </main>
 </BaseLayout>
