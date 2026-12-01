@@ -445,7 +445,16 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     display: none;
   }
 
-  /* GSAP 还没下载完的那一小会儿：先摆成进场之前的样子（板还没落下来），
+  /* 进场淡入用的一层（#66）：动效挂上去时由 hero-stage.ts 临时套在整摞外面，铺满画布，
+     层级和整摞一样；不接点击，下面的链接和按钮照常点得到 */
+  :global([data-hero-fade]) {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-object);
+    pointer-events: none;
+  }
+
+  /* GSAP 还没下载完的那一小会儿：板先藏着，挂上去以后在原地淡入（#66），
      不要先闪一下静态帧（docs/scenes.md 第 3 步） */
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
     .slab {

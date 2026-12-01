@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appearAt,
   approach,
   COLLAPSE_START,
   counterText,
-  dotIntroAt,
   dotTarget,
   dotTransform,
   EXPLODE_END,
-  introAt,
   layerAt,
   legendProgress,
   MOTION,
@@ -62,7 +61,7 @@ describe('炸开以后和静态帧对上', () => {
 
   it('每块板就是静态帧的 translateZ((i - 2.5) × 72px)', () => {
     for (let index = 0; index < 6; index++) {
-      expect(plateTransform(platePose(index, exploded.gap, 0, 1))).toBe(
+      expect(plateTransform(platePose(index, exploded.gap, 0))).toBe(
         `translate3d(0px, 0px, ${(index - 2.5) * 72}px) scale(1)`,
       );
     }
@@ -96,7 +95,7 @@ describe('一摞的几个状态', () => {
   });
 
   it('被抽出来的那一块放大约 14%', () => {
-    expect(platePose(3, 72, 1, 1).scale).toBeCloseTo(1.14, 6);
+    expect(platePose(3, 72, 1).scale).toBeCloseTo(1.14, 6);
   });
 
   it('鼠标视差很轻：鼠标在窗口边上时，最多偏 6 度和 8 度', () => {
@@ -108,18 +107,17 @@ describe('一摞的几个状态', () => {
   });
 });
 
-describe('进场', () => {
-  it('六块板从下往上依次落下：第一块 0.25 秒开始，每块晚 0.16 秒，各用 0.7 秒', () => {
-    expect(introAt(0.25, 0)).toBe(0);
-    expect(introAt(0.95, 0)).toBe(1);
-    expect(introAt(0.25 + 0.16 * 5, 5)).toBe(0);
-    expect(introAt(0.25 + 0.16 * 5 + 0.35, 5)).toBeCloseTo(0.5, 6);
+describe('进场（#66）', () => {
+  it('不从上方飞下来：整摞在原地淡入，用 0.4 秒', () => {
+    expect(appearAt(0)).toBe(0);
+    expect(appearAt(0.2)).toBeCloseTo(0.5, 6);
+    expect(appearAt(0.4)).toBe(1);
+    expect(appearAt(60)).toBe(1);
   });
 
-  it('还没开始落的板在上方，落定以后回到原位', () => {
-    expect(platePose(0, 72, 0, 0).z - platePose(0, 72, 0, 1).z).toBe(
-      MOTION.dropZ,
-    );
+  it('板的位置和进场无关：只看层间距和抽出来多少', () => {
+    expect(platePose(0, 72, 0).z).toBe(-2.5 * 72);
+    expect(platePose(5, 72, 0).z).toBe(2.5 * 72);
   });
 });
 
@@ -146,14 +144,6 @@ describe('透视和黑点（#62）', () => {
     expect(MOTION.perspective).toBeCloseTo(2720, 6);
   });
 
-  it('黑点在六块板落好以后才落：进场 1.45 秒开始，用 0.55 秒', () => {
-    expect(dotIntroAt(1.45)).toBe(0);
-    expect(dotIntroAt(1.45 + 0.275)).toBeCloseTo(0.5, 6);
-    expect(dotIntroAt(2)).toBe(1);
-    // 最后一块板 0.25 + 0.16 × 5 = 1.05 秒开始落，1.75 秒落定；黑点 1.75 秒落到一半多
-    expect(introAt(1.75, 5)).toBe(1);
-  });
-
   it('没有哪一层被抽出来时：停在最上面那块板正中，原大，比板高一点', () => {
     const pose = dotTarget(5, 72, 0, false);
 
@@ -161,7 +151,7 @@ describe('透视和黑点（#62）', () => {
     expect({ ...pose, x: pose.x + 0 }).toEqual({
       x: 0,
       y: 0,
-      z: platePose(5, 72, 0, 1).z + MOTION.dot.above,
+      z: platePose(5, 72, 0).z + MOTION.dot.above,
       dx: 0,
       dy: 0,
       scale: 1,
@@ -169,7 +159,7 @@ describe('透视和黑点（#62）', () => {
   });
 
   it('抽出某一层时：跟着那块板挪、比它高一点，挪到板的一角（小样的 96 换算到 280 的板上），缩成 0.6 倍', () => {
-    const plate = platePose(2, 72, 1, 1);
+    const plate = platePose(2, 72, 1);
     const pose = dotTarget(2, 72, 1, true);
 
     expect(pose.x).toBe(plate.x);

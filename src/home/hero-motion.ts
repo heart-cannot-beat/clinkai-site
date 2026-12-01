@@ -1,4 +1,4 @@
-// 首屏「一摞」的动法（M-02，#62 补了透视和黑点）：只有数和公式，不碰页面。
+// 首屏「一摞」的动法（M-02，#62 补了透视和黑点，#66 去掉了板和黑点从上方落下来的进场）：只有数和公式，不碰页面。
 // 时间安排和算法照小样 design/motion/hero-prototype/index.html（frame() 里那一段），
 // 尺寸换算到静态帧 design/screens/01-hero.html 上：静态帧就是「炸开」那一刻，炸开后的样子要和它对上
 // （动效版多一层透视，静态帧没有）。
@@ -32,11 +32,10 @@ const PROTOTYPE = {
   gapStacked: 14,
   gapExploded: 58,
   pull: { x: -24, y: 168, z: 46 },
-  dropZ: 520,
   /** .scene 的 perspective */
   perspective: 2400,
-  /** 黑点：46 像素，落下来之前在 420 高处；抽出某一层时挪到 (96, -96)、缩成 0.6 倍，比板高 2 */
-  dot: { size: 46, dropZ: 420, ride: 96, rideScale: 0.6, above: 2 },
+  /** 黑点：46 像素；抽出某一层时挪到 (96, -96)、缩成 0.6 倍，比板高 2 */
+  dot: { size: 46, ride: 96, rideScale: 0.6, above: 2 },
 } as const;
 
 /** 板面上的长度（X、Y）按板的边长换算：300 → 280 */
@@ -56,10 +55,11 @@ export const MOTION = {
   },
   /** 合成一块时整摞再放大 1.35 倍 */
   collapseScale: 1.35,
-  /** 进场：每块板从上方多高处落下 */
-  dropZ: PROTOTYPE.dropZ * DEPTH,
-  /** 进场的时间（秒）：0.25 秒后开始，每块晚 0.16 秒，各用 0.7 秒落下；落到 55% 时响一声 */
-  intro: { delay: 0.25, stagger: 0.16, duration: 0.7, landAt: 0.55 },
+  /**
+   * 进场（#66，用户 12-01 定）：不从上方飞下来。动效挂上去之前板是藏着的，
+   * 挂上去以后整摞连同黑点在原地一起淡入，用 0.4 秒，不响。（小样是六块板依次落下、黑点最后落下。）
+   */
+  appear: { duration: 0.4 },
   /** 鼠标视差：鼠标在窗口里的位置（-1 到 1）乘这个角度 */
   tilt: { x: 6, z: 8 },
   /** 一直在动的那一点：绕 Z 轴慢慢摆 ±3 度，整摞上下浮 ±6 像素 */
@@ -77,18 +77,14 @@ export const MOTION = {
   perspective:
     (PROTOTYPE.perspective * STILL.size * STILL.scale) /
     (PROTOTYPE.size * PROTOTYPE.scale),
-  /** 黑点（#62）：六块板落好以后最后落下来；跟着被抽出来的那一层走 */
+  /** 黑点（#62）：停在最上面那块板上，跟着被抽出来的那一层走 */
   dot: {
     size: PROTOTYPE.dot.size * PLANE,
-    dropZ: PROTOTYPE.dot.dropZ * DEPTH,
     /** 抽出某一层时挪到板的一角（板面上的 X、Y），缩成 0.6 倍 */
     ride: PROTOTYPE.dot.ride * PLANE,
     rideScale: PROTOTYPE.dot.rideScale,
     /** 比它所在那块板高一点 */
     above: PROTOTYPE.dot.above * DEPTH,
-    /** 进场开始后 1.45 秒开始落，用 0.55 秒；落到 55% 时响一声，比板低一个八度 */
-    intro: { delay: 1.45, duration: 0.55, landAt: 0.55 },
-    clink: { pitch: 0.5, volume: 0.55 },
     /** 跟随的快慢（每一帧按 60 帧算） */
     follow: 0.14,
   },
@@ -142,12 +138,6 @@ const lerp = (from: number, to: number, t: number): number =>
 
 export const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
-/** 落地时过一点再弹回来 */
-export const backOut = (t: number): number => {
-  const c = 1.70158;
-  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
-};
-
 /** 进度 p 时被抽出来的是哪一层（0 是 01 策略）；还没炸开或已经合成一块时是 -1 */
 export function layerAt(progress: number): number {
   if (progress < EXPLODE_END || progress >= COLLAPSE_START) return -1;
@@ -170,10 +160,9 @@ export function counterText(layer: number): string {
   return `${pad(layer + 1)} / ${pad(LAYER_COUNT)}`;
 }
 
-/** 进场开始后 seconds 秒，第 index 块板落到哪了（0 到 1） */
-export function introAt(seconds: number, index: number): number {
-  const { delay, stagger, duration } = MOTION.intro;
-  return clamp01((seconds - delay - index * stagger) / duration);
+/** 动效挂上去以后 seconds 秒，整摞连同黑点淡入到哪了（0 到 1，就是透明度） */
+export function appearAt(seconds: number): number {
+  return clamp01(seconds / MOTION.appear.duration);
 }
 
 /**
@@ -201,20 +190,12 @@ export function stackTarget(
   };
 }
 
-/** 第 index 块板（0 在最下面）：pull 是抽出来多少（0 到 1），land 是进场落到哪了 */
-export function platePose(
-  index: number,
-  gap: number,
-  pull: number,
-  land: number,
-): PlatePose {
+/** 第 index 块板（0 在最下面）：pull 是抽出来多少（0 到 1） */
+export function platePose(index: number, gap: number, pull: number): PlatePose {
   return {
     x: pull * MOTION.pull.x,
     y: pull * MOTION.pull.y,
-    z:
-      (index - (LAYER_COUNT - 1) / 2) * gap +
-      pull * MOTION.pull.z +
-      (1 - land) * MOTION.dropZ,
+    z: (index - (LAYER_COUNT - 1) / 2) * gap + pull * MOTION.pull.z,
     scale: 1 + pull * MOTION.pull.scale,
   };
 }
@@ -230,7 +211,7 @@ export interface DotPose {
 }
 
 /**
- * 黑点该在哪（还没算跟随，也还没算进场时从上方落下来的那一段 MOTION.dot.dropZ）。
+ * 黑点该在哪（还没算跟随）。
  * 照小样：停在 target 那块板上（没有哪一层被抽出来时是最上面那块），跟着它被抽出来的程度挪；
  * riding（有一层被抽出来）时缩小、挪到板的一角。
  */
@@ -250,12 +231,6 @@ export function dotTarget(
     dy: riding ? -dot.ride : 0,
     scale: riding ? dot.rideScale : 1,
   };
-}
-
-/** 进场开始后 seconds 秒，黑点落到哪了（0 到 1） */
-export function dotIntroAt(seconds: number): number {
-  const { delay, duration } = MOTION.dot.intro;
-  return clamp01((seconds - delay) / duration);
 }
 
 /**
