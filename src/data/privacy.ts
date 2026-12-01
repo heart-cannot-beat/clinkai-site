@@ -35,7 +35,7 @@ export const PRIVACY_HEADING = ['PRIVACY.'] as const;
 
 /** 标题下面的那段话 */
 export const PRIVACY_LEAD =
-  '这个网站收集两样东西：你在预约沟通表单里填写的内容，和认不出是谁的访问记录。下面写明收什么、用来做什么、不做什么。';
+  '这个网站收集两样东西：你在预约沟通表单里填写的内容，和认不出是谁的访问记录。';
 
 export const PRIVACY_UPDATED_LABEL = '最后更新';
 
