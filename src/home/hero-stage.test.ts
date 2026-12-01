@@ -328,6 +328,7 @@ describe('板上一直在动的东西（#62）', () => {
       ),
     ).toEqual(['定位', '人群', '渠道', '节奏', '市场']);
     expect(ads!.querySelectorAll('img[data-hero-cycle]')).toHaveLength(3);
+    expect(creators!.querySelectorAll('[data-hero-reel]')).toHaveLength(4);
     expect(creators!.querySelectorAll('img[data-hero-cycle]')).toHaveLength(3);
     expect(creators!.querySelectorAll('img[data-hero-avatar]')).toHaveLength(4);
     expect(creators!.querySelectorAll('[data-hero-story] b')).toHaveLength(4);
@@ -375,22 +376,83 @@ describe('板上一直在动的东西（#62）', () => {
     expect(opacities(ads)).toEqual(['1', '0', '0', '0']);
   });
 
-  it('达人：画面、头像、账号名一起换；快拍的进度条前面的满、当前这段走一半、后面的空', () => {
+  it('达人：每位一层，画面、头像、账号名在同一层里（第一位的画面是静态帧那张）', () => {
     const creators = slabs()[3]!;
-    const avatars = [
-      ...creators.querySelectorAll<HTMLElement>('img[data-hero-avatar]'),
+    const reels = [
+      ...creators.querySelectorAll<HTMLElement>('[data-hero-reel]'),
     ];
+
+    expect(
+      reels.map(
+        (reel) => reel.querySelector('[data-hero-handle]')!.textContent,
+      ),
+    ).toEqual([
+      '@slowmornings.co',
+      '@noor.on.the.go',
+      '@kenji.runs',
+      '@milesandroutes',
+    ]);
+    expect(
+      reels.map(
+        (reel) => reel.querySelectorAll('img[data-hero-avatar]').length,
+      ),
+    ).toEqual([1, 1, 1, 1]);
+    expect(
+      reels.map((reel) => reel.querySelectorAll('img[data-hero-cycle]').length),
+    ).toEqual([0, 1, 1, 1]);
+  });
+
+  it('达人：每 2 秒往上滑一位，像刷短视频（#64）；轮完一圈接着往上滑', () => {
+    const creators = slabs()[3]!;
+    const reels = [
+      ...creators.querySelectorAll<HTMLElement>('[data-hero-reel]'),
+    ];
+    const firstFrame = creators.querySelector<HTMLElement>('img.slab-image')!;
+    const transforms = () => reels.map((reel) => reel.style.transform);
+    const y = (element: HTMLElement) =>
+      Number(/^translateY\((-?[\d.]+)%\)$/.exec(element.style.transform)![1]);
+
+    stage.frame(0);
+    expect(transforms()).toEqual([
+      'translateY(0%)',
+      'translateY(100%)',
+      'translateY(100%)',
+      'translateY(100%)',
+    ]);
+    expect(firstFrame.style.transform).toBe('translateY(0%)');
+
+    // 换到一半：第二位从下沿滑上来，第一位（连同静态帧那张画面）贴着它往上滑出去
+    play(0, 2300);
+    expect(y(reels[1]!)).toBeGreaterThan(0);
+    expect(y(reels[1]!)).toBeLessThan(100);
+    expect(y(reels[0]!)).toBeCloseTo(y(reels[1]!) - 100, 2);
+    expect(firstFrame.style.transform).toBe(reels[0]!.style.transform);
+
+    play(2300, 3000);
+    expect(transforms()).toEqual([
+      'translateY(-100%)',
+      'translateY(0%)',
+      'translateY(100%)',
+      'translateY(100%)',
+    ]);
+    // 不再淡入淡出：四张画面都不改透明度
+    expect(opacities(cycle(creators))).toEqual(['', '', '', '']);
+
+    // 轮完一圈：第一位从下沿滑上来，第四位往上滑出去
+    play(3000, 8300);
+    expect(y(reels[0]!)).toBeGreaterThan(0);
+    expect(y(reels[0]!)).toBeLessThan(100);
+    expect(y(reels[3]!)).toBeCloseTo(y(reels[0]!) - 100, 2);
+    expect(firstFrame.style.transform).toBe(reels[0]!.style.transform);
+  });
+
+  it('达人：快拍的进度条照旧，前面的满、当前这段走一半、后面的空', () => {
     const bars = [
-      ...creators.querySelectorAll<HTMLElement>('[data-hero-story] b'),
+      ...slabs()[3]!.querySelectorAll<HTMLElement>('[data-hero-story] b'),
     ];
 
     stage.frame(0);
-    expect($('[data-hero-handle]').textContent).toBe('@slowmornings.co');
     play(0, 3000);
-
-    expect($('[data-hero-handle]').textContent).toBe('@noor.on.the.go');
-    expect(opacities(cycle(creators))).toEqual(['0', '1', '0', '0']);
-    expect(opacities(avatars)).toEqual(['0', '1', '0', '0']);
     const fills = bars.map((bar) =>
       Number(/scaleX\(([\d.]+)\)/.exec(bar.style.transform)![1]),
     );
@@ -417,7 +479,7 @@ describe('板上一直在动的东西（#62）', () => {
     stage.frame(1000);
     // 隔了很久才画下一帧：只算 0.1 秒
     stage.frame(60_000);
-    expect($('[data-hero-handle]').textContent).toBe('@slowmornings.co');
+    expect($('[data-hero-reel]').style.transform).toBe('translateY(0%)');
   });
 
   it('露在视口里时整摞标着 data-hero-playing，CSS 动画才走', () => {

@@ -1,10 +1,11 @@
 // 首屏板上一直在动的东西（#62），照小样 design/motion/hero-prototype/ 的「living plates」那一段：
 // 品牌、广告、达人、内容四块板每 2 秒换一次。策略板的写字、结论板的折线和柱子、扫光是纯 CSS 动画（HeroScreen.astro）。
+// 达人板和小样不一样：换人时往上滑，像刷短视频（#64，用户 12-01 定）。
 // 时间由 hero-stage.ts 给：只在这一屏露在视口里、页面看得见时才走，同一个时刻画出来一样。
 // 元素是 hero-stage.ts 从 <template data-hero-live> 放进板里的；这里只改它们和静态帧里的几样东西，
 // 改过的行内样式由 hero-stage.ts 记着、拆下来时还原，板上的字由这里还原。
 import { HERO_BRANDS, HERO_CREATORS } from '../data/hero';
-import { MOTION, PLANE } from './hero-motion';
+import { clamp01, MOTION, PLANE } from './hero-motion';
 
 export interface LivePlates {
   /** 画到第 seconds 秒（板上的东西自己的时间） */
@@ -48,6 +49,32 @@ export function liveTick(seconds: number): number {
   return Math.floor(seconds / MOTION.live.tick);
 }
 
+/** 两头慢、中间快 */
+const easeInOutCubic = (t: number): number =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
+
+/**
+ * 达人板（#64）：第 seconds 秒时，count 位达人里第 index 位那一层在哪，按板高算：
+ * 0 是正好在板上，1 是在板的下面，-1 是在板的上面。
+ * 每次换人，当前这位往上滑出去，下一位贴着它的下沿滑上来，两层首尾相接；其余几位在板下面等着。
+ * 一开始（第 0 次）第一位已经在板上，不用滑；轮完一圈接着往上滑，不往回倒。
+ */
+export function reelOffset(
+  index: number,
+  seconds: number,
+  count: number,
+): number {
+  const tick = liveTick(seconds);
+  const current = tick % count;
+  if (tick === 0) return index === current ? 0 : 1;
+  const slid = easeInOutCubic(
+    clamp01((seconds - tick * MOTION.live.tick) / MOTION.live.reelSlide),
+  );
+  if (index === current) return 1 - slid;
+  if (index === (current + count - 1) % count) return -slid;
+  return 1;
+}
+
 export function mountLivePlates(
   slabs: HTMLElement[],
   styleOf: StyleOf,
@@ -60,11 +87,14 @@ export function mountLivePlates(
   const brand = need<HTMLElement>(brandSlab, '[data-hero-brand]');
   const brandText = brand.textContent;
   const ads = cycleImages(adSlab);
-  const frames = cycleImages(creatorSlab);
-  const avatars = [
-    ...creatorSlab.querySelectorAll<HTMLElement>('img[data-hero-avatar]'),
+  // 达人板：每位达人一层（画面、头像、账号名），一起滑。第一位的画面就是静态帧那张，跟着第一层走
+  const reels = [
+    ...creatorSlab.querySelectorAll<HTMLElement>('[data-hero-reel]'),
   ];
-  const handle = need<HTMLElement>(creatorSlab, '[data-hero-handle]');
+  const firstFrame = need<HTMLElement>(creatorSlab, 'img.slab-image');
+  const reelParts = reels.map((reel, index) =>
+    index === 0 ? [firstFrame, reel] : [reel],
+  );
   const story = [
     ...creatorSlab.querySelectorAll<HTMLElement>('[data-hero-story] b'),
   ];
@@ -73,8 +103,7 @@ export function mountLivePlates(
   ];
   const creators = HERO_CREATORS.length;
   if (
-    frames.length !== creators ||
-    avatars.length !== creators ||
+    reels.length !== creators ||
     story.length !== creators ||
     tiles.length !== SLOTS.length
   ) {
@@ -107,10 +136,6 @@ export function mountLivePlates(
       brandSwap = { at: seconds + MOTION.live.brandSwap, index: tick };
     }
     show(ads, tick % ads.length);
-    const creator = tick % creators;
-    show(frames, creator);
-    show(avatars, creator);
-    handle.textContent = HERO_CREATORS[creator]!.handle;
     tiles.forEach((tile, index) => {
       const [x, y] = SLOTS[tileSlot(index, tick)]!;
       styleOf(tile).transform = `translate(${x}, ${y})`;
@@ -134,6 +159,14 @@ export function mountLivePlates(
     story.forEach((bar, index) => {
       const fill = index < creator ? 1 : index === creator ? run : 0;
       styleOf(bar).transform = `scaleX(${Math.round(fill * 1000) / 1000})`;
+    });
+    // 达人板往上滑（按板高的百分比；画面和这一层都铺满整块板，百分比一样长）
+    reelParts.forEach((parts, index) => {
+      const y = reelOffset(index, seconds, creators);
+      const transform = `translateY(${Math.round(y * 100_000) / 1000}%)`;
+      parts.forEach((part) => {
+        styleOf(part).transform = transform;
+      });
     });
   }
 

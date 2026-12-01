@@ -50,7 +50,6 @@ const LEGEND = [
 // ---------- 动效版板上的东西（#62），数照小样 design/motion/hero-prototype/ ----------
 // 第一张图就是静态帧里那张（已经在板上），这里只放后面几张
 const [, ...MORE_ADS] = HERO_AD_IMAGES;
-const [, ...MORE_CREATORS] = HERO_CREATORS;
 /** 01 策略：四行字（离板顶多高、多长、晚几秒开始写） */
 const STRATEGY_LINES = [
   { top: 46, width: 62, delay: 0 },
@@ -163,14 +162,30 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
         ))}
       </div>
       <div class="live" data-hero-live="slab-3">
-        {MORE_CREATORS.map((creator) => (
-          <ExampleImage
-            file={creator.frame}
-            width={HERO_IMAGE_SIZE}
-            height={HERO_IMAGE_SIZE}
-            class="live-image"
-            data-hero-cycle
-          />
+        {HERO_CREATORS.map((creator, index) => (
+          <div class="live-reel" data-hero-reel>
+            {index > 0 && (
+              <ExampleImage
+                file={creator.frame}
+                width={HERO_IMAGE_SIZE}
+                height={HERO_IMAGE_SIZE}
+                class="live-image"
+                data-hero-cycle
+              />
+            )}
+            <div class="live-handle">
+              <span class="live-avatars">
+                <ExampleImage
+                  file={creator.avatar}
+                  width={HERO_AVATAR_SIZE}
+                  height={HERO_AVATAR_SIZE}
+                  class="live-avatar"
+                  data-hero-avatar
+                />
+              </span>
+              <span data-hero-handle>{creator.handle}</span>
+            </div>
+          </div>
         ))}
         <div class="live-story" data-hero-story>
           {HERO_CREATORS.map(() => (
@@ -178,20 +193,6 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
               <b />
             </span>
           ))}
-        </div>
-        <div class="live-handle">
-          <span class="live-avatars">
-            {HERO_CREATORS.map((creator) => (
-              <ExampleImage
-                file={creator.avatar}
-                width={HERO_AVATAR_SIZE}
-                height={HERO_AVATAR_SIZE}
-                class="live-avatar"
-                data-hero-avatar
-              />
-            ))}
-          </span>
-          <span data-hero-handle>{HERO_CREATORS[0].handle}</span>
         </div>
       </div>
       <div class="live live-grid" data-hero-live="slab-4">
@@ -608,7 +609,19 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     animation: hero-pop 4.8s ease infinite;
   }
 
-  /* 04 达人：快拍的进度条和左下角的账号 */
+  /* 04 达人：每位达人一层（画面、左下角的头像和账号名），换人时往上滑，像刷短视频（#64）。
+     一层铺满整块板，先在板的下面等着，位置由脚本按时间写；第一位的画面是静态帧那张，脚本让它跟着第一层走。
+     快拍的进度条在最上面，不跟着滑 */
+  .live-reel {
+    position: absolute;
+    inset: 0;
+    transform: translateY(100%);
+  }
+
+  .live-reel .live-image {
+    opacity: 1;
+  }
+
   .live-story {
     position: absolute;
     left: calc(12px * var(--k));

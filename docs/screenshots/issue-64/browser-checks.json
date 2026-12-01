@@ -1,0 +1,45 @@
+{
+  "note": "#64 的浏览器检查，Playwright 的 Chromium，1440×900，停在第 4 层（达人）。",
+  "halfwayTransforms": [
+    "translateY(100%)",
+    "translateY(100%)",
+    "translateY(-70.223%)",
+    "translateY(29.777%)"
+  ],
+  "fallbacks": {
+    "desktop-motion": {
+      "sceneMode": "motion",
+      "gsapRequested": true,
+      "reelsInPage": 4,
+      "creatorFrameTransform": "translateY(-100%)"
+    },
+    "reduced-motion": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "reelsInPage": 0,
+      "creatorFrameTransform": ""
+    },
+    "phone": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "reelsInPage": 0,
+      "creatorFrameTransform": ""
+    },
+    "wechat": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "reelsInPage": 0,
+      "creatorFrameTransform": ""
+    }
+  },
+  "fallbacksNote": "reelsInPage：板上那四层（画面、头像、账号名）放进页面的数目；静态帧里一层都没有，静态帧那张画面也没有被挪动。",
+  "frameTiming": {
+    "at": "1440×900，第 4 层（两次换人在这 5 秒里），GPU，量 5 秒（第二次）",
+    "frames": 300,
+    "fps": 59.9,
+    "p95ms": 16.8,
+    "over20ms": 0,
+    "maxMs": 16.8
+  },
+  "visualCompare": "npm run test:visual：12 passed"
+}
