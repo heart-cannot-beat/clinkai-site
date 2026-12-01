@@ -1,7 +1,8 @@
 ---
-// 状态小标签，产品页第 3 屏的星图用，只用在深色底上：一个 7px 的小圆点加文字，不用底色块。
-// 已确认（绿）、待确认（黄）、未知（灰），颜色见 tokens.css 的 --status-*-on-dark。
-// 文字放进 slot，照抄 design/copy.md（「已确认」「待确认」「未知」）。
+// 状态小标签，产品页第 3 屏的达人卡片上用（#56 改成这个样子）：步骤名后面跟一个深色半透明的小胶囊，
+// 里面是一个色点加状态。已确认（绿）、待确认（黄）、未知（灰），色点的颜色见 tokens.css 的 --status-*-on-dark。
+// 文字放进 slot，照抄 design/copy.md（「已确认」「待确认」「未知」）；字号跟着外面走。
+// 第 3 屏的场景模块会按位置换状态：改类名（ok、wait、unknown）和 data-status-text 里的字。
 interface Props {
   status: 'ok' | 'wait' | 'unknown';
 }
@@ -11,17 +12,20 @@ const { status } = Astro.props;
 
 <span class:list={['status-tag', status]}>
   <span class="dot" aria-hidden="true"></span>
-  <slot />
+  <span data-status-text>
+    <slot />
+  </span>
 </span>
 
 <style>
-  /* 圆点坐在文字的基线上。用 flex 排：标签之间的换行不占位置，
-     源码怎么排版都不会在圆点和文字之间多出一个空格 */
+  /* 用 flex 排：标签之间的换行不占位置，源码怎么排版都不会在圆点和文字之间多出一个空格 */
   .status-tag {
     display: inline-flex;
-    align-items: baseline;
-    font-size: var(--text-label);
-    color: rgba(230, 228, 223, 0.8);
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(28, 28, 27, 0.6);
     white-space: nowrap;
   }
 
@@ -29,7 +33,6 @@ const { status } = Astro.props;
     flex: none;
     width: 7px;
     height: 7px;
-    margin-right: 6px;
     border-radius: 50%;
   }
 

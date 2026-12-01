@@ -1,6 +1,7 @@
 ---
 // 我们的产品（P-03）。一页三屏，从上到下对应 design/screens/ 里的
-// page-products、page-products-ads、page-products-creators，每一屏就是那一帧，不带动效。
+// page-products、page-products-ads、page-products-creators。第 1 屏没有动效；
+// 第 2、3 屏按时间自己播（#56，场景 products-ads、products-creators），静态帧就是设计稿那一帧。
 // 第 1 屏的两行产品名跳到下面两屏：锚点是这里的 #ads 和 #creators。
 // 页头的「我们的产品」指向这一页，地址在 src/data/site.ts。
 import { PRODUCTS_INTRO, PRODUCTS_TITLE } from '../data/products';

@@ -1,22 +1,20 @@
 ---
 // 产品页第 2 屏那一圈里的一张示例广告。数据在 ads-ring.ts，照抄设计稿。
-// 卡片按原尺寸排版（比如 224×280），再整体缩放进画布上的外框；
+// 位置相对它那一叠的中心（#56）：一叠整体的平移、缩放、明暗写在外层（ProductsAdsScreen.astro）。
+// 卡片按原尺寸排版（比如 224×280），再整体缩放进外框；
 // 图片走图片管线，alt 留空：整圈由外层的 role="img" 统一说明。
 import ExampleImage from '../media/ExampleImage.astro';
-import { ringFilter, type RingCard } from './ads-ring';
+import { RING_BACK_BRIGHTNESS, type RingCard } from './ads-ring';
 
 interface Props {
   card: RingCard;
-  /** 这一档的明暗和模糊 */
-  look: { brightness?: number; blur?: number };
-  /** 最前面那张：不歪，带投影 */
+  /** 最前面那张（胜出的）：不歪，带投影。不是的话就是后面的版本：在这一叠里再压暗 */
   front?: boolean;
 }
 
-const { card, look, front = false } = Astro.props;
+const { card, front = false } = Astro.props;
 const { cutout } = card;
 const [baseWidth, baseHeight] = card.base;
-const filter = ringFilter(look);
 
 const frameStyle = [
   `left: ${card.left}px`,
@@ -24,7 +22,7 @@ const frameStyle = [
   `width: ${card.width}px`,
   `height: ${card.height}px`,
   card.rotate === undefined ? '' : `transform: rotate(${card.rotate}deg)`,
-  filter === undefined ? '' : `filter: ${filter}`,
+  front ? '' : `filter: brightness(${RING_BACK_BRIGHTNESS})`,
 ]
   .filter(Boolean)
   .join('; ');

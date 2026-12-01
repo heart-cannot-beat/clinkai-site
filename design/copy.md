@@ -137,44 +137,71 @@
 
 - 01 / ClinkAI Ads · 广告测试
 - ClinkAI Ads
-- 胜出（每个产品最前面那张的右上角，一共 7 处）
+- 胜出（每个产品最前面那张的右上角，一共 7 处。静态帧里最两边的两个看不到：最左边的被旁边那张压住，最右边的在屏幕外；转起来以后会露出来）
 - 示例广告 · 7 个虚构品牌（Nookbot、Dawnroast、Fieldcell、Halfmile、Acme Charge、Dewlab、Nibbl），非真实客户 · 只演示过程，不代表真实投放结果
 - 预约演示
+- 暂停这一屏的动画 / 继续播放（暂停按钮的无障碍名称，按下前后各一句）
+- 上一个产品 / 下一个产品（两个只在键盘聚焦时才显示的按钮的无障碍名称，各转一格）
 
-七个产品从左到右（这一屏按用户的要求不用首页的耳机，换成不同的产品）：
+无障碍说明（整圈是一张带说明的图，里面的图 alt 都留空）：
+- 动效版：示例：七个不同产品的广告站成一圈，慢慢转。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；转到中间的最近、最大
+- 静态帧：示例：七个不同产品的广告站成一圈。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；中间的最近、最大，越往两边越远、越小越暗
+
+七个产品从左到右（静态帧里的顺序，也是转起来以后轮到中间的顺序。这一屏按用户的要求不用首页的耳机，换成不同的产品）：
 
 | 品牌（虚构） | 品类 | 最前面那张（胜出） | 后面露出来的其他版本 | 最前面那张上加的字 |
 |---|---|---|---|---|
-| Nookbot | 扫地机器人 | `nook_earring` | `nook_stripes` | NOOKBOT |
+| Nookbot | 扫地机器人 | `nook_earring` | 棚拍产品图 `nook_packshot`（11-30 加）、`nook_stripes` | NOOKBOT |
 | Dawnroast | 咖啡豆 | `dawn_sun` | `dawn_alarm`；米色底加咖啡袋抠图 `dawn_cut_bag` | DAWNROAST |
 | Fieldcell | 户外电源 | `field_deer` | `field_ooh`、`field_knoll` | FIELDCELL |
 | Halfmile（正中间，最大） | 跑鞋 | 橙底加跑鞋抠图 `halfmile_cut_shoe` | `halfmile_dandelion`、`halfmile_puddle` | Land softer. |
 | Acme Charge | 家用新能源车充电枪 | `acme_moon` | `acme_ooh`、`acme_road` | ACME CHARGE |
 | Dewlab | 护肤精华 | `dew_ooh` | `dew_dots`、`dew_shelf` | （不加，图里自带） |
-| Nibbl | 宠物喂食器 | `nibbl_away` | `nibbl_tv` | NIBBL |
+| Nibbl | 宠物喂食器 | `nibbl_away` | `nibbl_tv`、棚拍产品图 `nibbl_packshot`（11-30 加） | NIBBL |
 
 三张图里自带英文标题，是画在图里的，不用另外排字：`acme_ooh`（Charge anywhere the road goes.）、`dew_ooh`（Three drops. That's the routine.）、`field_ooh`（Quiet enough for the neighbours.）。
 
 这一屏不放任何结果数字；哪一张「胜出」只是演示。产品的一句话介绍只在第 1 屏出现，这一屏不重复（用户定的），底下也不放分步说明。
 
-### 第 3 屏 · ClinkAI Creators（暗底，星图）
+### 第 3 屏 · ClinkAI Creators（暗底，达人本人就是画面）
 
 文件：`screens/page-products-creators.html`
 
-- 02 / ClinkAI Creators · 达人合作
-- ClinkAI Creators
-- 找达人、发邀约、跟进确认、收作品，所有合作状态在一张表里看清。
-- 找达人、发邀约、跟进确认、收作品（四圈轨道的名字，从外到里）
-- Pebblesound（中间圆点上方，示例品牌）
-- @slowmornings.co，已确认（最里圈，四步都做完）
-- @kenji.runs，已确认（第 3 圈）
-- @noor.on.the.go，待确认（第 2 圈）
-- @trailvolt，未知（最外圈）
-- 示例 · 品牌、账号和内容都是虚构的
-- 越靠近中间，合作走得越远
+- ClinkAI
+- Creators（产品名分两行）
+- 02 / 达人合作 · 示例内容，账号和人物都是虚构的
+- 找达人、发邀约、跟进确认、收作品（四步，各写在自己那个位置的卡片上）
+- 未知、待确认、已确认（状态，跟在步骤后面）
 - 预约演示
+- 暂停这一屏的动画 / 继续播放（暂停按钮的无障碍名称，按下前后各一句）
 
-状态和连线是一一对应的：已确认是实线，待确认是虚线，未知是点线。轨道上没写名字的小点不代表具体数量，不要给它们加数字或文字。
+四个位置上写的字是固定的。达人往前走，字跟着位置换：
+
+| 位置 | 步骤 | 状态 |
+|---|---|---|
+| 最左，最小最灰 | 找达人 | 未知 |
+| 左二 | 发邀约 | 待确认 |
+| 右二 | 跟进确认 | 已确认 |
+| 最右，最大最亮 | 收作品 | 已确认 |
+
+八位达人，按出场顺序。账号名是设计侧编的，上线前逐个查有没有撞到真人账号：
+
+| 账号名 | 画面 | 画面里的示例品牌 | 静态帧里在哪一步 |
+|---|---|---|---|
+| @slowmornings.co | `ugc_dawn` | Dawnroast 咖啡豆 | 收作品 |
+| @kenji.runs | `ugc_halfmile` | Halfmile 跑鞋 | 跟进确认 |
+| @noor.on.the.go | `ugc_pebble` | Pebblesound 降噪耳机 | 发邀约 |
+| @trailvolt | `ugc_field` | Fieldcell 户外电源 | 找达人 |
+| @milesandroutes | `ugc_acme` | Acme Charge 充电枪 | 不在，等着进场 |
+| @juno.glow | `ugc2_dew` | Dewlab 护肤精华 | 不在，等着进场 |
+| @twocats.onesofa | `ugc2_nibbl` | Nibbl 宠物喂食器 | 不在，等着进场 |
+| @tidywithtess | `ugc2_nook` | Nookbot 扫地机器人 | 不在，等着进场 |
+
+无障碍说明（整屏的卡片是一张带说明的图，里面的图 alt 都留空）：
+- 动效版：示例：几条达人视频大小不一、互相压着。每隔几秒每位达人往前走一步：找达人、发邀约、跟进确认、收作品，走得越远的卡片越大越亮；收到作品的那位离开，新的一位从最左边进来
+- 静态帧：示例：四条达人视频大小不一、互相压着。合作走得越远的越大越亮：右边最大的那条已经收到作品，左边最小最灰的那条刚找到
+
+这一屏不放任何结果数字，也不放粉丝数、播放量这类数。产品的一句话介绍只在第 1 屏出现，这一屏不重复。原来星图上的三句「Pebblesound」「示例 · 品牌、账号和内容都是虚构的」「越靠近中间，合作走得越远」不用了。
 
 ## 子页面 · 关于我们
 

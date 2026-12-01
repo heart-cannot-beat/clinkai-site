@@ -1,0 +1,141 @@
+---
+// 产品页第 3 屏的一张达人卡片（#56）：9:16 的竖屏画面，上下各压一层暗，
+// 卡片里写账号名和「步骤加状态」那一行。位置和字都照 creators-deck.ts 的四个位置算。
+// 画面是静态图（不放视频），alt 留空：整屏的卡片由外层的 role="img" 统一说明。
+// data-* 是给场景模块找东西用的，不影响画面。
+import StatusTag from '../components/StatusTag.astro';
+import ExampleImage from '../media/ExampleImage.astro';
+import {
+  DECK_CREATORS,
+  DECK_ENTER,
+  DECK_PLACES,
+  deckCardHeight,
+  deckCardStyle,
+  deckTagBox,
+} from './creators-deck';
+
+interface Props {
+  /** 第几位达人（出场顺序，从 0 数） */
+  creator: number;
+  /** 在哪个位置；null 是在左边屏幕外等着（藏着） */
+  place: number | null;
+}
+
+const { creator, place } = Astro.props;
+const { handle, image } = DECK_CREATORS[creator]!;
+const style = deckCardStyle(place === null ? DECK_ENTER : DECK_PLACES[place]!);
+// 等着的那几位，字先写成位置 0 的（进场时就是它）
+const words = DECK_PLACES[place ?? 0]!;
+const tag = deckTagBox(place ?? 0);
+const cardStyle = [
+  `width: ${style.width}`,
+  `height: ${style.height}`,
+  `transform: ${style.transform}`,
+  `filter: ${style.filter}`,
+  place === null ? 'opacity: 0' : '',
+  `z-index: ${place === null ? 0 : place + 1}`,
+]
+  .filter(Boolean)
+  .join('; ');
+
+// 卡片最大时（位置 3）宽 524：图按这个大小要，走到哪都不糊
+const LARGEST = Math.max(...DECK_PLACES.map((p) => p.w));
+---
+
+<div class="creator-card" style={cardStyle} data-deck-card={creator}>
+  <ExampleImage
+    file={image}
+    width={LARGEST}
+    height={Math.round(deckCardHeight(LARGEST))}
+    class="shot"
+  />
+  <span class="shade top"></span>
+  <span class="shade bottom"></span>
+  <span
+    class="card-tag"
+    style={`left: ${tag.left}px; top: ${tag.top}px`}
+    data-deck-tag
+  >
+    <span
+      class="handle"
+      lang="en"
+      style={`font-size: ${tag.fontSize}px`}
+      data-deck-handle
+    >
+      {handle}
+    </span>
+    <span class="row" data-deck-row>
+      <span data-deck-step>{words.step}</span>
+      <StatusTag status={words.status}>{words.statusLabel}</StatusTag>
+    </span>
+  </span>
+</div>
+
+<style>
+  .creator-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 34px 70px rgba(0, 0, 0, 0.55);
+  }
+
+  .shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 上下各压一层暗，字压在画面上也看得清（平的渐变，不是发光） */
+  .shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+
+  .top {
+    top: 0;
+    height: 36%;
+    background: linear-gradient(
+      180deg,
+      rgba(20, 20, 19, 0.68),
+      rgba(20, 20, 19, 0)
+    );
+  }
+
+  .bottom {
+    bottom: 0;
+    height: 45%;
+    background: linear-gradient(
+      180deg,
+      rgba(20, 20, 19, 0),
+      rgba(20, 20, 19, 0.72)
+    );
+  }
+
+  .card-tag {
+    position: absolute;
+    right: 8px;
+    color: var(--paper);
+    line-height: 1.2;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 账号名：拉丁字体栈。字号跟着位置变，写在内联样式里 */
+  .handle {
+    display: block;
+    font-family: var(--font-latin);
+    letter-spacing: -0.02em;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    font-size: var(--text-nav);
+  }
+</style>

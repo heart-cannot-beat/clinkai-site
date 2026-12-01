@@ -3,8 +3,9 @@
 // 链接、按钮的中心问浏览器「这里点下去落在谁身上」，落在别的元素上就算点不到。
 // 原来第 3 屏的第 2 拍整层叠在第 1 拍上面，曾经这样盖住了第 1 拍的页头。
 // 按时间自己播的版本墙（W-01）不看进度，等它播到赢家抬起来、开始翻新的那几秒再查（抬起来的那张最靠前）。
+// 「我们的产品」的第 2、3 屏（#56）也是按时间播的：一圈转着、卡片走着的时候，页头和「预约演示」照样点得到。
 // 不截图、不和设计稿比，和截图对比放在一起是因为要用同一套浏览器和从磁盘答请求的办法（routes.ts）。
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import { serveFromDisk, SITE_ORIGIN } from './routes';
 
 test.use({ reducedMotion: 'no-preference' });
@@ -14,10 +15,10 @@ const PROGRESS = [0, 0.2, 0.5, 0.8, 1];
 /** 按时间自己播的场景：停在开头，等到这几个时刻（毫秒，从开始滚到这一屏算）再查：进场中、选出一张、翻新中 */
 const CLOCK_WAITS = [2000, 5000, 7000];
 
-test('首页动效：每一屏看得见的链接和按钮都点得到', async ({ context }) => {
+async function everyLinkClickable(context: BrowserContext, path: string) {
   const traffic = await serveFromDisk(context);
   const page = await context.newPage();
-  await page.goto(`${SITE_ORIGIN}/`);
+  await page.goto(`${SITE_ORIGIN}${path}`);
   await expect(page.locator('html')).toHaveAttribute(
     'data-scene-mode',
     'motion',
@@ -26,7 +27,7 @@ test('首页动效：每一屏看得见的链接和按钮都点得到', async ({
   const scenes = await page
     .locator('[data-scene]')
     .evaluateAll((all) => all.map((scene) => scene.dataset.scene ?? ''));
-  expect(scenes.length, '首页没有滚动场景').toBeGreaterThan(0);
+  expect(scenes.length, `${path} 没有场景`).toBeGreaterThan(0);
 
   const blocked: string[] = [];
   for (const name of scenes) {
@@ -113,4 +114,14 @@ test('首页动效：每一屏看得见的链接和按钮都点得到', async ({
   expect(blocked, '这些链接、按钮被别的元素盖住了，点不到').toEqual([]);
   expect.soft(traffic.external, '请求了站外地址').toEqual([]);
   expect.soft(traffic.missing, '请求的文件不存在').toEqual([]);
+}
+
+test('首页动效：每一屏看得见的链接和按钮都点得到', async ({ context }) => {
+  await everyLinkClickable(context, '/');
+});
+
+test('我们的产品动效：第 2、3 屏看得见的链接和按钮都点得到', async ({
+  context,
+}) => {
+  await everyLinkClickable(context, '/products/');
 });

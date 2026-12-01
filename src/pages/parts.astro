@@ -238,11 +238,13 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
     <section class="block" aria-labelledby="status-tag">
       <h2 id="status-tag">状态小标签</h2>
       <p class="note">
-        产品页第 3 屏的星图，只用在深色底上：一个小圆点加文字。颜色见 tokens.css
-        的 <code>--status-*-on-dark</code>。
+        产品页第 3
+        屏的达人卡片上，跟在步骤名后面：一个深色半透明的小胶囊，里面是色点加状态。
+        色点的颜色见 tokens.css 的 <code>--status-*-on-dark</code>
+        ；字号跟着外面走（卡片上是 13px）。
       </p>
       <div class="specimens">
-        <div class="specimen dark">
+        <div class="specimen dark status-specimen">
           <StatusTag status="ok">已确认</StatusTag>
           <StatusTag status="wait">待确认</StatusTag>
           <StatusTag status="unknown">未知</StatusTag>
@@ -479,6 +481,12 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
 
   .specimen.dark {
     background: var(--ink);
+  }
+
+  /* 状态小标签在卡片上是压在画面上的：这里垫一块中灰，深色半透明的胶囊才看得出来 */
+  .specimen.status-specimen {
+    background: var(--muted);
+    font-size: var(--text-nav);
   }
 
   .specimen.cobalt {

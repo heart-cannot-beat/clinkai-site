@@ -225,6 +225,10 @@ describe('状态小标签', () => {
 
     expect(html).toMatch(new RegExp(`class="status-tag ${status}`));
     expect(text(html)).toBe('已确认');
+    // 场景模块按位置换状态时改的是这一块里的字（#56）
+    expect(html).toMatch(
+      /<span[^>]*data-status-text[^>]*>\s*已确认\s*<\/span>/,
+    );
   });
 });
 

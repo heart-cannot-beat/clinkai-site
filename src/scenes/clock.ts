@@ -1,11 +1,11 @@
-// 按时间自己播的场景用的钟（W-01，#54 加；第一个用它的是首页第 2 屏「版本墙：自己翻新」）。
+// 按时间自己播的场景用的钟（W-01，#54 加；第一个用它的是首页第 2 屏「版本墙：自己翻新」，
+// 产品页第 2、3 屏也用它，#56）。
 // design/motion.md「通用规则」：这种屏不把时间线绑到滚动进度，进了视口以后照自己的钟播。
 //
 // - 固定层有六成进了视口时开始走（START_RATIO），之前一直是 0。
 // - 只在看得见时走：不在视口里、页面不可见（切到别的标签页）、按了暂停，时间都停住；
 //   回来时从停住的地方接着走，不跳一截。两帧之间最多算 MAX_STEP 毫秒，卡顿一下也不会跳。
 // - 时间只在这里往前走，画面由场景模块按时间算（同一个时刻画出来一样）。
-// 做法和产品页星图「和滚动无关、一直在动的」那一段一样（src/products/star-map-stage.ts）。
 // 这个文件不直接碰 window，浏览器里的东西从 ClockEnvironment 传进来，方便测试。
 
 /** 固定层进了视口多少才开始走 */
@@ -71,6 +71,11 @@ export interface SceneClock {
   readonly started: boolean;
   /** 按了暂停 */
   readonly paused: boolean;
+  /**
+   * 现在在走：开始了、在视口里、页面可见、没按暂停。
+   * 产品页第 2 屏用它判断「暂停时用手转」要不要自己推时间（#56）
+   */
+  readonly running: boolean;
   /** 每走一帧调用一次；登记时先按当前时间调用一次 */
   onFrame(render: (time: number) => void): void;
   /** 开始走的那一刻调用（只有一次）；已经开始了就马上调用 */
@@ -151,6 +156,9 @@ export function createSceneClock(
     },
     get paused() {
       return paused;
+    },
+    get running() {
+      return running;
     },
     onFrame(render) {
       renders.push(render);

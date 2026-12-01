@@ -100,8 +100,9 @@ export const SCREENS: Screen[] = [
 
   // 我们的产品：一页三屏
   canvas('page-products', '/products/', 0.002), // 没有图片，实测 0
-  canvas('page-products-ads', '/products/', 0.06), // 实测 0.033%
-  canvas('page-products-creators', '/products/', 0.01), // 实测 0.002%
+  // 第 2、3 屏 #56 换了静态帧（一圈的新写法、四条达人画面取代星图），比的仍是设计稿那一帧
+  canvas('page-products-ads', '/products/', 0.06), // 实测 0.035%
+  canvas('page-products-creators', '/products/', 0.012), // 实测 0.007%
 
   // 关于我们
   // 没有图片，实测 0

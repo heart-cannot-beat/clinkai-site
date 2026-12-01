@@ -1,0 +1,275 @@
+// 产品页第 3 屏每个人往前走一步（#56）：数和小样 design/motion/products-prototype/ 逐项比，
+// 再按时间走一遍：几点走第一步、每步多久、八位按什么顺序轮流、字跟着位置换、图没到时位置 0 空着。
+import { describe, expect, it } from 'vitest';
+import prototype from '../../design/motion/products-prototype/index.html?raw';
+import {
+  createDeckSchedule,
+  DECK_CREATORS,
+  DECK_ENTER,
+  DECK_EXIT,
+  DECK_PLACES,
+  DECK_PUSH,
+  DECK_START,
+  DECK_STEP,
+  DECK_TIMING,
+  deckFrame,
+  deckPush,
+  deckTagBox,
+  type DeckCardFrame,
+} from './creators-deck';
+
+/** 小样脚本里 CREATORS 那一段 */
+const creators = prototype.slice(
+  prototype.indexOf('// ================= CREATORS'),
+);
+const css = prototype.slice(
+  prototype.indexOf('<style>'),
+  prototype.indexOf('</style>'),
+);
+const json = <T>(name: string): T => {
+  const match = new RegExp(
+    `\\b${name}=(\\[[^;]*?\\]|\\{[^}]*\\})(?=[;,])`,
+  ).exec(creators);
+  if (!match) throw new Error(`小样里找不到 ${name}`);
+  return JSON.parse(match[1]!) as T;
+};
+const constant = (name: string) => {
+  const match = new RegExp(`\\b${name}=(\\d+)`).exec(creators);
+  if (!match) throw new Error(`小样里找不到 ${name}`);
+  return Number(match[1]);
+};
+
+const { first, move, gap } = DECK_TIMING;
+const allReady = createDeckSchedule(() => -Infinity);
+/** 每一步结束、停下来的那一刻 */
+const restingAt = (step: number) =>
+  first + step * DECK_STEP + gap * 4 + move + 50;
+/** 四个位置上各是哪一位（下标是位置） */
+function placesAt(frames: DeckCardFrame[]): (string | null)[] {
+  const at: (string | null)[] = [null, null, null, null];
+  frames.forEach((frame, creator) => {
+    if (frame.opacity < 1) return;
+    const place = DECK_PLACES.findIndex(
+      (p) =>
+        Math.abs(p.x - frame.pose.x) < 0.01 &&
+        Math.abs(p.w - frame.pose.w) < 0.01,
+    );
+    if (place >= 0) at[place] = DECK_CREATORS[creator]!.handle;
+  });
+  return at;
+}
+
+describe('第 3 屏的数照小样', () => {
+  it('四个位置：步骤、状态、色点、左、上、宽、转角、去色、亮度、账号名字号', () => {
+    const places = json<
+      {
+        step: string;
+        dot: string;
+        status: string;
+        x: number;
+        y: number;
+        w: number;
+        turn: number;
+        grey: number;
+        bright: number;
+        fs: number;
+      }[]
+    >('PL');
+    const DOTS = {
+      unknown: 'rgba(230,228,223,0.55)',
+      wait: '#E6B450',
+      ok: '#7FD39A',
+    };
+
+    expect(
+      DECK_PLACES.map((p) => ({
+        step: p.step,
+        dot: DOTS[p.status],
+        status: p.statusLabel,
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        turn: p.turn,
+        grey: p.grey,
+        bright: p.bright,
+        fs: p.fs,
+      })),
+    ).toEqual(places);
+  });
+
+  it('进来、离开时在屏幕外的位置；开场时谁在哪', () => {
+    expect(DECK_ENTER).toEqual(json('IN'));
+    expect(DECK_EXIT).toEqual(json('OUT'));
+    expect(DECK_START).toEqual(json('START'));
+  });
+
+  it('时长：开头 1800ms，每位移动 1150ms，每隔 240ms 跟上一个，停 3300ms；一步 5410ms', () => {
+    expect(first).toBe(constant('FIRST'));
+    expect(move).toBe(constant('MOVE'));
+    expect(gap).toBe(constant('GAP'));
+    expect(DECK_TIMING.hold).toBe(constant('HOLD'));
+    expect(creators).toContain('nextAt=T+GAP*4+MOVE+HOLD');
+    expect(DECK_STEP).toBe(5410);
+    expect(creators).toContain(
+      `setTimeout(()=>swap(c,to),MOVE*${String(DECK_TIMING.swapAt).replace('0.', '.')})`,
+    );
+    expect(creators).toContain(
+      `row.classList.remove('swap')},${DECK_TIMING.swapAfter})`,
+    );
+    expect(css).toContain(
+      `.tag .row{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;transition:opacity .${DECK_TIMING.swapFade / 100}s}`,
+    );
+    expect(css).toContain(`opacity .${DECK_TIMING.fade / 100}s ease`);
+    expect(css).toContain('transform 1.15s cubic-bezier(.6,0,.2,1)');
+  });
+
+  it('八位达人的画面和账号名，按出场顺序；推近 11 秒、1.08 倍，起点各错开 1.7 秒', () => {
+    const cards = [
+      ...prototype.matchAll(
+        /data-k="(\d)"><img src="[^"]*\/([^/"]+)" alt="" style="animation-delay: (-?[\d.]+)s">[\s\S]*?<span class="h" lang="en">([^<]+)</g,
+      ),
+    ];
+    expect(cards.map(([, , image, , handle]) => ({ handle, image }))).toEqual(
+      DECK_CREATORS,
+    );
+    cards.forEach(([, k, , delay]) => {
+      expect(Number(delay)).toBeCloseTo(
+        (-Number(k) * DECK_PUSH.stagger) / 1000,
+        6,
+      );
+    });
+    expect(css).toContain(
+      `animation:push ${DECK_PUSH.period / 1000}s ease-in-out infinite alternate`,
+    );
+    expect(css).toContain(`to{transform:scale(${DECK_PUSH.scale})}`);
+  });
+
+  it('账号名那一块离卡片左边 max(12, 宽 × 0.055)；位置 3 放在卡片底部（照静态帧）', () => {
+    expect([0, 1, 2, 3].map(deckTagBox)).toEqual([
+      { left: 12, top: 12, fontSize: 15 },
+      { left: 13, top: 13, fontSize: 17 },
+      { left: 18, top: 18, fontSize: 20 },
+      { left: 29, top: 837, fontSize: 30 },
+    ]);
+  });
+});
+
+describe('第 3 屏每个人往前走一步', () => {
+  it('开头 1800ms 是静态帧：前四位在位置 3、2、1、0，后四位藏着', () => {
+    const frames = deckFrame(allReady, first - 1);
+    expect(placesAt(frames)).toEqual([
+      '@trailvolt',
+      '@noor.on.the.go',
+      '@kenji.runs',
+      '@slowmornings.co',
+    ]);
+    expect(frames.slice(4).every((frame) => frame.opacity === 0)).toBe(true);
+  });
+
+  it('约 1.8 秒后走第一步：走得最远的先动，后面的每隔 240ms 跟上一个，最后等着的那位从左边进来', () => {
+    const frames = deckFrame(allReady, first + 100);
+    // 位置 3 的那位已经在往右走、淡出；位置 0 的那位还没动
+    expect(frames[0]!.pose.x).toBeGreaterThan(DECK_PLACES[3]!.x);
+    expect(frames[0]!.opacity).toBeLessThan(1);
+    expect(frames[3]!.pose.x).toBe(DECK_PLACES[0]!.x);
+    expect(frames[4]!.opacity).toBe(0);
+
+    const entering = deckFrame(allReady, first + 4 * gap + move / 2)[4]!;
+    expect(entering.opacity).toBe(1);
+    expect(entering.pose.x).toBeGreaterThan(DECK_ENTER.x);
+    expect(entering.pose.x).toBeLessThan(DECK_PLACES[0]!.x);
+  });
+
+  it('每次停下来四个位置上各有一位；八位按 motion.md 的顺序轮流，走完八位第一位再从左边进来', () => {
+    const order = DECK_CREATORS.map((c) => c.handle);
+    for (let step = 0; step < 12; step += 1) {
+      const at = placesAt(deckFrame(allReady, restingAt(step)));
+      // 第 step 步走完：位置 0 上是第 step + 4 位（八位一圈）
+      expect(at, `第 ${step + 1} 步`).toEqual([
+        order[(step + 4) % 8],
+        order[(step + 3) % 8],
+        order[(step + 2) % 8],
+        order[(step + 1) % 8],
+      ]);
+    }
+  });
+
+  it('步骤和状态的字跟着位置换：移动到 38% 时那一行淡出、换字、再淡入', () => {
+    // 第一步里第 2 位（@kenji.runs）从位置 2 走到 3，晚 240ms 开始
+    const start = first + gap;
+    const at = (u: number) => deckFrame(allReady, start + u)[1]!;
+    expect(at(400)).toMatchObject({ words: 2, rowOpacity: 1 });
+    expect(at(437 + 100).words).toBe(2);
+    expect(at(437 + 100).rowOpacity).toBeLessThan(1);
+    expect(at(437 + 205)).toMatchObject({ words: 2, rowOpacity: 0 });
+    expect(at(437 + 215).words).toBe(3);
+    expect(at(437 + 210 + 200)).toMatchObject({ words: 3, rowOpacity: 1 });
+    // 停下来以后每张卡片写的都是它所在位置的字
+    for (let step = 0; step < 8; step += 1) {
+      const frames = deckFrame(allReady, restingAt(step));
+      frames.forEach((frame) => {
+        if (frame.opacity < 1) return;
+        const place = DECK_PLACES.findIndex((p) => p.x === frame.pose.x);
+        expect(frame.words).toBe(place);
+        expect(frame.tag).toEqual(deckTagBox(place));
+      });
+    }
+  });
+
+  it('叠放：位置越靠后的压在越上面', () => {
+    const frames = deckFrame(allReady, restingAt(2));
+    frames.forEach((frame) => {
+      if (frame.opacity < 1) return;
+      const place = DECK_PLACES.findIndex((p) => p.x === frame.pose.x);
+      expect(frame.z).toBe(place + 1);
+    });
+  });
+
+  it('轮到谁进场而他的图还没到：这一步位置 0 先空着，下一步再进来（顺序不变）', () => {
+    // 第 5 位（@milesandroutes）的图到得很晚：第 1 步进不来，第 2 步进来
+    const late = 4;
+    const ready: (number | undefined)[] = DECK_CREATORS.map(() => -Infinity);
+    ready[late] = undefined;
+    const schedule = createDeckSchedule((creator) => ready[creator]);
+
+    const afterFirst = placesAt(deckFrame(schedule, restingAt(0)));
+    expect(afterFirst).toEqual([
+      null,
+      '@trailvolt',
+      '@noor.on.the.go',
+      '@kenji.runs',
+    ]);
+    ready[late] = restingAt(0);
+    const afterSecond = placesAt(deckFrame(schedule, restingAt(1)));
+    expect(afterSecond).toEqual([
+      '@milesandroutes',
+      null,
+      '@trailvolt',
+      '@noor.on.the.go',
+    ]);
+    const afterThird = placesAt(deckFrame(schedule, restingAt(2)));
+    expect(afterThird[0]).toBe('@juno.glow');
+  });
+
+  it('同一个时刻画出来一样：倒着问、跳着问都一样', () => {
+    const times = [
+      restingAt(5),
+      first + 300,
+      restingAt(1) + 1000,
+      restingAt(9),
+    ];
+    const fresh = createDeckSchedule(() => -Infinity);
+    for (const time of times) {
+      expect(deckFrame(fresh, time)).toEqual(deckFrame(allReady, time));
+    }
+  });
+
+  it('画面推近：时间 0 时第一位是 1 倍，5.5 秒到一半，11 秒到 1.08 倍再往回；后面的起点各错开 1.7 秒', () => {
+    expect(deckPush(0, 0)).toBe(1);
+    expect(deckPush(0, 5500)).toBeCloseTo(1.04, 6);
+    expect(deckPush(0, 11000)).toBeCloseTo(1.08, 6);
+    expect(deckPush(0, 16500)).toBeCloseTo(1.04, 6);
+    expect(deckPush(0, 22000)).toBeCloseTo(1, 6);
+    expect(deckPush(1, 0)).toBeCloseTo(deckPush(0, 1700), 9);
+  });
+});

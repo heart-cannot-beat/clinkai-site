@@ -5,3 +5,25 @@ export const PRODUCTS_TITLE = 'ClinkAI 我们的产品';
 
 /** 第 1 屏大标题下面的那一句；也是这一页的描述 */
 export const PRODUCTS_INTRO = '我们团队每天跑项目用的两个工具。';
+
+// ---------- 第 2、3 屏（#56）：照抄 design/copy.md「第 2 屏 · ClinkAI Ads」「第 3 屏 · ClinkAI Creators」 ----------
+
+/** 两屏共用的暂停按钮的无障碍名称：按下前、按下后 */
+export const PRODUCTS_PAUSE_LABEL = '暂停这一屏的动画';
+export const PRODUCTS_RESUME_LABEL = '继续播放';
+
+/** 第 2 屏：两个只在键盘聚焦时才显示的按钮，各转一格 */
+export const ADS_PREVIOUS_LABEL = '上一个产品';
+export const ADS_NEXT_LABEL = '下一个产品';
+
+/** 第 2 屏整圈的无障碍说明：动效版、静态帧 */
+export const ADS_RING_LIVE_LABEL =
+  '示例：七个不同产品的广告站成一圈，慢慢转。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；转到中间的最近、最大';
+export const ADS_RING_STILL_LABEL =
+  '示例：七个不同产品的广告站成一圈。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；中间的最近、最大，越往两边越远、越小越暗';
+
+/** 第 3 屏整屏卡片的无障碍说明：动效版、静态帧 */
+export const CREATORS_DECK_LIVE_LABEL =
+  '示例：几条达人视频大小不一、互相压着。每隔几秒每位达人往前走一步：找达人、发邀约、跟进确认、收作品，走得越远的卡片越大越亮；收到作品的那位离开，新的一位从最左边进来';
+export const CREATORS_DECK_STILL_LABEL =
+  '示例：四条达人视频大小不一、互相压着。合作走得越远的越大越亮：右边最大的那条已经收到作品，左边最小最灰的那条刚找到';

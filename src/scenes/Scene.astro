@@ -16,7 +16,8 @@ interface Props {
   length: number;
   /**
    * 按时间自己播、不绑滚动进度（场景模块用 defineClockScene，W-01 加）。
-   * 外层照样是 length 个屏高、里面照样固定，只是画面跟着这一屏自己的钟走
+   * 外层照样是 length 个屏高、里面照样固定，只是画面跟着这一屏自己的钟走。
+   * 这种屏不需要滚动的余地，length 可以是 1：外层就是一个屏高（产品页第 2、3 屏，#56）
    */
   clock?: boolean;
 }
@@ -26,9 +27,11 @@ const { name, length, clock = false } = Astro.props;
 if (!sceneLoaders.has(name)) {
   throw new Error(`场景「${name}」没有对应的 ${name}.scene.ts`);
 }
-if (!(length > 1)) {
+if (clock ? !(length >= 1) : !(length > 1)) {
   throw new Error(
-    `场景「${name}」的 length 是 ${length}：要大于 1，外层比一屏高才有滚动的余地`,
+    clock
+      ? `场景「${name}」的 length 是 ${length}：按时间自己播的屏至少一个屏高`
+      : `场景「${name}」的 length 是 ${length}：要大于 1，外层比一屏高才有滚动的余地`,
   );
 }
 ---

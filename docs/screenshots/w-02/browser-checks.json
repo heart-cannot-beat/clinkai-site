@@ -1,0 +1,311 @@
+{
+  "note": "2026-11-30，Apple 芯片的 Mac，Playwright 的 Chromium（无界面，开 GPU），astro preview。时间都是毫秒；ads.changes 从滚到第 2 屏算，creators.rests 从滚到第 3 屏算，creators.waitingImages 从打开页面算。切标签页是模拟的（无界面的 Chromium 不会把页面报成不可见）",
+  "ads": {
+    "mode": "motion",
+    "changes": [
+      {
+        "at": 1564,
+        "middle": "turning"
+      },
+      {
+        "at": 2590,
+        "middle": 4
+      },
+      {
+        "at": 4762,
+        "middle": "turning"
+      },
+      {
+        "at": 5783,
+        "middle": 5
+      },
+      {
+        "at": 8056,
+        "middle": "turning"
+      },
+      {
+        "at": 9075,
+        "middle": 6
+      },
+      {
+        "at": 11243,
+        "middle": "turning"
+      },
+      {
+        "at": 12264,
+        "middle": 0
+      },
+      {
+        "at": 14445,
+        "middle": "turning"
+      },
+      {
+        "at": 15466,
+        "middle": 1
+      },
+      {
+        "at": 17629,
+        "middle": "turning"
+      },
+      {
+        "at": 18648,
+        "middle": 2
+      },
+      {
+        "at": 20813,
+        "middle": "turning"
+      },
+      {
+        "at": 21835,
+        "middle": 3
+      },
+      {
+        "at": 23998,
+        "middle": "turning"
+      }
+    ]
+  },
+  "creators": {
+    "scrolledToScreen3At": 25646,
+    "rests": [
+      {
+        "at": 2,
+        "places": [
+          "@trailvolt",
+          "@noor.on.the.go",
+          "@kenji.runs",
+          "@slowmornings.co"
+        ]
+      },
+      {
+        "at": 3987,
+        "places": [
+          "@milesandroutes",
+          "@trailvolt",
+          "@noor.on.the.go",
+          "@kenji.runs"
+        ]
+      },
+      {
+        "at": 9407,
+        "places": [
+          "@juno.glow",
+          "@milesandroutes",
+          "@trailvolt",
+          "@noor.on.the.go"
+        ]
+      },
+      {
+        "at": 14820,
+        "places": [
+          "@twocats.onesofa",
+          "@juno.glow",
+          "@milesandroutes",
+          "@trailvolt"
+        ]
+      },
+      {
+        "at": 20227,
+        "places": [
+          "@tidywithtess",
+          "@twocats.onesofa",
+          "@juno.glow",
+          "@milesandroutes"
+        ]
+      },
+      {
+        "at": 25643,
+        "places": [
+          "@slowmornings.co",
+          "@tidywithtess",
+          "@twocats.onesofa",
+          "@juno.glow"
+        ]
+      },
+      {
+        "at": 31059,
+        "places": [
+          "@kenji.runs",
+          "@slowmornings.co",
+          "@tidywithtess",
+          "@twocats.onesofa"
+        ]
+      },
+      {
+        "at": 36476,
+        "places": [
+          "@noor.on.the.go",
+          "@kenji.runs",
+          "@slowmornings.co",
+          "@tidywithtess"
+        ]
+      },
+      {
+        "at": 41888,
+        "places": [
+          "@trailvolt",
+          "@noor.on.the.go",
+          "@kenji.runs",
+          "@slowmornings.co"
+        ]
+      }
+    ],
+    "waitingImages": [
+      {
+        "file": "ugc_acme.CZ2T5DPx_vUCaC.avif",
+        "at": 25663
+      },
+      {
+        "file": "ugc2_dew.Gquk5BV1_ZwqiET.avif",
+        "at": 25663
+      },
+      {
+        "file": "ugc2_nibbl.DOI9QUXb_Z1TlWaw.avif",
+        "at": 25663
+      },
+      {
+        "file": "ugc2_nook.CskbWhul_1sM8Dx.avif",
+        "at": 25663
+      }
+    ]
+  },
+  "scrollAwayAndBack": {
+    "sameFrameWhenBack": true,
+    "changedCards": 0
+  },
+  "tabHidden": {
+    "emulated": true,
+    "frozenWhileHidden": true
+  },
+  "pauseCreators": {
+    "focusedOpacity": "1",
+    "pausedLabel": "继续播放",
+    "frozen": true,
+    "movesAfterResume": true,
+    "resumedLabel": "暂停这一屏的动画"
+  },
+  "adsByHand": {
+    "cursorWhileDragging": "grabbing",
+    "afterDragLeftOne": 4,
+    "stillAfter4s": 4,
+    "after6_6s": 5,
+    "verticalDragDidNotTurn": true,
+    "verticalDragClass": false,
+    "clickedEdge": {
+      "target": 1,
+      "point": {
+        "x": 1436,
+        "y": 548
+      },
+      "middleAfter": 1
+    },
+    "nextButton": {
+      "label": "下一个产品",
+      "opacity": "1"
+    },
+    "nextTurnsOne": {
+      "before": 1,
+      "after": 2
+    },
+    "previousTurnsOne": {
+      "before": 2,
+      "after": 1
+    },
+    "pausedNoAutoTurn": true,
+    "pausedHandStillTurns": {
+      "before": 1,
+      "after": 2
+    },
+    "resumedTurns": true,
+    "linksOnTop": [
+      {
+        "text": "CLINKAI",
+        "hit": true
+      },
+      {
+        "text": "增长服务 ↗",
+        "hit": true
+      },
+      {
+        "text": "作品 ↗",
+        "hit": true
+      },
+      {
+        "text": "我们的产品 ↗",
+        "hit": true
+      },
+      {
+        "text": "关于我们 ↗",
+        "hit": true
+      },
+      {
+        "text": "预约沟通→",
+        "hit": true
+      },
+      {
+        "text": "预约演示→",
+        "hit": true
+      }
+    ]
+  },
+  "network": {
+    "gsapRequests": [],
+    "videoRequests": []
+  },
+  "phone": {
+    "mode": "static",
+    "gsap": [],
+    "buttons": 0,
+    "cards": 4
+  },
+  "reducedMotion": {
+    "mode": "static",
+    "cards": 4
+  },
+  "noScript": {
+    "mode": null,
+    "cards": 4
+  },
+  "frames": [
+    {
+      "viewport": "1440x900",
+      "scene": "products-ads",
+      "frames": 601,
+      "fps": 60.1,
+      "median": 16.7,
+      "p99": 16.8,
+      "over20ms": 0,
+      "max": 16.8
+    },
+    {
+      "viewport": "1440x900",
+      "scene": "products-creators-deck",
+      "frames": 602,
+      "fps": 60.2,
+      "median": 16.7,
+      "p99": 16.8,
+      "over20ms": 0,
+      "max": 16.8
+    },
+    {
+      "viewport": "1920x1080",
+      "scene": "products-ads",
+      "frames": 601,
+      "fps": 60.1,
+      "median": 16.7,
+      "p99": 16.8,
+      "over20ms": 0,
+      "max": 16.8
+    },
+    {
+      "viewport": "1920x1080",
+      "scene": "products-creators-deck",
+      "frames": 601,
+      "fps": 60.1,
+      "median": 16.7,
+      "p99": 16.8,
+      "over20ms": 0,
+      "max": 16.8
+    }
+  ]
+}
