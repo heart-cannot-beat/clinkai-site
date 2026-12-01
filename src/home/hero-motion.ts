@@ -1,6 +1,7 @@
-// 首屏「一摞」的动法（M-02）：只有数和公式，不碰页面。
+// 首屏「一摞」的动法（M-02，#62 补了透视和黑点）：只有数和公式，不碰页面。
 // 时间安排和算法照小样 design/motion/hero-prototype/index.html（frame() 里那一段），
-// 尺寸换算到静态帧 design/screens/01-hero.html 上：静态帧就是「炸开」那一刻，炸开后的样子要和它对上。
+// 尺寸换算到静态帧 design/screens/01-hero.html 上：静态帧就是「炸开」那一刻，炸开后的样子要和它对上
+// （动效版多一层透视，静态帧没有）。
 // 画面怎么用这些数在 hero-stage.ts，排程在 01-hero.scene.ts。
 import { HERO_BOARD } from '../media/hero';
 
@@ -26,14 +27,20 @@ export const STILL = {
 /** 小样里的数，单位是小样自己的板（300×300，炸开时层间距 58） */
 const PROTOTYPE = {
   size: 300,
+  /** 1440×900 的窗口里，小样把整摞放大 1.12 倍（frame() 里的 base） */
+  scale: 1.12,
   gapStacked: 14,
   gapExploded: 58,
   pull: { x: -24, y: 168, z: 46 },
   dropZ: 520,
+  /** .scene 的 perspective */
+  perspective: 2400,
+  /** 黑点：46 像素，落下来之前在 420 高处；抽出某一层时挪到 (96, -96)、缩成 0.6 倍，比板高 2 */
+  dot: { size: 46, dropZ: 420, ride: 96, rideScale: 0.6, above: 2 },
 } as const;
 
 /** 板面上的长度（X、Y）按板的边长换算：300 → 280 */
-const PLANE = STILL.size / PROTOTYPE.size;
+export const PLANE = STILL.size / PROTOTYPE.size;
 /** 深度（Z）按炸开时的层间距换算：58 → 72（交接包说静态帧的层间距更大） */
 const DEPTH = STILL.gap / PROTOTYPE.gapExploded;
 
@@ -62,6 +69,31 @@ export const MOTION = {
   follow: { stack: 0.1, pull: 0.12 },
   /** 别的层被抽出来时，其余几块板变灰一点 */
   dimmed: 'saturate(.65) brightness(.96)',
+  /**
+   * 透视（#62）：小样是 2400px，那时整摞在屏幕上是 300 × 1.12 = 336 像素宽；
+   * 静态帧的板在画布上是 280 × 1.36 ≈ 381 像素宽，按同样的远近比例换算成约 2720px。
+   * 透视的中心是整摞的中心，和小样一样。静态帧没有透视。
+   */
+  perspective:
+    (PROTOTYPE.perspective * STILL.size * STILL.scale) /
+    (PROTOTYPE.size * PROTOTYPE.scale),
+  /** 黑点（#62）：六块板落好以后最后落下来；跟着被抽出来的那一层走 */
+  dot: {
+    size: PROTOTYPE.dot.size * PLANE,
+    dropZ: PROTOTYPE.dot.dropZ * DEPTH,
+    /** 抽出某一层时挪到板的一角（板面上的 X、Y），缩成 0.6 倍 */
+    ride: PROTOTYPE.dot.ride * PLANE,
+    rideScale: PROTOTYPE.dot.rideScale,
+    /** 比它所在那块板高一点 */
+    above: PROTOTYPE.dot.above * DEPTH,
+    /** 进场开始后 1.45 秒开始落，用 0.55 秒；落到 55% 时响一声，比板低一个八度 */
+    intro: { delay: 1.45, duration: 0.55, landAt: 0.55 },
+    clink: { pitch: 0.5, volume: 0.55 },
+    /** 跟随的快慢（每一帧按 60 帧算） */
+    follow: 0.14,
+  },
+  /** 板上的东西（#62）：品牌、广告、达人、内容四块板每 2 秒换一次；品牌名先淡出，0.3 秒后换字换底色再淡入 */
+  live: { tick: 2, brandSwap: 0.3 },
 } as const;
 
 /** 每一层「叮」的音高（倍数），从下往上依次升高 */
@@ -184,32 +216,43 @@ export function platePose(
   };
 }
 
-/**
- * 板上一点在画布上的位置。(u, v) 是这一点相对板中心的坐标。
- * 照 CSS 的算法：先板自己的变换，再整摞的 scale（只缩放 X、Y）、rotateZ、rotateX、translateY；
- * 没有透视，Z 直接丢掉。
- */
-export function projectPoint(
-  stack: StackPose,
-  plate: PlatePose,
-  u: number,
-  v: number,
-): Point {
-  const x0 = (plate.scale * u + plate.x) * stack.scale;
-  const y0 = (plate.scale * v + plate.y) * stack.scale;
-  const z0 = plate.z;
-  const rz = (stack.rotateZ * Math.PI) / 180;
-  const x1 = x0 * Math.cos(rz) - y0 * Math.sin(rz);
-  const y1 = x0 * Math.sin(rz) + y0 * Math.cos(rz);
-  const rx = (stack.rotateX * Math.PI) / 180;
-  const y2 = y1 * Math.cos(rx) - z0 * Math.sin(rx);
-  return { x: STILL.center.x + x1, y: STILL.center.y + y2 + stack.lift };
+/** 黑点相对整摞的位置。和 CSS 的 translate3d(x, y, z) translate(dx, dy) scale(scale) 一一对应 */
+export interface DotPose {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  scale: number;
 }
 
-/** 板的左角（板面的左上角，转了 -42 度以后在最左边）：图例细线连到这里 */
-export function plateCorner(stack: StackPose, plate: PlatePose): Point {
-  const half = STILL.size / 2;
-  return projectPoint(stack, plate, -half, -half);
+/**
+ * 黑点该在哪（还没算跟随，也还没算进场时从上方落下来的那一段 MOTION.dot.dropZ）。
+ * 照小样：停在 target 那块板上（没有哪一层被抽出来时是最上面那块），跟着它被抽出来的程度挪；
+ * riding（有一层被抽出来）时缩小、挪到板的一角。
+ */
+export function dotTarget(
+  target: number,
+  gap: number,
+  pull: number,
+  riding: boolean,
+): DotPose {
+  const { dot } = MOTION;
+  return {
+    x: pull * MOTION.pull.x,
+    y: pull * MOTION.pull.y,
+    z:
+      (target - (LAYER_COUNT - 1) / 2) * gap + pull * MOTION.pull.z + dot.above,
+    dx: riding ? dot.ride : 0,
+    dy: riding ? -dot.ride : 0,
+    scale: riding ? dot.rideScale : 1,
+  };
+}
+
+/** 进场开始后 seconds 秒，黑点落到哪了（0 到 1） */
+export function dotIntroAt(seconds: number): number {
+  const { delay, duration } = MOTION.dot.intro;
+  return clamp01((seconds - delay) / duration);
 }
 
 /**
@@ -227,10 +270,15 @@ export function approach(
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
+/** 整摞的变换。透视写在最前面，原点就是整摞的中心（transform-origin 默认居中），和小样把透视放在外层的效果一样 */
 export function stackTransform(pose: StackPose): string {
-  return `translateY(${round(pose.lift)}px) rotateX(${round(pose.rotateX)}deg) rotateZ(${round(pose.rotateZ)}deg) scale(${round(pose.scale)})`;
+  return `perspective(${round(MOTION.perspective)}px) translateY(${round(pose.lift)}px) rotateX(${round(pose.rotateX)}deg) rotateZ(${round(pose.rotateZ)}deg) scale(${round(pose.scale)})`;
 }
 
 export function plateTransform(pose: PlatePose): string {
   return `translate3d(${round(pose.x)}px, ${round(pose.y)}px, ${round(pose.z)}px) scale(${round(pose.scale)})`;
+}
+
+export function dotTransform(pose: DotPose): string {
+  return `translate3d(${round(pose.x)}px, ${round(pose.y)}px, ${round(pose.z)}px) translate(${round(pose.dx)}px, ${round(pose.dy)}px) scale(${round(pose.scale)})`;
 }

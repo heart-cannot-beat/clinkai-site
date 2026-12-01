@@ -1,7 +1,7 @@
 {
  "note": "全部图片和视频都是 AI 生成的示例：品牌是虚构的，人物也是 AI 生成的虚构人物，不是真实客户或真实达人。页面上每一处都要标「示例」。达人账号名是编的，上线前逐个查有没有撞到真人账号。",
  "rules": [
-  "kind 为 creator-video、creator-video-frame 和 creator-avatar 的素材只能出现在达人屏（04）和产品页第 3 屏里",
+  "kind 为 creator-video、creator-video-frame 和 creator-avatar 的素材只能出现在达人屏（04）和产品页第 3 屏里；例外是首屏叠板「04 达人」那一块，可以放达人画面和头像（不放视频，12-01 定）",
   "kind 为 ad-image 和 product-cutout 的图用在广告屏（02 版本墙）、首屏叠板和产品页第 2 屏",
   "线上版本转成 AVIF/WebP、多尺寸、按需加载（P-05）",
   "视频先给 webm、再给 mp4，两个都要带；永远静音，不带声轨；播放规则见 motion.md 的 04 屏",
@@ -51,6 +51,21 @@
    "transparent": false
   },
   {
+   "file": "img/avatar_acme.jpg",
+   "width": 96,
+   "height": 96,
+   "bytes": 8019,
+   "kind": "creator-avatar",
+   "brand": "Acme Charge",
+   "category": "家用新能源车充电枪",
+   "usedIn": [
+    "01-hero"
+   ],
+   "transparent": false,
+   "creatorHandle": "@milesandroutes",
+   "note": "首屏小样 motion/hero-prototype/img/av4.jpg 原样收进来（12-01）。只有 96×96，只够首屏达人板上的小头像用"
+  },
+  {
    "file": "img/avatar_dawn.jpg",
    "width": 256,
    "height": 256,
@@ -58,7 +73,9 @@
    "kind": "creator-avatar",
    "brand": "Dawnroast",
    "category": "咖啡豆",
-   "usedIn": [],
+   "usedIn": [
+    "01-hero"
+   ],
    "transparent": false,
    "creatorHandle": "@slowmornings.co"
   },
@@ -82,7 +99,9 @@
    "kind": "creator-avatar",
    "brand": "Halfmile",
    "category": "跑鞋",
-   "usedIn": [],
+   "usedIn": [
+    "01-hero"
+   ],
    "transparent": false,
    "creatorHandle": "@kenji.runs"
   },
@@ -95,6 +114,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
+    "01-hero",
     "04-creators"
    ],
    "transparent": false,
@@ -110,6 +130,7 @@
    "brand": "Dawnroast",
    "category": "咖啡豆",
    "usedIn": [
+    "01-hero",
     "page-products-ads"
    ],
    "transparent": false,
@@ -138,6 +159,7 @@
    "brand": "Dawnroast",
    "category": "咖啡豆",
    "usedIn": [
+    "01-hero",
     "page-products-ads"
    ],
    "transparent": false,
@@ -194,6 +216,7 @@
    "brand": "Fieldcell",
    "category": "户外电源",
    "usedIn": [
+    "01-hero",
     "page-products-ads"
    ],
    "transparent": false,
@@ -250,6 +273,7 @@
    "brand": "Halfmile",
    "category": "跑鞋",
    "usedIn": [
+    "01-hero",
     "page-products-ads"
    ],
    "transparent": false,
@@ -306,6 +330,7 @@
    "brand": "Nibbl",
    "category": "宠物喂食器",
    "usedIn": [
+    "01-hero",
     "page-products-ads"
    ],
    "transparent": false,
@@ -1330,6 +1355,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
+    "01-hero",
     "02-wall-renew"
    ],
    "transparent": false
@@ -1358,6 +1384,7 @@
    "brand": "Halfmile",
    "category": "跑鞋",
    "usedIn": [
+    "01-hero",
     "04-creators"
    ],
    "transparent": false,
@@ -1402,6 +1429,7 @@
    "brand": "Acme Charge",
    "category": "家用新能源车充电枪",
    "usedIn": [
+    "01-hero",
     "04-creators",
     "page-products-creators"
    ],
@@ -1462,6 +1490,7 @@
    "brand": "Pebblesound",
    "category": "降噪耳机",
    "usedIn": [
+    "01-hero",
     "04-creators",
     "page-products-creators"
    ],

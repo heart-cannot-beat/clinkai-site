@@ -1,26 +1,30 @@
 // 首屏的画面怎么跟着进度和时间变（M-02）。
 // 挂上去时补上只有动效模式才有的东西：声音开关、可以点的图例、会换的第三行大字、右下角的计数；
+// 还有 #62 补的：板上一直在动的内容、黑点、图例说明（从 <template data-hero-live> 放进页面）。
 // 拆下来时一样不剩地还原成静态帧，HTML 和挂上去之前一字不差。
 // 静态帧（HeroScreen.astro）因此和设计稿一样：没有这几样东西，手机和「减少动态效果」下也就没有。
-// 公式在 hero-motion.ts；什么时候画下一帧、滚动和鼠标怎么接进来在 01-hero.scene.ts。
+// 公式在 hero-motion.ts，板上的内容在 hero-live.ts；什么时候画下一帧、滚动和鼠标怎么接进来在 01-hero.scene.ts。
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { mountSoundToggle, type Sound } from '../scenes/sound';
+import { mountLivePlates } from './hero-live';
 import {
   approach,
   backOut,
   COLLAPSE_START,
   counterText,
+  type DotPose,
+  dotIntroAt,
+  dotTarget,
+  dotTransform,
   introAt,
+  LAYER_COUNT,
   LAYER_PITCHES,
   layerAt,
   legendProgress,
   MOTION,
-  plateCorner,
   platePose,
   plateTransform,
   type Point,
-  STILL,
-  STILL_POSE,
   stackTarget,
   stackTransform,
   type StackPose,
@@ -45,43 +49,23 @@ export interface HeroStage {
   frame(now: number): void;
   /** 进场从头再播一遍 */
   replayIntro(now: number): void;
-  /** 量图例细线的位置。字体加载完、文字宽度变了要再量一次 */
-  measure(): void;
+  /** 这一屏露在视口里时为 true：板上的 CSS 动画跟着走或停 */
+  setPlaying(playing: boolean): void;
   /** 拆下来，还原成静态帧 */
   destroy(): void;
 }
 
-/** 图例的一行，和它连着的那块板 */
+/** 图例的一行 */
 interface Row {
   layer: number;
   item: HTMLElement;
   button: HTMLButtonElement;
-  line: HTMLElement;
-  dot: HTMLElement;
-  /** 细线在画布上的起点、静态帧里的终点（像素），和终点相对板左角的偏移。没量出来（宽是 0）时不动它 */
-  start?: Point;
-  end?: Point;
-  offset?: Point;
-  width?: number;
 }
 
 function need<T extends Element>(root: ParentNode, selector: string): T {
   const found = root.querySelector<T>(selector);
   if (!found) throw new Error(`首屏的画面里没有 ${selector}`);
   return found;
-}
-
-/** 从这个元素一路加到画布（整摞所在的那一层）的左上角 */
-function offsetWithin(element: HTMLElement, canvas: Element | null): Point {
-  let x = 0;
-  let y = 0;
-  let at = element as HTMLElement | null;
-  while (at && at !== canvas) {
-    x += at.offsetLeft;
-    y += at.offsetTop;
-    at = at.offsetParent as HTMLElement | null;
-  }
-  return { x, y };
 }
 
 export function mountHero(
@@ -95,6 +79,10 @@ export function mountHero(
   const title = need<HTMLElement>(sticky, '[data-hero-title-word]');
   const hint = need<HTMLElement>(sticky, '[data-scroll-hint]');
   const soundDot = need<HTMLElement>(sticky, '[data-sound-dot]');
+  const template = need<HTMLTemplateElement>(
+    sticky,
+    'template[data-hero-live]',
+  );
   const items = [...legend.querySelectorAll<HTMLElement>('[data-hero-row]')];
   if (slabs.length !== 6 || items.length !== 6) {
     throw new Error(
@@ -123,21 +111,40 @@ export function mountHero(
   const rows: Row[] = items.map((item) => {
     const layer = Number(item.dataset.heroRow);
     words[layer] = item.dataset.heroWord ?? '';
-    const line = need<HTMLElement>(item, '[data-hero-line]');
-    const dot = need<HTMLElement>(item, '[data-hero-dot]');
+    const label = need<HTMLElement>(item, '[data-hero-row-label]');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'hero-legend-button';
-    while (item.firstChild && item.firstChild !== line) {
-      button.append(item.firstChild);
-    }
-    item.prepend(button);
+    label.replaceWith(button);
+    button.append(label);
     button.addEventListener('click', () =>
       options.scrollTo(legendProgress(layer)),
     );
-    return { layer, item, button, line, dot };
+    return { layer, item, button };
   });
   const rowOf = (layer: number) => rows.find((row) => row.layer === layer);
+
+  // ---------- 动效版才有的东西（#62）：从模板里拿出来，放到板上、整摞上、图例那一行里 ----------
+  const fragment = document.importNode(template.content, true);
+  const added = [...fragment.querySelectorAll<HTMLElement>('[data-hero-live]')];
+  for (const element of added) {
+    const [kind, index] = (element.dataset.heroLive ?? '').split('-');
+    const place =
+      kind === 'slab'
+        ? slabs[Number(index)]
+        : kind === 'row'
+          ? rowOf(Number(index))?.item
+          : kind === 'stack'
+            ? stack
+            : undefined;
+    if (!place) {
+      throw new Error(`首屏模板里的 ${element.dataset.heroLive} 没有地方放`);
+    }
+    place.append(element);
+  }
+  const ball = need<HTMLElement>(stack, '[data-hero-ball]');
+  stack.dataset.heroAlive = '';
+  const live = mountLivePlates(slabs, styleOf);
 
   // ---------- 第三行大字：读屏读到的一直是原来的字，看到的是会换的那一份 ----------
   const titleNodes = [...title.childNodes];
@@ -169,27 +176,6 @@ export function mountHero(
   counter.hidden = true;
   hint.prepend(counter);
 
-  // ---------- 量图例细线 ----------
-  const canvas = stack.offsetParent;
-  function measure() {
-    for (const row of rows) {
-      const width = row.line.offsetWidth;
-      if (!width) continue;
-      const origin = offsetWithin(row.line, canvas);
-      const start = { x: origin.x, y: origin.y + row.line.offsetHeight / 2 };
-      const end = { x: start.x + width, y: start.y };
-      const corner = plateCorner(
-        STILL_POSE,
-        platePose(row.layer, STILL.gap, 0, 1),
-      );
-      row.start = start;
-      row.end = end;
-      row.width = width;
-      row.offset = { x: end.x - corner.x, y: end.y - corner.y };
-    }
-  }
-  measure();
-
   // ---------- 状态 ----------
   let progress = 0;
   let layer = -1;
@@ -198,9 +184,13 @@ export function mountHero(
   const mountedAt = options.now;
   let introStart = options.now;
   const landed = slabs.map(() => false);
+  let ballLanded = false;
   let lastFrame: number | undefined;
   let pose: StackPose | undefined;
+  let ballPose: DotPose | undefined;
   const pulls = slabs.map(() => 0);
+  /** 板上的东西自己的时间（秒）：只在画帧时走，这一屏看不见时就停住 */
+  let liveSeconds = 0;
 
   function setProgress(next: number) {
     progress = next;
@@ -210,7 +200,6 @@ export function mountHero(
     shownOnce = true;
     layer = nextLayer;
 
-    legend.dataset.lines = layer >= 0 ? 'on' : 'off';
     for (const row of rows) {
       if (layer < 0) delete row.item.dataset.state;
       else row.item.dataset.state = row.layer === layer ? 'on' : 'off';
@@ -234,7 +223,9 @@ export function mountHero(
 
   function frame(now: number) {
     const elapsed =
-      lastFrame === undefined ? 0 : Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame === undefined
+        ? 0
+        : Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     const target = stackTarget(progress, pointer, (now - mountedAt) / 1000);
     const first = pose === undefined;
@@ -287,19 +278,40 @@ export function mountHero(
       style.transform = plateTransform(plate);
       style.opacity = intro < 1 ? String(Math.min(1, intro * 3)) : '';
       style.filter = layer >= 0 && index !== layer ? MOTION.dimmed : '';
-
-      // 图例细线：起点跟着图例那一行，终点跟着这块板的左角
-      const row = rowOf(index);
-      if (!row?.start || !row.end || !row.offset || !row.width) return;
-      const corner = plateCorner(current, plate);
-      const end = { x: corner.x + row.offset.x, y: corner.y + row.offset.y };
-      const dx = end.x - row.start.x;
-      const dy = end.y - row.start.y;
-      styleOf(row.line).transform =
-        `rotate(${Math.atan2(dy, dx)}rad) scaleX(${Math.hypot(dx, dy) / row.width})`;
-      styleOf(row.dot).transform =
-        `translate(${end.x - row.end.x}px, ${end.y - row.end.y}px)`;
     });
+
+    // 黑点：六块板落好以后落下来，停在被抽出来的那一层上（没有时是最上面那块）
+    const ballIn = dotIntroAt(seconds);
+    if (!ballLanded && ballIn >= MOTION.dot.intro.landAt) {
+      ballLanded = true;
+      options.sound.clink(MOTION.dot.clink.pitch, MOTION.dot.clink.volume);
+    }
+    const carrier = layer >= 0 ? layer : LAYER_COUNT - 1;
+    const wanted = dotTarget(carrier, current.gap, pulls[carrier]!, layer >= 0);
+    // 小样里只有高度和沿板面的挪动是慢慢跟过去的；挪到板角、缩小这两样小样是一下子跳过去，这里也慢慢跟（PR 里列了）
+    const follow = (from: number, to: number) =>
+      approach(from, to, MOTION.dot.follow, elapsed);
+    ballPose =
+      ballPose === undefined
+        ? wanted
+        : {
+            x: wanted.x,
+            y: follow(ballPose.y, wanted.y),
+            z: follow(ballPose.z, wanted.z),
+            dx: follow(ballPose.dx, wanted.dx),
+            dy: follow(ballPose.dy, wanted.dy),
+            scale: follow(ballPose.scale, wanted.scale),
+          };
+    const ballStyle = styleOf(ball);
+    ballStyle.transform = dotTransform({
+      ...ballPose,
+      z: ballPose.z + (1 - backOut(ballIn)) * MOTION.dot.dropZ,
+    });
+    ballStyle.opacity = ballIn < 1 ? String(ballIn) : '';
+
+    // 板上一直在动的东西
+    liveSeconds += elapsed;
+    live.frame(liveSeconds);
   }
 
   return {
@@ -314,15 +326,22 @@ export function mountHero(
     replayIntro(now) {
       introStart = now;
       landed.fill(false);
+      ballLanded = false;
     },
-    measure,
+    setPlaying(playing) {
+      if (playing) stack.dataset.heroPlaying = '';
+      else delete stack.dataset.heroPlaying;
+    },
     destroy() {
       unmountToggle();
+      live.destroy();
+      for (const element of added) element.remove();
+      delete stack.dataset.heroAlive;
+      delete stack.dataset.heroPlaying;
       for (const row of rows) {
         row.button.replaceWith(...row.button.childNodes);
         delete row.item.dataset.state;
       }
-      delete legend.dataset.lines;
       title.replaceChildren(...titleNodes);
       counter.remove();
       for (const [element, style] of savedStyles) {

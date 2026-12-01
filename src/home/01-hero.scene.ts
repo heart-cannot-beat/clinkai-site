@@ -31,12 +31,15 @@ export default defineScene(({ sticky, onProgress }) => {
     stage.frame(now);
     frameId = view.requestAnimationFrame(tick);
   };
+  // 板上的 CSS 动画（#62）跟着一起走、一起停
   const start = () => {
     if (frameId === undefined) frameId = view.requestAnimationFrame(tick);
+    stage.setPlaying(true);
   };
   const stop = () => {
     if (frameId !== undefined) view.cancelAnimationFrame(frameId);
     frameId = undefined;
+    stage.setPlaying(false);
   };
   const observer =
     typeof view.IntersectionObserver === 'function'
@@ -66,14 +69,7 @@ export default defineScene(({ sticky, onProgress }) => {
     }
   });
 
-  // 字体加载完，图例的字宽会变：重新量一次细线的起点
-  let alive = true;
-  void sticky.ownerDocument.fonts?.ready.then(() => {
-    if (alive) stage.measure();
-  });
-
   return () => {
-    alive = false;
     stop();
     observer?.disconnect();
     view.removeEventListener('pointermove', onPointer);
