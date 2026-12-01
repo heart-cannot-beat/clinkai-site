@@ -4,6 +4,7 @@
 import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ClockEnvironment } from './clock';
 import type { SceneBuild } from './define';
 import { SCENE_MODE_ATTRIBUTE, type SceneMode } from './mode';
 import {
@@ -12,6 +13,7 @@ import {
   SCENE_READY_ATTRIBUTE,
   STICKY_SELECTOR,
 } from './runtime';
+import { fakeClockEnvironment } from './test-helpers';
 
 interface Binding {
   vars: Record<string, unknown>;
@@ -43,6 +45,8 @@ function setup(options: {
   /** 页面上有哪些场景；不写就是 builds 里的全部 */
   onPage?: string[];
   loadGsap?: () => Promise<GsapBundle>;
+  /** 场景模块要钟时用的假浏览器（#68） */
+  clockEnvironment?: ClockEnvironment;
 }) {
   const document = new Window().document;
   const names = options.onPage ?? Object.keys(options.builds);
@@ -76,6 +80,7 @@ function setup(options: {
       notify = onChange;
     },
     loadGsap,
+    clockEnvironment: options.clockEnvironment,
     report,
   });
 
@@ -256,6 +261,69 @@ describe('开着页面时环境变了', () => {
     expect(page.mode()).toBe('static');
     expect(bindings).toHaveLength(0);
     expect(page.report).not.toHaveBeenCalled();
+  });
+});
+
+describe('绑滚动的屏也能要一个钟（#68）', () => {
+  it('createClock：这一屏自己的钟，看的是自己的固定层；退回静态帧时停掉', async () => {
+    const clock = fakeClockEnvironment();
+    const times: number[] = [];
+    const cleanup = vi.fn();
+    const page = setup({
+      builds: {
+        demo: ({ createClock }) => {
+          createClock().onFrame((time) => times.push(time));
+          return cleanup;
+        },
+      },
+      clockEnvironment: clock.environment,
+    });
+    await page.runtime.apply();
+    expect(page.report).not.toHaveBeenCalled();
+
+    clock.showRatio(1);
+    clock.advance(1000);
+    expect(times.at(-1)).toBeGreaterThan(900);
+    expect(clock.running()).toBe(true);
+
+    await page.switchTo('static');
+
+    expect(clock.running()).toBe(false);
+    expect(clock.watchers()).toEqual({ viewport: 0, page: 0 });
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('运行时没拿到钟要用的环境：整页退回静态帧，报出来', async () => {
+    const page = setup({
+      builds: {
+        demo: ({ createClock }) => {
+          createClock();
+        },
+      },
+    });
+
+    await page.runtime.apply();
+
+    expect(page.mode()).toBe('static');
+    expect(String(page.report.mock.calls[0]?.[0])).toContain('要了一个钟');
+  });
+
+  it('要了钟以后场景模块出错：钟也停掉', async () => {
+    const clock = fakeClockEnvironment();
+    const page = setup({
+      builds: {
+        demo: ({ createClock }) => {
+          createClock();
+          throw new Error('写错了');
+        },
+      },
+      clockEnvironment: clock.environment,
+    });
+
+    await page.runtime.apply();
+
+    expect(page.mode()).toBe('static');
+    expect(clock.watchers()).toEqual({ viewport: 0, page: 0 });
   });
 });
 

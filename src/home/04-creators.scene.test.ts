@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { SCENE_CUE_ATTRIBUTE } from '../media/video';
 import type { SceneMode } from '../scenes/mode';
@@ -20,16 +21,22 @@ import {
   STICKY_SELECTOR,
 } from '../scenes/runtime';
 import { DOT_CLINK, sound } from '../scenes/sound';
-import { withoutSoundToggle } from '../scenes/test-helpers';
+import {
+  fakeClockEnvironment,
+  withoutSoundToggle,
+} from '../scenes/test-helpers';
 import creatorsScene from './04-creators.scene';
 import CreatorsScreen from './CreatorsScreen.astro';
 import {
   CREATORS_CLINK,
+  FEED_DRIFT,
   FEED_IMAGES,
   feedOffset,
   feedTransform,
+  MAIN_FRAME,
   periodOffset,
   planFeed,
+  slotOffset,
 } from './creators-feed';
 
 // 第 4 屏的场景模块（M-05）接到骨架的运行时上：真的 CreatorsScreen、真的 GSAP 内核，
@@ -70,6 +77,8 @@ async function open() {
   let mode: SceneMode = 'motion';
   let notify = () => {};
   const report = vi.fn();
+  // 两侧四列一直慢慢刷用的钟（#68）：视口、页面可见、动画帧都是假的，测试自己推
+  const clock = fakeClockEnvironment();
   const runtime = createSceneRuntime({
     root: document.documentElement,
     scenes,
@@ -81,6 +90,7 @@ async function open() {
       notify = onChange;
     },
     loadGsap: async () => ({ gsap, ScrollTrigger }),
+    clockEnvironment: clock.environment,
     report,
   });
   await runtime.apply();
@@ -92,6 +102,8 @@ async function open() {
     sticky,
     stillSticky,
     report,
+    clock,
+    pause: () => sticky.querySelector<HTMLButtonElement>('button.feed-pause'),
     main: find('[data-feed-main]'),
     period: find('[data-feed-period]'),
     sticker: find('[data-feed-sticker]'),
@@ -177,7 +189,7 @@ describe('往上补的格子', () => {
 });
 
 describe('跟着进度走', () => {
-  it('0 → 0.6：每一列整列往下错开同样多，主视频跟着中间那列走', async () => {
+  it('0 → 0.6：每一列整列往下错开同样多，主视频跟着中间那列走（整个在画布外面的格子接到这一列另一头，#68）', async () => {
     const page = await open();
     const plan = planFeed();
 
@@ -186,9 +198,17 @@ describe('跟着进度走', () => {
       for (const column of plan) {
         const offset = feedOffset(column, progress);
         for (const element of page.column(column.index)) {
+          const top =
+            element === page.main
+              ? MAIN_FRAME.top
+              : parseFloat(element.style.top);
+          const moved = slotOffset(column, top, progress, 0);
           expect(element.style.transform, `进度 ${progress}`).toBe(
-            feedTransform(offset, element !== page.main),
+            feedTransform(moved, element !== page.main),
           );
+          // 画布上看得见的都和整列一起走
+          const y = top + moved;
+          if (y < 900 && y + column.height > 0) expect(moved).toBe(offset);
         }
       }
     }
@@ -261,14 +281,16 @@ describe('跟着进度走', () => {
     expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(false);
   });
 
-  it('进度 1：除了往上补的格子（都在画布上面）和声音开关，和静态帧一模一样', async () => {
+  it('进度 1、钟还没走：除了往上补的格子、暂停按钮和声音开关，和静态帧一模一样', async () => {
     const page = await open();
 
     page.scrub(0.4);
     page.scrub(1);
     const withoutFills = page.sticky.cloneNode(true) as HTMLElement;
-    for (const fill of withoutFills.querySelectorAll('[data-feed-fill]')) {
-      fill.remove();
+    for (const extra of withoutFills.querySelectorAll(
+      '[data-feed-fill], .feed-pause',
+    )) {
+      extra.remove();
     }
     withoutFills.querySelector('video')!.removeAttribute(SCENE_CUE_ATTRIBUTE);
 
@@ -289,15 +311,110 @@ describe('跟着进度走', () => {
   });
 });
 
+describe('两侧四列一直慢慢往上刷（#68）', () => {
+  /** 这一格现在往下错开多少像素（没有 transform 就是 0） */
+  const shift = (element: HTMLElement) =>
+    Number(
+      /translate3d\(0, (-?[\d.]+)px, 0\)/.exec(element.style.transform)?.[1] ??
+        0,
+    );
+  /** 两侧四列里静态帧就有的格子 */
+  const sideStatics = (page: Awaited<ReturnType<typeof open>>) =>
+    [0, 1, 3, 4].flatMap((index) =>
+      page
+        .column(index)
+        .filter((element) => !element.hasAttribute('data-feed-fill')),
+    );
+
+  it('钟六成进了视口才走；句号落下以后两侧四列还在往上走，中间那列和主视频不动', async () => {
+    const page = await open();
+    page.scrub(1);
+    page.clock.advance(1000);
+    expect(sideStatics(page).every((element) => shift(element) === 0)).toBe(
+      true,
+    );
+
+    page.clock.showRatio(1);
+    page.clock.advance(5000);
+
+    for (const index of [0, 1, 3, 4]) {
+      const frame = page
+        .column(index)
+        .find((element) => !element.hasAttribute('data-feed-fill'))!;
+      // 第一帧不算时间：走了 5 秒少一帧
+      expect(shift(frame), `第 ${index} 列`).toBeLessThan(
+        -FEED_DRIFT[index]! * 4.9,
+      );
+      expect(shift(frame), `第 ${index} 列`).toBeGreaterThan(
+        -FEED_DRIFT[index]! * 5.01,
+      );
+    }
+    for (const element of page.column(MAIN_FRAME.column)) {
+      if (element.hasAttribute('data-feed-fill')) continue;
+      expect(element.style.transform).toBe('');
+    }
+    expect(page.main.hasAttribute('style')).toBe(false);
+  });
+
+  it('不在视口里、页面看不见时停住', async () => {
+    const page = await open();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    page.clock.advance(1000);
+    const at = sideStatics(page).map(shift);
+
+    page.clock.showRatio(0);
+    page.clock.advance(3000);
+    expect(sideStatics(page).map(shift)).toEqual(at);
+
+    page.clock.showRatio(1);
+    page.clock.setPageVisible(false);
+    page.clock.advance(3000);
+    expect(sideStatics(page).map(shift)).toEqual(at);
+  });
+
+  it('暂停按钮：放在左下角那一块里，平时看不见；按下停住、名称换成「继续播放」，再按接着走', async () => {
+    const page = await open();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    page.clock.advance(1000);
+    const button = page.pause()!;
+
+    expect(button.closest('[data-feed-caption]')).not.toBeNull();
+    expect(button.type).toBe('button');
+    expect(button.textContent).toBe(CREATORS_PAUSE_LABEL);
+
+    button.click();
+    expect(button.textContent).toBe(CREATORS_RESUME_LABEL);
+    const at = sideStatics(page).map(shift);
+    page.clock.advance(3000);
+    expect(sideStatics(page).map(shift)).toEqual(at);
+
+    // 暂停时跟着滚动的那一段照常
+    page.scrub(0.3);
+    expect(sideStatics(page).map(shift)).not.toEqual(at);
+    page.scrub(1);
+
+    button.click();
+    expect(button.textContent).toBe(CREATORS_PAUSE_LABEL);
+    page.clock.advance(1000);
+    expect(sideStatics(page).map(shift)).not.toEqual(at);
+  });
+});
+
 describe('退回静态帧', () => {
-  it('换到静态帧：补的格子拿掉，样式和视频的属性都放回去，和接入前一模一样', async () => {
+  it('换到静态帧：补的格子和暂停按钮拿掉，钟停掉，样式和视频的属性都放回去，和接入前一模一样', async () => {
     const page = await open();
     page.scrub(0.8);
+    page.clock.showRatio(1);
+    page.clock.advance(4000);
 
     await page.switchTo('static');
 
     expect(page.sticky.innerHTML).toBe(page.stillSticky);
     expect(page.scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(false);
+    expect(page.clock.running()).toBe(false);
+    expect(page.clock.watchers()).toEqual({ viewport: 0, page: 0 });
   });
 
   it('换回动效：重新建好，又从当前进度摆起', async () => {

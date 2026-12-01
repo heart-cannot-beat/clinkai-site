@@ -4,7 +4,11 @@
 // 按时间自己播的场景（defineClockScene，W-01 加）不建时间线，给它一个自己的钟（clock.ts）；
 // 一页上全是这种场景时不加载 GSAP。
 // 浏览器里的接线在 start.ts；这个文件不直接碰 window，方便测试。
-import { createSceneClock, type ClockEnvironment } from './clock';
+import {
+  createSceneClock,
+  type ClockEnvironment,
+  type SceneClock,
+} from './clock';
 import {
   isClockScene,
   type ClockScene,
@@ -111,11 +115,12 @@ function bindClockScene(
   }
 }
 
-/** 给一个场景建时间线、绑进度，再交给场景模块往上加东西 */
+/** 给一个场景建时间线、绑进度，再交给场景模块往上加东西；场景模块要的钟，退回静态帧时先停掉 */
 function bindScene(
   gsap: Gsap,
   scene: HTMLElement,
   build: SceneBuild,
+  environment: ClockEnvironment | undefined,
 ): (() => void) | void {
   const name = sceneName(scene);
   if (isClockShell(scene)) {
@@ -146,23 +151,47 @@ function bindScene(
     0,
   );
 
-  const cleanup = build({
-    sticky,
-    gsap,
-    timeline,
-    onProgress(render) {
-      renders.push(render);
-      render(state.progress);
-    },
-  });
+  const clocks: SceneClock[] = [];
+  const stopClocks = () => {
+    for (const clock of clocks) clock.destroy();
+  };
+  let cleanup: (() => void) | void;
+  try {
+    cleanup = build({
+      sticky,
+      gsap,
+      timeline,
+      onProgress(render) {
+        renders.push(render);
+        render(state.progress);
+      },
+      createClock() {
+        if (!environment) {
+          throw new Error(
+            `场景「${name}」要了一个钟，运行时没有拿到钟要用的环境`,
+          );
+        }
+        const clock = createSceneClock(sticky, environment);
+        clocks.push(clock);
+        return clock;
+      },
+    });
 
-  const length = timeline.duration();
-  if (length > 1.000001) {
-    throw new Error(
-      `场景「${name}」的时间线总长是 ${length}，超过了 1：位置和时长要按进度（0 到 1）写`,
-    );
+    const length = timeline.duration();
+    if (length > 1.000001) {
+      throw new Error(
+        `场景「${name}」的时间线总长是 ${length}，超过了 1：位置和时长要按进度（0 到 1）写`,
+      );
+    }
+  } catch (error) {
+    stopClocks();
+    throw error;
   }
-  return cleanup;
+  if (clocks.length === 0) return cleanup;
+  return () => {
+    stopClocks();
+    cleanup?.();
+  };
 }
 
 export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
@@ -231,7 +260,12 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
                 `场景「${sceneName(scene)}」是绑滚动进度的（defineScene），Scene 却加了 clock`,
               );
             }
-            cleanup = bindScene(bundle.gsap, scene, definition);
+            cleanup = bindScene(
+              bundle.gsap,
+              scene,
+              definition,
+              options.clockEnvironment,
+            );
           }
           if (cleanup) cleanups.push(cleanup);
           scene.setAttribute(SCENE_READY_ATTRIBUTE, '');

@@ -5,10 +5,12 @@ import screenSource from './CreatorsScreen.astro?raw';
 import {
   CENTER_FRAMES,
   CREATORS_TIMING,
+  FEED_DRIFT,
   FEED_GAP,
   FEED_IMAGES,
   FEED_STRETCH,
   FEED_TRAVEL,
+  feedLoop,
   feedOffset,
   feedTransform,
   MAIN_FRAME,
@@ -20,6 +22,7 @@ import {
   planFeed,
   SIDE_FRAMES,
   SIDE_SIZE,
+  slotOffset,
   videoCued,
   type FeedColumn,
 } from './creators-feed';
@@ -155,16 +158,19 @@ describe('0 → 0.6：五列往上快刷，到 0.6 停在静态帧的位置', ()
     }
   });
 
-  it('补的格子都用得上：进度 0 时都至少露出一点；再往上一格就永远看不见了', () => {
+  it('补的格子都用得上：进度 0 时都至少露出一点；再往上补，只为首尾接上的地方不重样（#68）', () => {
     for (const column of plan) {
-      for (const fill of column.fills) {
-        expect(extent(column, fill.top, column.travel).bottom).toBeGreaterThan(
-          0,
-        );
+      const seen = column.fills.filter(
+        (fill) => extent(column, fill.top, column.travel).bottom > 0,
+      );
+      const extra = column.fills.slice(seen.length);
+      // 露出来的在前面，多补的接在后面
+      expect(column.fills.slice(0, seen.length)).toEqual(seen);
+      if (FEED_DRIFT[column.index] === 0) expect(extra).toEqual([]);
+      // 多补的格子少一格，首尾接上的地方就重样了
+      for (let count = seen.length; count < column.fills.length; count++) {
+        expect(column.fills[count - 1]!.file).toBe(column.frames.at(-1)!.file);
       }
-      const next = column.fills.at(-1)!.top - column.pitch;
-
-      expect(extent(column, next, column.travel).bottom).toBeLessThanOrEqual(0);
     }
   });
 });
@@ -210,6 +216,116 @@ describe('补的内容：现有的 9 张达人画面轮流补，不加新图', (
 
     expect(pebbles).toHaveLength(1);
     expect(pebbles[0]!.column).not.toBe(MAIN_FRAME.column);
+  });
+});
+
+describe('两侧四列一直慢慢往上刷（#68）', () => {
+  const plan = planFeed();
+  const sides = plan.filter((column) => FEED_DRIFT[column.index] !== 0);
+  /** 0 到 120 秒，每秒 30 帧 */
+  const seconds = steps(0, 120, 120 * 30);
+  /** 这一列每一格在这个进度、这一秒的顶边，从上往下排好 */
+  const tops = (column: FeedColumn, progress: number, at: number) =>
+    [...column.fills, ...column.frames]
+      .map((slot) => slot.top + slotOffset(column, slot.top, progress, at))
+      .sort((a, b) => a - b);
+
+  it('两侧四列每秒往上走 20 到 28 像素，各不相同；中间那列不走', () => {
+    expect(sides.map((column) => column.index)).toEqual([0, 1, 3, 4]);
+    const speeds = sides.map((column) => FEED_DRIFT[column.index]);
+    for (const speed of speeds) {
+      expect(speed).toBeGreaterThanOrEqual(20);
+      expect(speed).toBeLessThanOrEqual(28);
+    }
+    expect(new Set(speeds).size).toBe(4);
+    expect(FEED_DRIFT[MAIN_FRAME.column]).toBe(0);
+  });
+
+  it('时间 0 时和原来一样：画布上看得见的格子都只按进度错开', () => {
+    for (const column of plan) {
+      for (const progress of steps(0, 1, 50)) {
+        const offset = feedOffset(column, progress);
+        for (const slot of [...column.fills, ...column.frames]) {
+          const moved = slotOffset(column, slot.top, progress, 0);
+          const { top, bottom } = extent(column, slot.top, moved);
+          if (bottom > 0 && top < CANVAS_HEIGHT) expect(moved).toBe(offset);
+        }
+      }
+    }
+  });
+
+  it('中间那列和时间无关：0.6 以后停在静态帧的位置', () => {
+    const center = plan[MAIN_FRAME.column]!;
+    for (const at of [0, 7, 60, 3600]) {
+      expect(slotOffset(center, MAIN_FRAME.top, 0.8, at)).toBe(0);
+      expect(slotOffset(center, MAIN_FRAME.top, 0.3, at)).toBe(
+        feedOffset(center, 0.3),
+      );
+    }
+  });
+
+  it('句号落下以后也在走：每秒往上走 FEED_DRIFT 那么多', () => {
+    for (const column of sides) {
+      const top = column.frames[0]!.top;
+      const step =
+        slotOffset(column, top, 1, 1) - slotOffset(column, top, 1, 0);
+      expect(step).toBeCloseTo(-FEED_DRIFT[column.index], 9);
+    }
+  });
+
+  it('刷不完：任何时候每一列都盖满画布，格子之间只空 20px，进度不管是多少', () => {
+    for (const column of sides) {
+      for (const progress of [0, 0.3, 0.6, 1]) {
+        for (const at of seconds.filter((_, i) => i % 7 === 0)) {
+          const all = tops(column, progress, at);
+          for (let i = 1; i < all.length; i++) {
+            expect(all[i]! - all[i - 1]!).toBeCloseTo(column.pitch, 6);
+          }
+          const label = `第 ${column.index} 列，进度 ${progress}，${at} 秒`;
+          expect(extent(column, all[0]!, 0).top, label).toBeLessThanOrEqual(0);
+          expect(
+            extent(column, all.at(-1)!, 0).bottom,
+            label,
+          ).toBeGreaterThanOrEqual(CANVAS_HEIGHT);
+        }
+      }
+    }
+  });
+
+  it('只往上走：一格往下挪，只会是走出画布上沿的那一下整圈接到画布下面', () => {
+    for (const column of sides) {
+      const loop = feedLoop(column);
+      for (const slot of [...column.fills, ...column.frames]) {
+        for (let i = 1; i < seconds.length; i++) {
+          const before =
+            slot.top + slotOffset(column, slot.top, 1, seconds[i - 1]!);
+          const after = slot.top + slotOffset(column, slot.top, 1, seconds[i]!);
+          if (after <= before) continue;
+          const label = `第 ${column.index} 列，${seconds[i]} 秒`;
+          // 不接的话这一帧本该在的地方：已经整个在画布上面了
+          expect(extent(column, after - loop, 0).bottom, label).toBeLessThan(0);
+          // 接过去以后整个在画布下面
+          expect(extent(column, after, 0).top, label).toBeGreaterThan(
+            CANVAS_HEIGHT,
+          );
+        }
+      }
+    }
+  });
+
+  it('一圈里挨着的两格不重样，首尾接上的地方也一样', () => {
+    for (const column of sides) {
+      const files = [...column.fills]
+        .reverse()
+        .concat(column.frames)
+        .map((slot) => slot.file);
+      for (let i = 0; i < files.length; i++) {
+        expect(files[i], `第 ${column.index} 列`).not.toBe(
+          files[(i + 1) % files.length],
+        );
+      }
+      expect(feedLoop(column)).toBe(files.length * column.pitch);
+    }
   });
 });
 
