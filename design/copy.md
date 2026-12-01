@@ -69,6 +69,7 @@
 
 - 03 广告那块板轮流出现的图：`acme_moon`、`pebble_trumpet`、`halfmile_dandelion`、`dawn_alarm`
 - 05 内容那块板四宫格里的图：`dew_dots`、`nibbl_tv`、`field_deer`、`dawn_sun`
+- 左下角暂停键的名称（按钮的无障碍名称，鼠标停上去也会显示；12-01 加，#70）：在播时是「暂停这一屏的动画」，停住时是「继续播放」
 
 ## 02 版本墙 · 自己翻新
 

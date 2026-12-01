@@ -78,28 +78,4 @@ const keyVisualStart = keyVisualStartTransform(
   ) {
     overflow: hidden;
   }
-
-  /* 暂停按钮（场景模块放进计数块，只在动效模式下有）：平时看不见，键盘聚焦到它时才显示 */
-  :global(.wall-pause) {
-    position: absolute;
-    right: 14px;
-    top: 10px;
-    padding: 4px 12px;
-    border: 1px solid var(--outline-button);
-    border-radius: var(--radius-pill);
-    background: var(--paper-light);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-nav);
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  :global(.wall-pause:focus) {
-    opacity: 1;
-    pointer-events: auto;
-  }
 </style>

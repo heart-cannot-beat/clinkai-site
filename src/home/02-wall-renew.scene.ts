@@ -6,7 +6,8 @@
 // 另外三件事：
 // - 图片：第 2、3 轮那两面的图一开始不下载（藏着、延迟加载）。钟开始走（进场一开始）就改成立即加载，
 //   每一面的图都下载、解码完了，记下是这一屏的哪个时刻到的；轮到哪一格翻、它的图还没到，这一格先不翻。
-// - 暂停：计数块里放一个按钮，平时看不见，键盘聚焦到它时才显示（design/motion.md「要能停下来」）。
+// - 暂停：一个一直看得见的暂停键（src/scenes/pause.ts，#70；design/motion.md「要能停下来」），
+//   放在左下角计数块的右上角（别的屏放在圆点右边，这一屏那里是计数块的大数字）。
 // - 左下角圆点换成全站同一个声音开关（M-10）；这一屏不响。
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import {
@@ -16,6 +17,7 @@ import {
   renewVersionsCaption,
 } from '../data/wall';
 import { defineClockScene } from '../scenes/define';
+import { mountPauseKey } from '../scenes/pause';
 import { mountSoundToggle, sound } from '../scenes/sound';
 import type { RenewMotionData } from '../wall/renew';
 import {
@@ -337,29 +339,23 @@ export default defineClockScene(({ sticky, clock }) => {
     drawCounter(frame);
   });
 
-  // ---- 暂停按钮：放在计数块里，平时看不见，键盘聚焦到它时才显示 ----
-  const pause = live.ownerDocument.createElement('button');
-  pause.type = 'button';
-  pause.className = 'wall-pause';
-  const label = () => (clock.paused ? RENEW_RESUME_LABEL : RENEW_PAUSE_LABEL);
-  pause.textContent = label();
-  pause.addEventListener('click', () => {
-    if (clock.paused) clock.resume();
-    else clock.pause();
-    pause.textContent = label();
-  });
-  counter.append(pause);
-
   // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
   // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
   const unmountToggle = mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
     decorative: true,
   });
+  // 暂停键（#70）：一直看得见。左下角圆点右边是计数块的大数字，所以放进计数块的右上角。按下停钟，再按接着走
+  const unmountPause = mountPauseKey(
+    soundDot,
+    clock,
+    { pause: RENEW_PAUSE_LABEL, resume: RENEW_RESUME_LABEL },
+    { inside: counter },
+  );
 
-  // 退回静态帧：样式、文字、藏着的面都放回去，按钮拿掉，开关换回圆点
+  // 退回静态帧：样式、文字、藏着的面都放回去，暂停键拿掉，开关换回圆点
   return () => {
     unmountToggle();
-    pause.remove();
+    unmountPause();
     tiles.forEach((_, index) => {
       restoreTile(index);
       showFace(index, 0);

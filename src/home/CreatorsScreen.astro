@@ -80,7 +80,7 @@ import Screen from './Screen.astro';
       </figcaption>
     </figure>
     <span class="period" aria-hidden="true" data-feed-period></span>
-    <div class="caption" data-feed-caption>
+    <div class="caption">
       <SectionLabel as="h2">04 / 达人营销 · 示例内容</SectionLabel>
       <p>
         <span lang="en">FROM CHINA TO EVERY FEED.</span>{' '}
@@ -216,36 +216,6 @@ import Screen from './Screen.astro';
   .caption p {
     margin: 0;
     font-size: var(--text-body);
-  }
-
-  /* 暂停按钮（#68，场景模块放进左下角这一块，只在动效模式下有）：两侧的列一直慢慢往上刷，要能停。
-     平时看不见，键盘聚焦到它时才显示。按钮是纸色，框画在按钮外面、落在深色底上，要换成纸色才看得见 */
-  :global(.feed-pause) {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 12px);
-    padding: 4px 12px;
-    border: 1px solid var(--outline-button);
-    border-radius: var(--radius-pill);
-    background: var(--paper-light);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-nav);
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  :global(.feed-pause:focus) {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  :global(.feed-pause:focus-visible) {
-    outline-color: var(--paper-light);
   }
 
   /* 动效模式下 GSAP 还没下载完、时间线还没建好的那一小会儿（docs/scenes.md 第 3 步）：

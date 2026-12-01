@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HERO_PAUSE_LABEL, HERO_RESUME_LABEL } from '../data/hero';
 import type { Sound } from '../scenes/sound';
 import HeroScreen from './HeroScreen.astro';
 import { legendProgress, STILL_POSE, stackTransform } from './hero-motion';
@@ -490,6 +491,71 @@ describe('板上一直在动的东西（#62）', () => {
     stage.setProgress(legendProgress(2));
     play(2500, 6000);
     expect(ball().style.transform).toMatch(/scale\(0\.6\)$/);
+  });
+});
+
+describe('暂停键（#70）', () => {
+  const pauseKey = () => $('button.pause-key');
+  /** 从 from 毫秒一帧一帧画到 to 毫秒（60 帧） */
+  const play = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 1000 / 60) stage.frame(now);
+  };
+  /** 一直在动的那些东西现在的样子：品牌、达人那几层、整摞的姿态 */
+  const moving = () => ({
+    brand: $('[data-hero-brand]').textContent,
+    reels: $$('[data-hero-reel]').map((reel) => reel.style.transform),
+    stack: $('[data-hero-stack]').style.transform,
+  });
+
+  it('一直看得见，在左下角圆点右边、声音开关后面；名称照 copy.md', () => {
+    expect(pauseKey().previousElementSibling?.className).toBe('sound-toggle');
+    expect(pauseKey().getAttribute('aria-label')).toBe(HERO_PAUSE_LABEL);
+    expect(pauseKey().dataset.state).toBe('playing');
+    expect(pauseKey().getAttribute('tabindex')).toBeNull();
+  });
+
+  it('按下：板上的内容、整摞的摆动和浮动、板上的 CSS 动画都停住；滚动照常；再按接着走', () => {
+    const stack = $('[data-hero-stack]');
+    stage.setPlaying(true);
+    play(0, 1000);
+
+    pauseKey().click();
+    expect(pauseKey().getAttribute('aria-label')).toBe(HERO_RESUME_LABEL);
+    expect(pauseKey().dataset.state).toBe('paused');
+    expect(stack.dataset.heroPlaying).toBeUndefined();
+    // 露在视口里的信号再来一次，也不会让 CSS 动画走起来
+    stage.setPlaying(true);
+    expect(stack.dataset.heroPlaying).toBeUndefined();
+
+    // 停下来那一刻还在往目标跟，等它跟上
+    play(1000, 4000);
+    const frozen = moving();
+    play(4000, 10_000);
+    expect(moving()).toEqual(frozen);
+
+    // 滚动照常：换层、计数
+    stage.setProgress(legendProgress(2));
+    expect($('.hero-count').textContent).toBe('03 / 06');
+    stage.setProgress(0);
+
+    pauseKey().click();
+    expect(pauseKey().getAttribute('aria-label')).toBe(HERO_PAUSE_LABEL);
+    expect(stack.dataset.heroPlaying).toBe('');
+    play(10_000, 13_000);
+    expect(moving().brand).not.toBe(frozen.brand);
+  });
+
+  it('不在视口里时 CSS 动画照样停；回来时没按暂停才走', () => {
+    const stack = $('[data-hero-stack]');
+    stage.setPlaying(false);
+    expect(stack.dataset.heroPlaying).toBeUndefined();
+    stage.setPlaying(true);
+    expect(stack.dataset.heroPlaying).toBe('');
+  });
+
+  it('拆下来时拿掉', () => {
+    stage.destroy();
+    expect($$('button.pause-key')).toHaveLength(0);
   });
 });
 

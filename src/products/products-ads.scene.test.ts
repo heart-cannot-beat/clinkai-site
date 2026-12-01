@@ -118,9 +118,11 @@ async function open() {
       frontStacks.findIndex((stack) =>
         stack.style.transform.startsWith('translate(720.0px'),
       ),
+    /** 按名称找按钮：有字的按字，暂停键（#70）按 aria-label */
     button: (label: string) =>
       [...sticky.querySelectorAll<HTMLButtonElement>('button')].find(
-        (button) => button.textContent === label,
+        (button) =>
+          (button.getAttribute('aria-label') ?? button.textContent) === label,
       ),
     /** 整个进了视口，钟开始走，推到这一屏自己的时间 time（每帧 10 毫秒） */
     start(time: number) {
@@ -152,7 +154,7 @@ async function open() {
 }
 
 describe('第 2 屏接到骨架上', () => {
-  it('不加载 GSAP；场景建好，说明换成动效版那一句，按钮位里有上一个、下一个产品和暂停三个按钮', async () => {
+  it('不加载 GSAP；场景建好，说明换成动效版那一句；按钮位里有上一个、下一个产品，暂停键在左下角圆点右边（#70）', async () => {
     const page = await open();
 
     expect(page.report).not.toHaveBeenCalled();
@@ -163,7 +165,12 @@ describe('第 2 屏接到骨架上', () => {
       [...page.sticky.querySelectorAll('[data-screen-controls] button')].map(
         (button) => button.textContent,
       ),
-    ).toEqual([ADS_PREVIOUS_LABEL, ADS_NEXT_LABEL, PRODUCTS_PAUSE_LABEL]);
+    ).toEqual([ADS_PREVIOUS_LABEL, ADS_NEXT_LABEL]);
+    const pause = page.button(PRODUCTS_PAUSE_LABEL)!;
+    expect(pause.className).toBe('pause-key');
+    expect(pause.previousElementSibling?.hasAttribute('data-sound-dot')).toBe(
+      true,
+    );
   });
 
   it('没进视口之前、开头的 1500ms：就是静态帧，Halfmile 在中间', async () => {
@@ -227,7 +234,7 @@ describe('第 2 屏接到骨架上', () => {
 
     const pause = page.button(PRODUCTS_PAUSE_LABEL)!;
     pause.click();
-    expect(pause.textContent).toBe(PRODUCTS_RESUME_LABEL);
+    expect(pause.getAttribute('aria-label')).toBe(PRODUCTS_RESUME_LABEL);
     page.fake.advance(5000, 10);
     page.handFrames(1000);
     expect(page.frontStacks.map((stack) => stack.style.transform)).toEqual(
@@ -235,7 +242,7 @@ describe('第 2 屏接到骨架上', () => {
     );
 
     pause.click();
-    expect(pause.textContent).toBe(PRODUCTS_PAUSE_LABEL);
+    expect(pause.getAttribute('aria-label')).toBe(PRODUCTS_PAUSE_LABEL);
     page.fake.advance(move, 10);
     expect(page.middle()).toBe(ACME);
   });

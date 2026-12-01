@@ -4,7 +4,9 @@
 // 拆下来时一样不剩地还原成静态帧，HTML 和挂上去之前一字不差。
 // 静态帧（HeroScreen.astro）因此和设计稿一样：没有这几样东西，手机和「减少动态效果」下也就没有。
 // 公式在 hero-motion.ts，板上的内容在 hero-live.ts；什么时候画下一帧、滚动和鼠标怎么接进来在 01-hero.scene.ts。
+import { HERO_PAUSE_LABEL, HERO_RESUME_LABEL } from '../data/hero';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
+import { mountPauseKey } from '../scenes/pause';
 import { mountSoundToggle, type Sound } from '../scenes/sound';
 import { mountLivePlates } from './hero-live';
 import {
@@ -102,6 +104,33 @@ export function mountHero(
     SOUND_TOGGLE_LABEL,
   );
 
+  // ---------- 暂停键（#70）：板上一直在动的内容、整摞的摆动和浮动停住；滚动、鼠标视差照常 ----------
+  /** 这一屏露在视口里（场景说的） */
+  let playing = false;
+  let paused = false;
+  /** 板上的 CSS 动画：露在视口里、又没按暂停时才走 */
+  const showPlaying = () => {
+    if (playing && !paused) stack.dataset.heroPlaying = '';
+    else delete stack.dataset.heroPlaying;
+  };
+  const unmountPause = mountPauseKey(
+    soundDot,
+    {
+      get paused() {
+        return paused;
+      },
+      pause() {
+        paused = true;
+        showPlaying();
+      },
+      resume() {
+        paused = false;
+        showPlaying();
+      },
+    },
+    { pause: HERO_PAUSE_LABEL, resume: HERO_RESUME_LABEL },
+  );
+
   // ---------- 图例：每一行的编号和名字包进按钮，点了滚到那一层 ----------
   const words: string[] = [];
   const rows: Row[] = items.map((item) => {
@@ -190,7 +219,10 @@ export function mountHero(
   let pose: StackPose | undefined;
   let ballPose: DotPose | undefined;
   const pulls = slabs.map(() => 0);
-  /** 板上的东西自己的时间（秒）：只在画帧时走，这一屏看不见时就停住 */
+  /**
+   * 一直在动的东西自己的时间（秒）：板上的内容、整摞的摆动和浮动都按它走。
+   * 只在画帧时走，这一屏看不见时停住；按了暂停也停住（#70）
+   */
   let liveSeconds = 0;
 
   function setProgress(next: number) {
@@ -228,8 +260,9 @@ export function mountHero(
         ? 0
         : Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
+    if (!paused) liveSeconds += elapsed;
     const sinceMount = (now - mountedAt) / 1000;
-    const target = stackTarget(progress, pointer, sinceMount);
+    const target = stackTarget(progress, pointer, liveSeconds);
     const first = pose === undefined;
     const current: StackPose = first
       ? { ...target }
@@ -294,7 +327,6 @@ export function mountHero(
     styleOf(ball).transform = dotTransform(ballPose);
 
     // 板上一直在动的东西
-    liveSeconds += elapsed;
     live.frame(liveSeconds);
   }
 
@@ -307,12 +339,13 @@ export function mountHero(
       pointer = { x, y };
     },
     frame,
-    setPlaying(playing) {
-      if (playing) stack.dataset.heroPlaying = '';
-      else delete stack.dataset.heroPlaying;
+    setPlaying(next) {
+      playing = next;
+      showPlaying();
     },
     destroy() {
       unmountToggle();
+      unmountPause();
       live.destroy();
       for (const element of added) element.remove();
       fade.replaceWith(stack);
