@@ -195,53 +195,42 @@ describe('声音（开着时）', () => {
     expect(clinks).toEqual([]);
   });
 
-  it('进场：每块板落位时响一声，从下往上；最后黑点落下来，低一个八度（#62）', () => {
-    for (let now = 0; now <= 2000; now += 16) stage.frame(now);
+  it('进场不响：板和黑点不落下来，也就没有落地那几声（#66）', () => {
+    for (let now = 0; now <= 3000; now += 16) stage.frame(now);
 
-    expect(clinks.map(([pitch]) => pitch)).toEqual([
-      1,
-      9 / 8,
-      5 / 4,
-      3 / 2,
-      5 / 3,
-      2,
-      0.5,
-    ]);
-    expect(clinks.at(-1)).toEqual([0.5, 0.55]);
+    expect(clinks).toEqual([]);
   });
 
-  it('进场再播一遍，就再响一遍', () => {
-    for (let now = 0; now <= 2000; now += 16) stage.frame(now);
-    stage.replayIntro(2000);
-    for (let now = 2000; now <= 4000; now += 16) stage.frame(now);
-
-    expect(clinks).toHaveLength(14);
+  it('没有「进场再播一遍」：打开声音不重播（#66）', () => {
+    expect('replayIntro' in stage).toBe(false);
   });
 });
 
 describe('逐帧画', () => {
   const slabs = () => $$('[data-hero-slab]');
 
-  it('进场之前六块板都看不见，落定以后完全不透明', () => {
-    stage.frame(0);
-    expect(slabs().map((slab) => slab.style.opacity)).toEqual([
-      '0',
-      '0',
-      '0',
-      '0',
-      '0',
-      '0',
-    ]);
+  it('进场不飞下来（#66）：第一帧每块板和黑点已经在原位，整摞连同黑点一起 0.4 秒淡入', () => {
+    const ball = $('[data-hero-ball]');
+    const fade = $('[data-hero-fade]');
 
-    for (let now = 0; now <= 3000; now += 16) stage.frame(now);
-    expect(slabs().map((slab) => slab.style.opacity)).toEqual([
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-    ]);
+    // 淡入的是套在整摞外面的那一层，不是每块板：半透明的板叠在一起会透出底下几块
+    expect($('[data-hero-stack]').parentElement).toBe(fade);
+    stage.frame(0);
+    const plates = slabs().map((slab) => slab.style.transform);
+    const dot = ball.style.transform;
+    expect(fade.style.opacity).toBe('0');
+
+    stage.frame(200);
+    expect(fade.style.opacity).toBe('0.5');
+
+    for (let now = 200; now <= 3000; now += 16) stage.frame(now);
+    expect(fade.style.opacity).toBe('');
+    expect([...slabs(), ball].map((element) => element.style.opacity)).toEqual(
+      Array(7).fill(''),
+    );
+    // 淡入前后位置一样：没有从上方落下来的那一段
+    expect(slabs().map((slab) => slab.style.transform)).toEqual(plates);
+    expect(ball.style.transform).toBe(dot);
   });
 
   it('炸开时，整摞的样子和静态帧一样（没有鼠标、还没开始摆）', () => {
@@ -492,13 +481,10 @@ describe('板上一直在动的东西（#62）', () => {
     expect(stack.dataset.heroPlaying).toBeUndefined();
   });
 
-  it('黑点：进场时看不见，板落好以后落下来；抽出某一层时缩成 0.6 倍', () => {
+  it('黑点：停在最上面那块板上，原大；抽出某一层时缩成 0.6 倍', () => {
     const ball = () => $('[data-hero-ball]');
 
-    stage.frame(0);
-    expect(ball().style.opacity).toBe('0');
     play(0, 2500);
-    expect(ball().style.opacity).toBe('');
     expect(ball().style.transform).toMatch(/scale\(1\)$/);
 
     stage.setProgress(legendProgress(2));

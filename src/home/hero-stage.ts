@@ -8,15 +8,13 @@ import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { mountSoundToggle, type Sound } from '../scenes/sound';
 import { mountLivePlates } from './hero-live';
 import {
+  appearAt,
   approach,
-  backOut,
   COLLAPSE_START,
   counterText,
   type DotPose,
-  dotIntroAt,
   dotTarget,
   dotTransform,
-  introAt,
   LAYER_COUNT,
   LAYER_PITCHES,
   layerAt,
@@ -32,7 +30,7 @@ import {
 
 export interface HeroStageOptions {
   sound: Sound;
-  /** 挂上去的时刻（毫秒，和 requestAnimationFrame 给的时间是同一个钟）：进场从这时开始 */
+  /** 挂上去的时刻（毫秒，和 requestAnimationFrame 给的时间是同一个钟）：整摞从这时开始淡入 */
   now: number;
   /** 点图例的某一行时，滚到这一屏的这个进度 */
   scrollTo(progress: number): void;
@@ -47,8 +45,6 @@ export interface HeroStage {
   setPointer(x: number, y: number): void;
   /** 画一帧。now 是毫秒 */
   frame(now: number): void;
-  /** 进场从头再播一遍 */
-  replayIntro(now: number): void;
   /** 这一屏露在视口里时为 true：板上的 CSS 动画跟着走或停 */
   setPlaying(playing: boolean): void;
   /** 拆下来，还原成静态帧 */
@@ -146,6 +142,14 @@ export function mountHero(
   stack.dataset.heroAlive = '';
   const live = mountLivePlates(slabs, styleOf);
 
+  // ---------- 进场淡入用的一层（#66） ----------
+  // 透明度不能加在每块板上：半透明的板叠在一起，会透出底下几块；也不能加在整摞上：整摞是 preserve-3d，
+  // 透明度会把它压平。所以挂上去时在整摞外面临时套一层（样式在 HeroScreen.astro），淡入的是这一层
+  const fade = document.createElement('div');
+  fade.dataset.heroFade = '';
+  stack.replaceWith(fade);
+  fade.append(stack);
+
   // ---------- 第三行大字：读屏读到的一直是原来的字，看到的是会换的那一份 ----------
   const titleNodes = [...title.childNodes];
   const still = title.textContent ?? '';
@@ -182,9 +186,6 @@ export function mountHero(
   let shownOnce = false;
   let pointer: Point = { x: 0, y: 0 };
   const mountedAt = options.now;
-  let introStart = options.now;
-  const landed = slabs.map(() => false);
-  let ballLanded = false;
   let lastFrame: number | undefined;
   let pose: StackPose | undefined;
   let ballPose: DotPose | undefined;
@@ -227,7 +228,8 @@ export function mountHero(
         ? 0
         : Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
-    const target = stackTarget(progress, pointer, (now - mountedAt) / 1000);
+    const sinceMount = (now - mountedAt) / 1000;
+    const target = stackTarget(progress, pointer, sinceMount);
     const first = pose === undefined;
     const current: StackPose = first
       ? { ...target }
@@ -256,36 +258,23 @@ export function mountHero(
     pose = current;
     styleOf(stack).transform = stackTransform(current);
 
-    const seconds = (now - introStart) / 1000;
+    // 进场（#66）：不从上方飞下来，整摞连同黑点在原地一起淡入，不响
+    const appear = appearAt(sinceMount);
+    styleOf(fade).opacity =
+      appear < 1 ? String(Math.round(appear * 1000) / 1000) : '';
     slabs.forEach((slab, index) => {
-      const intro = introAt(seconds, index);
-      if (!landed[index] && intro >= MOTION.intro.landAt) {
-        landed[index] = true;
-        options.sound.clink(LAYER_PITCHES[index], 0.42);
-      }
       const wanted = index === layer ? 1 : 0;
       pulls[index] = first
         ? wanted
         : approach(pulls[index]!, wanted, MOTION.follow.pull, elapsed);
-      const plate = platePose(
-        index,
-        current.gap,
-        pulls[index]!,
-        backOut(intro),
-      );
+      const plate = platePose(index, current.gap, pulls[index]!);
 
       const style = styleOf(slab);
       style.transform = plateTransform(plate);
-      style.opacity = intro < 1 ? String(Math.min(1, intro * 3)) : '';
       style.filter = layer >= 0 && index !== layer ? MOTION.dimmed : '';
     });
 
-    // 黑点：六块板落好以后落下来，停在被抽出来的那一层上（没有时是最上面那块）
-    const ballIn = dotIntroAt(seconds);
-    if (!ballLanded && ballIn >= MOTION.dot.intro.landAt) {
-      ballLanded = true;
-      options.sound.clink(MOTION.dot.clink.pitch, MOTION.dot.clink.volume);
-    }
+    // 黑点：停在被抽出来的那一层上（没有时是最上面那块）
     const carrier = layer >= 0 ? layer : LAYER_COUNT - 1;
     const wanted = dotTarget(carrier, current.gap, pulls[carrier]!, layer >= 0);
     // 小样里只有高度和沿板面的挪动是慢慢跟过去的；挪到板角、缩小这两样小样是一下子跳过去，这里也慢慢跟（PR 里列了）
@@ -302,12 +291,7 @@ export function mountHero(
             dy: follow(ballPose.dy, wanted.dy),
             scale: follow(ballPose.scale, wanted.scale),
           };
-    const ballStyle = styleOf(ball);
-    ballStyle.transform = dotTransform({
-      ...ballPose,
-      z: ballPose.z + (1 - backOut(ballIn)) * MOTION.dot.dropZ,
-    });
-    ballStyle.opacity = ballIn < 1 ? String(ballIn) : '';
+    styleOf(ball).transform = dotTransform(ballPose);
 
     // 板上一直在动的东西
     liveSeconds += elapsed;
@@ -323,11 +307,6 @@ export function mountHero(
       pointer = { x, y };
     },
     frame,
-    replayIntro(now) {
-      introStart = now;
-      landed.fill(false);
-      ballLanded = false;
-    },
     setPlaying(playing) {
       if (playing) stack.dataset.heroPlaying = '';
       else delete stack.dataset.heroPlaying;
@@ -336,6 +315,7 @@ export function mountHero(
       unmountToggle();
       live.destroy();
       for (const element of added) element.remove();
+      fade.replaceWith(stack);
       delete stack.dataset.heroAlive;
       delete stack.dataset.heroPlaying;
       for (const row of rows) {

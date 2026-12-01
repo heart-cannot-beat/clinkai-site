@@ -1,9 +1,8 @@
 // 首屏「一摞」的动效（M-02）。动法照 design/motion.md「01 首屏：一摞」和小样 design/motion/hero-prototype/。
-// 进度怎么变由骨架的时间线给（onProgress）；画面里随时间动的（进场、跟随、视差、浮动）逐帧画，
+// 进度怎么变由骨架的时间线给（onProgress）；画面里随时间动的（淡入、跟随、视差、浮动）逐帧画，
 // 只在这一屏露在视口里时才画。公式在 hero-motion.ts，画面在 hero-stage.ts。
 import { defineScene } from '../scenes/define';
 import { sound } from '../scenes/sound';
-import { EXPLODE_END } from './hero-motion';
 import { mountHero } from './hero-stage';
 
 export default defineScene(({ sticky, onProgress }) => {
@@ -22,7 +21,7 @@ export default defineScene(({ sticky, onProgress }) => {
   });
 
   onProgress((progress) => stage.setProgress(progress));
-  // 先按当前进度画好第一帧，再交给骨架露出来：板还没落下来，不会先闪一下静态帧
+  // 先按当前进度画好第一帧，再交给骨架露出来：整摞这时还是透明的、从这时开始淡入，不会先闪一下静态帧
   stage.frame(view.performance.now());
 
   // ---------- 逐帧画：只在这一屏露在视口里时 ----------
@@ -61,19 +60,12 @@ export default defineScene(({ sticky, onProgress }) => {
   };
   view.addEventListener('pointermove', onPointer, { passive: true });
 
-  // ---------- 声音 ----------
-  // 还没炸开时打开声音：进场再播一遍，让人听到六块板落下的声音（小样的做法）
-  const unsubscribe = sound.subscribe((on) => {
-    if (on && stage.progress < EXPLODE_END) {
-      stage.replayIntro(view.performance.now());
-    }
-  });
+  // 声音：进场不响，打开声音也不重播进场（#66）；开关自己会响一声
 
   return () => {
     stop();
     observer?.disconnect();
     view.removeEventListener('pointermove', onPointer);
-    unsubscribe();
     // 退回静态帧：声音一起关掉
     void sound.set(false);
     stage.destroy();

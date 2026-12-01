@@ -1,0 +1,113 @@
+{
+  "note": "#66 的浏览器检查，Playwright 的 Chromium，1440×900。at 是首屏动效挂上去以后过了几秒；slabZ 是六块板从下往上各自的 Z（像素）；stackOpacity 是套在整摞外面那一层的透明度（改之前没有这一层，透明度在每块板上）。",
+  "before": [
+    {
+      "at": 0.05,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["0", "0", "0", "0", "0", "0"],
+      "slabZ": [602, 619, 637, 654, 672, 689]
+    },
+    {
+      "at": 0.3,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["0.295714", "0", "0", "0", "0", "0"],
+      "slabZ": [341, 619, 637, 654, 672, 689]
+    },
+    {
+      "at": 0.6,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["1", "0.895286", "0.209571", "0", "0", "0"],
+      "slabZ": [-105, 35, 444, 654, 672, 689]
+    },
+    {
+      "at": 0.9,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["1", "1", "1", "0.81", "0.124286", "0"],
+      "slabZ": [-45, -72, -65, 102, 553, 689]
+    },
+    {
+      "at": 1.3,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, -12, -37, 34]
+    },
+    {
+      "at": 1.8,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 2.4,
+      "stackOpacity": "（没有这一层）",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    }
+  ],
+  "after": [
+    {
+      "at": 0.05,
+      "stackOpacity": "0.118",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 0.3,
+      "stackOpacity": "0.743",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 0.6,
+      "stackOpacity": "1",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 0.9,
+      "stackOpacity": "1",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 1.3,
+      "stackOpacity": "1",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 1.8,
+      "stackOpacity": "1",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    },
+    {
+      "at": 2.4,
+      "stackOpacity": "1",
+      "slabOpacity": ["1", "1", "1", "1", "1", "1"],
+      "slabZ": [-43, -26, -9, 9, 26, 43]
+    }
+  ],
+  "fallbacks": {
+    "desktop-motion": {
+      "sceneMode": "motion",
+      "gsapRequested": true,
+      "ballInPage": 1
+    },
+    "reduced-motion": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "ballInPage": 0
+    },
+    "phone": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "ballInPage": 0
+    },
+    "wechat": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "ballInPage": 0
+    }
+  }
+}
