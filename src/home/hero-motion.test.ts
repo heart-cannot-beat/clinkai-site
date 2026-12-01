@@ -3,20 +3,19 @@ import {
   approach,
   COLLAPSE_START,
   counterText,
+  dotIntroAt,
+  dotTarget,
+  dotTransform,
   EXPLODE_END,
   introAt,
   layerAt,
   legendProgress,
   MOTION,
-  plateCorner,
   platePose,
   plateTransform,
-  type PlatePose,
-  STILL,
   STILL_POSE,
   stackTarget,
   stackTransform,
-  type StackPose,
 } from './hero-motion';
 
 // 首屏动效的数和公式（M-02）。画面上的效果在 hero-stage.test.ts，录屏在 PR 里。
@@ -54,10 +53,10 @@ describe('进度怎么分段', () => {
 describe('炸开以后和静态帧对上', () => {
   const exploded = stackTarget(EXPLODE_END, STILL_POINTER, 0);
 
-  it('整摞的姿态就是静态帧的 rotateX(58deg) rotateZ(-42deg) scale(1.36)，层间距 72', () => {
+  it('整摞的姿态就是静态帧的 rotateX(58deg) rotateZ(-42deg) scale(1.36)，层间距 72；动效版前面多一层透视（#62）', () => {
     expect(exploded).toEqual(STILL_POSE);
     expect(stackTransform(exploded)).toBe(
-      'translateY(0px) rotateX(58deg) rotateZ(-42deg) scale(1.36)',
+      'perspective(2720px) translateY(0px) rotateX(58deg) rotateZ(-42deg) scale(1.36)',
     );
   });
 
@@ -66,20 +65,6 @@ describe('炸开以后和静态帧对上', () => {
       expect(plateTransform(platePose(index, exploded.gap, 0, 1))).toBe(
         `translate3d(0px, 0px, ${(index - 2.5) * 72}px) scale(1)`,
       );
-    }
-  });
-
-  it('六块板的左角在画布上排成一列：x 都一样，上下相隔 72 × sin 58°（约 61），和图例的行距一致', () => {
-    const corners = [0, 1, 2, 3, 4, 5].map((index) =>
-      plateCorner(STILL_POSE, platePose(index, STILL.gap, 0, 1)),
-    );
-    const step = 72 * Math.sin((58 * Math.PI) / 180);
-
-    expect(corners[5]!.x).toBeCloseTo(451.1, 1);
-    expect(corners[5]!.y).toBeCloseTo(249.9, 1);
-    for (let index = 0; index < 5; index++) {
-      expect(corners[index]!.x).toBeCloseTo(corners[5]!.x, 6);
-      expect(corners[index]!.y - corners[index + 1]!.y).toBeCloseTo(step, 6);
     }
   });
 });
@@ -156,101 +141,48 @@ describe('跟随', () => {
   });
 });
 
-// 用 4×4 矩阵照 CSS 的规则把变换一层层乘起来，和 projectPoint 手推的公式对照
-type Matrix = number[]; // 列优先，和 CSS 的 matrix3d 一样
+describe('透视和黑点（#62）', () => {
+  it('透视照小样的远近比例换算：2400 ×（280 × 1.36）÷（300 × 1.12）≈ 2720', () => {
+    expect(MOTION.perspective).toBeCloseTo(2720, 6);
+  });
 
-function multiply(a: Matrix, b: Matrix): Matrix {
-  const out = new Array<number>(16).fill(0);
-  for (let column = 0; column < 4; column++) {
-    for (let row = 0; row < 4; row++) {
-      for (let k = 0; k < 4; k++) {
-        out[column * 4 + row]! += a[k * 4 + row]! * b[column * 4 + k]!;
-      }
-    }
-  }
-  return out;
-}
+  it('黑点在六块板落好以后才落：进场 1.45 秒开始，用 0.55 秒', () => {
+    expect(dotIntroAt(1.45)).toBe(0);
+    expect(dotIntroAt(1.45 + 0.275)).toBeCloseTo(0.5, 6);
+    expect(dotIntroAt(2)).toBe(1);
+    // 最后一块板 0.25 + 0.16 × 5 = 1.05 秒开始落，1.75 秒落定；黑点 1.75 秒落到一半多
+    expect(introAt(1.75, 5)).toBe(1);
+  });
 
-const identity = (): Matrix => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const translate = (x: number, y: number, z: number): Matrix => [
-  1,
-  0,
-  0,
-  0,
-  0,
-  1,
-  0,
-  0,
-  0,
-  0,
-  1,
-  0,
-  x,
-  y,
-  z,
-  1,
-];
-const scale = (sx: number, sy: number, sz: number): Matrix => [
-  sx,
-  0,
-  0,
-  0,
-  0,
-  sy,
-  0,
-  0,
-  0,
-  0,
-  sz,
-  0,
-  0,
-  0,
-  0,
-  1,
-];
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
-const rotateX = (degrees: number): Matrix => {
-  const c = Math.cos(rad(degrees));
-  const s = Math.sin(rad(degrees));
-  return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1];
-};
-const rotateZ = (degrees: number): Matrix => {
-  const c = Math.cos(rad(degrees));
-  const s = Math.sin(rad(degrees));
-  return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-};
-const chain = (...matrices: Matrix[]) => matrices.reduce(multiply, identity());
+  it('没有哪一层被抽出来时：停在最上面那块板正中，原大，比板高一点', () => {
+    const pose = dotTarget(5, 72, 0, false);
 
-function cssCorner(stack: StackPose, plate: PlatePose) {
-  const m = chain(
-    translate(STILL.center.x, STILL.center.y, 0),
-    translate(0, stack.lift, 0),
-    rotateX(stack.rotateX),
-    rotateZ(stack.rotateZ),
-    scale(stack.scale, stack.scale, 1),
-    translate(plate.x, plate.y, plate.z),
-    scale(plate.scale, plate.scale, 1),
-  );
-  const [u, v] = [-STILL.size / 2, -STILL.size / 2];
-  return {
-    x: m[0]! * u + m[4]! * v + m[12]!,
-    y: m[1]! * u + m[5]! * v + m[13]!,
-  };
-}
+    // 0 × 负数是 -0，加 0 化成 0 再比
+    expect({ ...pose, x: pose.x + 0 }).toEqual({
+      x: 0,
+      y: 0,
+      z: platePose(5, 72, 0, 1).z + MOTION.dot.above,
+      dx: 0,
+      dy: 0,
+      scale: 1,
+    });
+  });
 
-describe('板的左角：手推的公式和 CSS 的矩阵算出来一样', () => {
-  const poses: [StackPose, PlatePose][] = [
-    [STILL_POSE, platePose(5, 72, 0, 1)],
-    [stackTarget(0.37, { x: 0.4, y: -0.8 }, 2.3), platePose(2, 72, 0.6, 1)],
-    [stackTarget(0.04, { x: -1, y: 1 }, 0.7), platePose(0, 30, 0, 0.4)],
-    [stackTarget(0.95, { x: 0.2, y: 0.1 }, 9), platePose(4, 10, 0.1, 1)],
-  ];
+  it('抽出某一层时：跟着那块板挪、比它高一点，挪到板的一角（小样的 96 换算到 280 的板上），缩成 0.6 倍', () => {
+    const plate = platePose(2, 72, 1, 1);
+    const pose = dotTarget(2, 72, 1, true);
 
-  it.each(poses)('姿态 %#', (stack, plate) => {
-    const ours = plateCorner(stack, plate);
-    const css = cssCorner(stack, plate);
+    expect(pose.x).toBe(plate.x);
+    expect(pose.y).toBe(plate.y);
+    expect(pose.z).toBeCloseTo(plate.z + MOTION.dot.above, 9);
+    expect(pose.dx).toBeCloseTo(96 * (280 / 300), 9);
+    expect(pose.dy).toBeCloseTo(-96 * (280 / 300), 9);
+    expect(pose.scale).toBe(0.6);
+  });
 
-    expect(ours.x).toBeCloseTo(css.x, 9);
-    expect(ours.y).toBeCloseTo(css.y, 9);
+  it('黑点的变换和 CSS 一一对应', () => {
+    expect(
+      dotTransform({ x: 1, y: 2, z: 3.14159, dx: 4, dy: -5, scale: 0.6 }),
+    ).toBe('translate3d(1px, 2px, 3.142px) translate(4px, -5px) scale(0.6)');
   });
 });

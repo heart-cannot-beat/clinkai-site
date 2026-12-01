@@ -3,10 +3,24 @@
 // 动效（M-02）：包在场景 01-hero 里，外层 7.2 个屏高（小样是 720vh），动法在 01-hero.scene.ts。
 // 下面的 HTML 就是静态帧：手机、微信内置浏览器、「减少动态效果」下原样显示。
 // 声音开关、可以点的图例、会换的大字、右下角的计数只在动效模式下由脚本补上（hero-stage.ts）。
+// 板上一直在动的内容、黑点、图例说明（#62）写在最后的 <template data-hero-live> 里：
+// 静态帧里不显示也不下载，动效挂上去时才放进页面（hero-stage.ts），拆下来时拿掉。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import {
+  HERO_AD_IMAGES,
+  HERO_CONTENT_IMAGES,
+  HERO_CREATORS,
+  HERO_LAYER_NOTES,
+  HERO_STRATEGY_TAGS,
+} from '../data/hero';
 import ExampleImage from '../media/ExampleImage.astro';
-import { HERO_BOARD_IMAGES, HERO_IMAGE_SIZE } from '../media/hero';
+import {
+  HERO_AVATAR_SIZE,
+  HERO_BOARD_IMAGES,
+  HERO_IMAGE_SIZE,
+  HERO_TILE_SIZE,
+} from '../media/hero';
 import Scene from '../scenes/Scene.astro';
 import Screen from './Screen.astro';
 
@@ -22,16 +36,31 @@ const LAYERS = [
   { no: '06', name: '结论' },
 ];
 
-// 图例从上往下是 06 到 01，每一行的细线连到对应那块板的左角。
+// 图例照小样：左边竖直居中的一列字，从上往下 01 到 06，不连线（12-01 定，#62）。
 // word 是动效里这一层被抽出来时第三行大字换成的英文名（design/motion.md「01 首屏：一摞」）
 const LEGEND = [
-  { no: '06', name: '结论', top: 240, word: 'RESULTS.' },
-  { no: '05', name: '内容', top: 301, word: 'CONTENT.' },
-  { no: '04', name: '达人', top: 362, word: 'CREATORS.' },
-  { no: '03', name: '广告', top: 424, word: 'ADS.' },
-  { no: '02', name: '品牌', top: 485, word: 'BRAND.' },
-  { no: '01', name: '策略', top: 546, word: 'STRATEGY.' },
+  { no: '01', name: '策略', word: 'STRATEGY.' },
+  { no: '02', name: '品牌', word: 'BRAND.' },
+  { no: '03', name: '广告', word: 'ADS.' },
+  { no: '04', name: '达人', word: 'CREATORS.' },
+  { no: '05', name: '内容', word: 'CONTENT.' },
+  { no: '06', name: '结论', word: 'RESULTS.' },
 ];
+
+// ---------- 动效版板上的东西（#62），数照小样 design/motion/hero-prototype/ ----------
+// 第一张图就是静态帧里那张（已经在板上），这里只放后面几张
+const [, ...MORE_ADS] = HERO_AD_IMAGES;
+const [, ...MORE_CREATORS] = HERO_CREATORS;
+/** 01 策略：四行字（离板顶多高、多长、晚几秒开始写） */
+const STRATEGY_LINES = [
+  { top: 46, width: 62, delay: 0 },
+  { top: 64, width: 78, delay: 0.15 },
+  { top: 82, width: 54, delay: 0.3 },
+  { top: 100, width: 70, delay: 0.45 },
+];
+/** 06 结论：五根柱子最高长到多高（占柱子区的几成） */
+const RESULT_BARS = [0.38, 0.55, 0.47, 0.78, 1];
+const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 ---
 
 <Scene name="01-hero" length={7.2}>
@@ -64,7 +93,11 @@ const LEGEND = [
             {layer.no} {layer.name}
           </span>
           {layer.no === '01' && <div class="rules" />}
-          {layer.no === '02' && <span class="brand">HALFMILE</span>}
+          {layer.no === '02' && (
+            <span class="brand" data-hero-brand>
+              HALFMILE
+            </span>
+          )}
           {layer.no === '06' && (
             <div class="bars">
               <span style="height: 60px" />
@@ -79,15 +112,11 @@ const LEGEND = [
     </div>
     <ol class="legend" aria-label="全案的六层" data-hero-legend>
       {LEGEND.map((row) => (
-        <li
-          style={`top: ${row.top}px`}
-          data-hero-row={Number(row.no) - 1}
-          data-hero-word={row.word}
-        >
-          <span class="legend-no">{row.no}</span>
-          {row.name}
-          <span class="legend-line" aria-hidden="true" data-hero-line />
-          <span class="legend-dot" aria-hidden="true" data-hero-dot />
+        <li data-hero-row={Number(row.no) - 1} data-hero-word={row.word}>
+          <span class="legend-row" data-hero-row-label>
+            <span>{row.no}</span>
+            {row.name}
+          </span>
         </li>
       ))}
     </ol>
@@ -106,6 +135,93 @@ const LEGEND = [
     </p>
 
     <ScreenCorners scroll />
+
+    {/* 动效版才有的东西：data-hero-live 写着放到哪（slab-N 是第 N 块板，stack 是整摞，row-N 是图例第 N 层那一行） */}
+    <template data-hero-live>
+      <div class="live" data-hero-live="slab-0">
+        {STRATEGY_LINES.map((line) => (
+          <span
+            class="live-line"
+            style={`top: calc(${line.top}px * var(--k)); width: ${line.width}%; animation-delay: ${line.delay}s`}
+          />
+        ))}
+        <div class="live-tags">
+          {HERO_STRATEGY_TAGS.map((tag, index) => (
+            <span style={`animation-delay: ${index * 0.12}s`}>{tag}</span>
+          ))}
+        </div>
+      </div>
+      <div class="live" data-hero-live="slab-2">
+        {MORE_ADS.map((file) => (
+          <ExampleImage
+            file={file}
+            width={HERO_IMAGE_SIZE}
+            height={HERO_IMAGE_SIZE}
+            class="live-image"
+            data-hero-cycle
+          />
+        ))}
+      </div>
+      <div class="live" data-hero-live="slab-3">
+        {MORE_CREATORS.map((creator) => (
+          <ExampleImage
+            file={creator.frame}
+            width={HERO_IMAGE_SIZE}
+            height={HERO_IMAGE_SIZE}
+            class="live-image"
+            data-hero-cycle
+          />
+        ))}
+        <div class="live-story" data-hero-story>
+          {HERO_CREATORS.map(() => (
+            <span>
+              <b />
+            </span>
+          ))}
+        </div>
+        <div class="live-handle">
+          <span class="live-avatars">
+            {HERO_CREATORS.map((creator) => (
+              <ExampleImage
+                file={creator.avatar}
+                width={HERO_AVATAR_SIZE}
+                height={HERO_AVATAR_SIZE}
+                class="live-avatar"
+                data-hero-avatar
+              />
+            ))}
+          </span>
+          <span data-hero-handle>{HERO_CREATORS[0].handle}</span>
+        </div>
+      </div>
+      <div class="live live-grid" data-hero-live="slab-4">
+        {HERO_CONTENT_IMAGES.map((file) => (
+          <ExampleImage
+            file={file}
+            width={HERO_TILE_SIZE.width}
+            height={HERO_TILE_SIZE.height}
+            class="live-tile"
+            data-hero-tile
+          />
+        ))}
+      </div>
+      <div class="live" data-hero-live="slab-5">
+        <svg class="live-trend" viewBox="0 0 248 70" aria-hidden="true">
+          <polyline points={RESULT_TREND} />
+        </svg>
+        <div class="live-bars">
+          {RESULT_BARS.map((height, index) => (
+            <i style={`--h: ${height}; animation-delay: ${index * 0.1}s`} />
+          ))}
+        </div>
+      </div>
+      <div class="live-ball" data-hero-live="stack" data-hero-ball></div>
+      {HERO_LAYER_NOTES.map((note, layer) => (
+        <span class="legend-note" data-hero-live={`row-${layer}`}>
+          {note}
+        </span>
+      ))}
+    </template>
   </Screen>
 </Scene>
 
@@ -250,46 +366,39 @@ const LEGEND = [
     background: var(--ink);
   }
 
+  /* 图例照小样：左边竖直居中的一列字，从上往下 01 到 06，字是次要文字的灰色（#62，取代连到板上的细线） */
   .legend {
     position: absolute;
     left: var(--page-margin);
-    top: 0;
-    width: 420px;
-    height: 900px;
+    top: 450px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
+    color: var(--muted);
     font-size: var(--text-body);
+    line-height: 1.5;
+    transform: translateY(-50%);
     pointer-events: none;
     z-index: var(--z-chrome);
   }
 
   .legend li {
-    position: absolute;
-    left: 0;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .legend-row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
     gap: 12px;
+    min-height: 36px;
+    padding: 6px 0;
     white-space: nowrap;
-  }
-
-  .legend-no {
-    color: var(--muted);
-  }
-
-  .legend-line {
-    width: 322px;
-    height: 1px;
-    margin-left: 6px;
-    background: var(--hairline);
-  }
-
-  .legend-dot {
-    width: 5px;
-    height: 5px;
-    margin-left: -12px;
-    border-radius: 50%;
-    background: var(--ink);
   }
 
   /* 三行错位大字，全页只在这里出现一次。反色的样式是 tokens.css 里的 .hero-word */
@@ -335,62 +444,41 @@ const LEGEND = [
     display: none;
   }
 
-  /* GSAP 还没下载完的那一小会儿：先摆成进场之前的样子（板还没落下来，图例细线淡出），
+  /* GSAP 还没下载完的那一小会儿：先摆成进场之前的样子（板还没落下来），
      不要先闪一下静态帧（docs/scenes.md 第 3 步） */
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .slab,
-  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .legend-line,
-  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .legend-dot {
+    .slab {
     opacity: 0;
   }
 
-  /* 图例：当前这一层的那一行和它的细线变实，其余变淡；还没炸开、合成一块以后细线淡出 */
+  /* 图例：当前这一层的那一行变成墨色，后面跟一小段横线，底下多一行说明（照小样） */
   :global(:root[data-scene-mode='motion']) .legend li {
-    transition: opacity 0.25s ease;
+    transition: color 0.25s ease;
   }
 
-  :global(:root[data-scene-mode='motion']) .legend-line {
-    transform-origin: 0 50%;
-    transition:
-      opacity 0.3s ease,
-      background-color 0.25s ease;
-  }
-
-  :global(:root[data-scene-mode='motion']) .legend-dot {
-    transition: opacity 0.3s ease;
-  }
-
-  .legend li[data-state='off'] {
-    opacity: 0.35;
-  }
-
-  .legend li[data-state='on'] .legend-no {
+  .legend li[data-state='on'] {
     color: var(--ink);
   }
 
-  .legend li[data-state='on'] .legend-line {
+  .legend li[data-state='on'] .legend-row::after {
+    content: '';
+    align-self: center;
+    width: 22px;
+    height: 1px;
     background: var(--ink);
   }
 
-  .legend[data-lines='off'] .legend-line,
-  .legend[data-lines='off'] .legend-dot {
-    opacity: 0;
-  }
-
-  /* 图例每一行的编号和名字包在按钮里（脚本补的）：样子不变，可点的范围上下各多出 6px */
+  /* 图例每一行包在按钮里（脚本补的）：样子不变，整行都能点 */
   .legend :global(.hero-legend-button) {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    margin: -6px 0;
-    padding: 6px 0;
+    display: block;
+    margin: 0;
+    padding: 0;
     border: 0;
     border-radius: 4px;
     background: none;
     color: inherit;
     font: inherit;
+    text-align: left;
     cursor: pointer;
     pointer-events: auto;
   }
@@ -417,5 +505,331 @@ const LEGEND = [
   :global(.hero-count) {
     margin-right: 16px;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ==================== 板上一直在动的东西（#62） ====================
+     下面的元素都在 <template data-hero-live> 里，只有动效挂上去以后才在页面上（整摞带 data-hero-alive）。
+     长度照小样的 300 像素的板写，乘 --k 换算到 280 的板上；时间、缓动照小样。
+     这一屏不在视口里时（整摞没有 data-hero-playing），CSS 动画一起停住。 */
+
+  .stack {
+    --k: calc(280 / 300);
+  }
+
+  /* 静态帧里的板是简化过的一帧：动效版换成小样里的样子 */
+  .stack[data-hero-alive] .rules,
+  .stack[data-hero-alive] .slab-05 .slab-image,
+  .stack[data-hero-alive] .bars {
+    display: none;
+  }
+
+  .stack[data-hero-alive] .slab-label {
+    z-index: 3;
+  }
+
+  /* 达人板顶上有快拍的进度条，板名往下挪一点 */
+  .stack[data-hero-alive] .slab-04 .slab-label {
+    top: calc(20px * var(--k));
+  }
+
+  .stack[data-hero-alive] .slab-02 {
+    transition: background-color 0.7s ease;
+  }
+
+  .stack[data-hero-alive] .brand {
+    transition: opacity 0.35s;
+  }
+
+  .stack[data-hero-alive] .slab-image,
+  .live-image {
+    transition: opacity 0.8s ease;
+  }
+
+  /* 扫光：每块板 5.5 秒扫过一道斜光 */
+  .stack[data-hero-alive] .slab::after {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    z-index: 4;
+    background: linear-gradient(
+      115deg,
+      transparent 42%,
+      rgba(255, 255, 255, 0.38) 50%,
+      transparent 58%
+    );
+    transform: translateX(-60%);
+    animation: hero-sheen 5.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .live {
+    position: absolute;
+    inset: 0;
+  }
+
+  .live-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+  }
+
+  /* 01 策略：四行字依次写出来，五个标签依次冒出来，4.8 秒一轮 */
+  .live-line {
+    position: absolute;
+    left: calc(18px * var(--k));
+    height: calc(7px * var(--k));
+    border-radius: calc(4px * var(--k));
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: hero-write 4.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+
+  .live-tags {
+    position: absolute;
+    left: calc(18px * var(--k));
+    right: calc(18px * var(--k));
+    bottom: calc(18px * var(--k));
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(6px * var(--k));
+  }
+
+  .live-tags span {
+    padding: calc(4px * var(--k)) calc(10px * var(--k));
+    border: 1px solid rgba(28, 28, 27, 0.45);
+    border-radius: 999px;
+    font-size: calc(13px * var(--k));
+    line-height: 1.5;
+    opacity: 0;
+    animation: hero-pop 4.8s ease infinite;
+  }
+
+  /* 04 达人：快拍的进度条和左下角的账号 */
+  .live-story {
+    position: absolute;
+    left: calc(12px * var(--k));
+    right: calc(12px * var(--k));
+    top: calc(10px * var(--k));
+    z-index: 3;
+    display: flex;
+    gap: calc(4px * var(--k));
+  }
+
+  .live-story span {
+    flex: 1;
+    height: calc(3px * var(--k));
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(244, 242, 238, 0.4);
+  }
+
+  .live-story b {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--paper-light);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .live-handle {
+    position: absolute;
+    left: calc(12px * var(--k));
+    bottom: calc(12px * var(--k));
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: calc(8px * var(--k));
+    color: var(--paper-light);
+    font-size: calc(13px * var(--k));
+  }
+
+  .live-avatars {
+    position: relative;
+    flex: none;
+    width: calc(26px * var(--k));
+    height: calc(26px * var(--k));
+  }
+
+  .live-avatar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: calc(1.5px * var(--k)) solid var(--paper-light);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* 05 内容：2×2 四张小图，每 2 秒一起挪一格 */
+  .live-grid {
+    inset: calc(40px * var(--k)) calc(14px * var(--k)) calc(14px * var(--k));
+  }
+
+  .live-tile {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(50% - 4px * var(--k));
+    height: calc(50% - 4px * var(--k));
+    border-radius: calc(5px * var(--k));
+    object-fit: cover;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* 06 结论：折线画出来，五根柱子长上来，4.8 秒一轮 */
+  .live-trend {
+    position: absolute;
+    left: calc(26px * var(--k));
+    top: calc(52px * var(--k));
+    width: calc(248px * var(--k));
+    height: calc(70px * var(--k));
+    overflow: visible;
+  }
+
+  .live-trend polyline {
+    fill: none;
+    stroke: var(--halfmile-orange);
+    stroke-width: 2.5;
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: hero-draw 4.8s ease infinite;
+  }
+
+  .live-bars {
+    position: absolute;
+    left: calc(26px * var(--k));
+    right: calc(26px * var(--k));
+    bottom: calc(26px * var(--k));
+    height: calc(150px * var(--k));
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .live-bars i {
+    width: calc(28px * var(--k));
+    height: 100%;
+    background: var(--ink);
+    transform-origin: bottom;
+    animation: hero-grow 4.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+
+  /* 黑点：标志里那个点。颜色照小样，是一颗有光泽的黑球 */
+  .live-ball {
+    position: absolute;
+    left: calc(140px - 23px * var(--k));
+    top: calc(140px - 23px * var(--k));
+    width: calc(46px * var(--k));
+    height: calc(46px * var(--k));
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 35% 30%,
+      #4a4a48,
+      #121211 60%,
+      #050505
+    );
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  /* 图例里当前那一行底下的说明 */
+  .legend-note {
+    display: none;
+    max-width: 220px;
+    margin: -2px 0 8px 34px;
+    color: var(--muted);
+    font-size: var(--text-nav);
+  }
+
+  .legend li[data-state='on'] .legend-note {
+    display: block;
+  }
+
+  /* 这一屏不在视口里时停住 */
+  .stack:not([data-hero-playing]) .slab::after,
+  .stack:not([data-hero-playing]) .live-line,
+  .stack:not([data-hero-playing]) .live-tags span,
+  .stack:not([data-hero-playing]) .live-trend polyline,
+  .stack:not([data-hero-playing]) .live-bars i {
+    animation-play-state: paused;
+  }
+
+  @keyframes hero-sheen {
+    0%,
+    62% {
+      transform: translateX(-60%);
+    }
+
+    84%,
+    100% {
+      transform: translateX(60%);
+    }
+  }
+
+  @keyframes hero-write {
+    0% {
+      transform: scaleX(0);
+    }
+
+    35%,
+    85% {
+      transform: scaleX(1);
+    }
+
+    100% {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes hero-pop {
+    0%,
+    30% {
+      opacity: 0;
+      transform: translateY(calc(6px * var(--k)));
+    }
+
+    42%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-grow {
+    0% {
+      transform: scaleY(0.08);
+    }
+
+    40%,
+    85% {
+      transform: scaleY(var(--h));
+    }
+
+    100% {
+      transform: scaleY(0.08);
+    }
+  }
+
+  @keyframes hero-draw {
+    0% {
+      stroke-dashoffset: 320;
+    }
+
+    45%,
+    85% {
+      stroke-dashoffset: 0;
+    }
+
+    100% {
+      stroke-dashoffset: 320;
+    }
   }
 </style>

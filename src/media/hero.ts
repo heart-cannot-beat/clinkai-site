@@ -12,3 +12,19 @@ export const HERO_BOARD_IMAGES = [
 export const HERO_BOARD = { size: 280, scale: 1.36 } as const;
 
 export const HERO_IMAGE_SIZE = Math.round(HERO_BOARD.size * HERO_BOARD.scale);
+
+/**
+ * 动效版板上多出来的图（#62）显示多大。板里的长度照小样（300 的板）按 280 / 300 换算，再乘整摞的 1.36。
+ * 这些图只在动效挂上去以后才放进页面，延迟加载，不算首屏的图。
+ */
+const PLANE = HERO_BOARD.size / 300;
+const onCanvas = (length: number) => Math.round(length * HERO_BOARD.scale);
+
+/** 达人板左下角的小头像：小样里 26 像素 */
+export const HERO_AVATAR_SIZE = onCanvas(26 * PLANE);
+
+/** 内容板的四宫格：小样里四宫格离板边上 40、左右下 14，格与格之间隔 8 */
+export const HERO_TILE_SIZE = {
+  width: onCanvas((HERO_BOARD.size - 2 * 14 * PLANE) / 2 - 4 * PLANE),
+  height: onCanvas((HERO_BOARD.size - (40 + 14) * PLANE) / 2 - 4 * PLANE),
+} as const;

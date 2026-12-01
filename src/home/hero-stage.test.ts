@@ -69,25 +69,24 @@ describe('挂上去：补上动效才有的东西', () => {
     expect($('[data-sound-dot]').hidden).toBe(true);
   });
 
-  it('图例每一行的编号和名字包进按钮，细线留在按钮外面', () => {
+  it('图例照小样从上往下 01 到 06，每一行的编号和名字包进按钮', () => {
     const buttons = $$('[data-hero-row] > button');
 
     expect(buttons.map((button) => button.textContent)).toEqual([
-      '06结论',
-      '05内容',
-      '04达人',
-      '03广告',
-      '02品牌',
       '01策略',
+      '02品牌',
+      '03广告',
+      '04达人',
+      '05内容',
+      '06结论',
     ]);
     for (const button of buttons) {
       expect(button.getAttribute('type')).toBe('button');
-      expect(button.querySelector('[data-hero-line]')).toBeNull();
     }
   });
 
   it('点图例某一行，滚到那一层那一段的正中间', () => {
-    const strategy = $$('[data-hero-row] > button')[5]!;
+    const strategy = $$('[data-hero-row] > button')[0]!;
 
     strategy.click();
 
@@ -119,13 +118,12 @@ describe('挂上去：补上动效才有的东西', () => {
 });
 
 describe('跟着进度换层', () => {
-  it('进度 0：没有哪一层亮，细线淡出，大字是 LAYER.', () => {
+  it('进度 0：没有哪一层亮，大字是 LAYER.', () => {
     expect(rowState()).toEqual(['-', '-', '-', '-', '-', '-']);
-    expect($('[data-hero-legend]').dataset.lines).toBe('off');
     expect(word()).toBe('LAYER.');
   });
 
-  it('六层依次抽出来：图例那一行变实，其余变淡；大字换成英文名；计数 01 到 06', () => {
+  it('六层依次抽出来：图例那一行变成墨色，其余不变；大字换成英文名；计数 01 到 06', () => {
     const names = [
       'STRATEGY.',
       'BRAND.',
@@ -137,11 +135,10 @@ describe('跟着进度换层', () => {
     for (let layer = 0; layer < 6; layer++) {
       stage.setProgress(legendProgress(layer));
 
-      // 图例从上往下是 06 到 01
+      // 图例从上往下是 01 到 06
       const expected = ['off', 'off', 'off', 'off', 'off', 'off'];
-      expected[5 - layer] = 'on';
+      expected[layer] = 'on';
       expect(rowState(), `第 ${layer + 1} 层`).toEqual(expected);
-      expect($('[data-hero-legend]').dataset.lines).toBe('on');
       expect(word()).toBe(names[layer]);
       expect(counter().hidden).toBe(false);
       expect(counter().textContent).toBe(`0${layer + 1} / 06`);
@@ -157,12 +154,11 @@ describe('跟着进度换层', () => {
     expect(current[0]!.textContent).toContain('达人');
   });
 
-  it('滚到底：合成一块，大字回到 LAYER.，计数和细线都收起来', () => {
+  it('滚到底：合成一块，大字回到 LAYER.，计数收起来', () => {
     stage.setProgress(0.5);
     stage.setProgress(1);
 
     expect(rowState()).toEqual(['-', '-', '-', '-', '-', '-']);
-    expect($('[data-hero-legend]').dataset.lines).toBe('off');
     expect(word()).toBe('LAYER.');
     expect(counter().hidden).toBe(true);
   });
@@ -199,7 +195,7 @@ describe('声音（开着时）', () => {
     expect(clinks).toEqual([]);
   });
 
-  it('进场：每块板落位时响一声，从下往上', () => {
+  it('进场：每块板落位时响一声，从下往上；最后黑点落下来，低一个八度（#62）', () => {
     for (let now = 0; now <= 2000; now += 16) stage.frame(now);
 
     expect(clinks.map(([pitch]) => pitch)).toEqual([
@@ -209,7 +205,9 @@ describe('声音（开着时）', () => {
       3 / 2,
       5 / 3,
       2,
+      0.5,
     ]);
+    expect(clinks.at(-1)).toEqual([0.5, 0.55]);
   });
 
   it('进场再播一遍，就再响一遍', () => {
@@ -217,7 +215,7 @@ describe('声音（开着时）', () => {
     stage.replayIntro(2000);
     for (let now = 2000; now <= 4000; now += 16) stage.frame(now);
 
-    expect(clinks).toHaveLength(12);
+    expect(clinks).toHaveLength(14);
   });
 });
 
@@ -290,7 +288,177 @@ describe('逐帧画', () => {
   });
 });
 
+describe('板上一直在动的东西（#62）', () => {
+  const slabs = () => $$('[data-hero-slab]');
+  /** 从 from 毫秒一帧一帧画到 to 毫秒（60 帧） */
+  const play = (from: number, to: number) => {
+    for (let now = from; now <= to; now += 1000 / 60) stage.frame(now);
+  };
+  const opacities = (images: HTMLElement[]) =>
+    images.map((image) => image.style.opacity);
+  const cycle = (slab: HTMLElement) => [
+    slab.querySelector<HTMLElement>('img.slab-image')!,
+    ...slab.querySelectorAll<HTMLElement>('img[data-hero-cycle]'),
+  ];
+
+  it('静态帧里没有：模板里的东西不在页面上，也不下载', () => {
+    const still = new Window().document as unknown as Document;
+    still.body.innerHTML = html;
+    const page = still.querySelector('[data-scene-sticky]')!;
+
+    for (const selector of [
+      '.live',
+      '[data-hero-ball]',
+      '.legend-note',
+      'img[data-hero-cycle]',
+    ]) {
+      expect(page.querySelectorAll(selector), selector).toHaveLength(0);
+    }
+    expect(page.querySelector('template[data-hero-live]')).not.toBeNull();
+  });
+
+  it('挂上去：各放到自己那块板上、整摞上、图例那一行里', () => {
+    const [strategy, , ads, creators, content, results] = slabs();
+
+    expect($('[data-hero-stack]').dataset.heroAlive).toBe('');
+    expect(strategy!.querySelectorAll('.live-line')).toHaveLength(4);
+    expect(
+      [...strategy!.querySelectorAll('.live-tags span')].map(
+        (tag) => tag.textContent,
+      ),
+    ).toEqual(['定位', '人群', '渠道', '节奏', '市场']);
+    expect(ads!.querySelectorAll('img[data-hero-cycle]')).toHaveLength(3);
+    expect(creators!.querySelectorAll('img[data-hero-cycle]')).toHaveLength(3);
+    expect(creators!.querySelectorAll('img[data-hero-avatar]')).toHaveLength(4);
+    expect(creators!.querySelectorAll('[data-hero-story] b')).toHaveLength(4);
+    expect(content!.querySelectorAll('img[data-hero-tile]')).toHaveLength(4);
+    expect(results!.querySelector('.live-trend polyline')).not.toBeNull();
+    expect($('[data-hero-stack] > [data-hero-ball]')).not.toBeNull();
+  });
+
+  it('图例每一行底下有这一层的说明，放在按钮外面', () => {
+    const note = (layer: number) =>
+      $(`[data-hero-row="${layer}"] > .legend-note`).textContent;
+
+    expect(note(0)).toBe('定位、人群、渠道和节奏，先想清楚再花钱。');
+    expect(note(2)).toBe('一个创意，做成每一种版式。');
+    expect(note(3)).toBe('从找人到交付，一条龙。');
+    expect(note(5)).toBe('每一轮测出了什么，都带进下一轮。');
+    expect($$('[data-hero-row] > button .legend-note')).toHaveLength(0);
+  });
+
+  it('品牌：一开始是静态帧那块（HALFMILE）；2 秒时先淡出，0.3 秒后换成下一个', () => {
+    const brand = () => $('[data-hero-brand]');
+
+    stage.frame(0);
+    expect(brand().textContent).toBe('HALFMILE');
+    expect(brand().style.opacity).toBe('1');
+
+    play(0, 2100);
+    expect(brand().style.opacity).toBe('0');
+    expect(brand().textContent).toBe('HALFMILE');
+
+    play(2100, 2400);
+    expect(brand().textContent).toBe('DEWLAB');
+    expect(brand().style.opacity).toBe('1');
+    expect(slabs()[1]!.style.backgroundColor).not.toBe('');
+  });
+
+  it('广告：静态帧那张先亮着，每 2 秒换下一张，四张轮完回到第一张', () => {
+    const ads = cycle(slabs()[2]!);
+
+    stage.frame(0);
+    expect(opacities(ads)).toEqual(['1', '0', '0', '0']);
+    play(0, 2100);
+    expect(opacities(ads)).toEqual(['0', '1', '0', '0']);
+    play(2100, 8100);
+    expect(opacities(ads)).toEqual(['1', '0', '0', '0']);
+  });
+
+  it('达人：画面、头像、账号名一起换；快拍的进度条前面的满、当前这段走一半、后面的空', () => {
+    const creators = slabs()[3]!;
+    const avatars = [
+      ...creators.querySelectorAll<HTMLElement>('img[data-hero-avatar]'),
+    ];
+    const bars = [
+      ...creators.querySelectorAll<HTMLElement>('[data-hero-story] b'),
+    ];
+
+    stage.frame(0);
+    expect($('[data-hero-handle]').textContent).toBe('@slowmornings.co');
+    play(0, 3000);
+
+    expect($('[data-hero-handle]').textContent).toBe('@noor.on.the.go');
+    expect(opacities(cycle(creators))).toEqual(['0', '1', '0', '0']);
+    expect(opacities(avatars)).toEqual(['0', '1', '0', '0']);
+    const fills = bars.map((bar) =>
+      Number(/scaleX\(([\d.]+)\)/.exec(bar.style.transform)![1]),
+    );
+    expect(fills[0]).toBe(1);
+    expect(fills[1]).toBeCloseTo(0.5, 1);
+    expect(fills.slice(2)).toEqual([0, 0]);
+  });
+
+  it('内容：四张小图每 2 秒一起挪一格（左上 → 右上 → 左下 → 右下）', () => {
+    const tiles = $$('img[data-hero-tile]');
+
+    stage.frame(0);
+    expect(tiles[0]!.style.transform).toBe('translate(0px, 0px)');
+    expect(tiles[3]!.style.transform).toMatch(/^translate\(calc.*calc/);
+    play(0, 2100);
+    expect(tiles[0]!.style.transform).toMatch(
+      /^translate\(calc\(100% \+ [\d.]+px\), 0px\)$/,
+    );
+    expect(tiles[3]!.style.transform).toBe('translate(0px, 0px)');
+  });
+
+  it('板上的时间只在画帧时走：这一屏看不见（不画帧）时停住', () => {
+    stage.frame(0);
+    stage.frame(1000);
+    // 隔了很久才画下一帧：只算 0.1 秒
+    stage.frame(60_000);
+    expect($('[data-hero-handle]').textContent).toBe('@slowmornings.co');
+  });
+
+  it('露在视口里时整摞标着 data-hero-playing，CSS 动画才走', () => {
+    const stack = $('[data-hero-stack]');
+
+    expect(stack.dataset.heroPlaying).toBeUndefined();
+    stage.setPlaying(true);
+    expect(stack.dataset.heroPlaying).toBe('');
+    stage.setPlaying(false);
+    expect(stack.dataset.heroPlaying).toBeUndefined();
+  });
+
+  it('黑点：进场时看不见，板落好以后落下来；抽出某一层时缩成 0.6 倍', () => {
+    const ball = () => $('[data-hero-ball]');
+
+    stage.frame(0);
+    expect(ball().style.opacity).toBe('0');
+    play(0, 2500);
+    expect(ball().style.opacity).toBe('');
+    expect(ball().style.transform).toMatch(/scale\(1\)$/);
+
+    stage.setProgress(legendProgress(2));
+    play(2500, 6000);
+    expect(ball().style.transform).toMatch(/scale\(0\.6\)$/);
+  });
+});
+
 describe('拆下来', () => {
+  it('板上的东西换过几轮以后拆下来：HTML 和挂上去之前一字不差', () => {
+    const fresh = new Window().document as unknown as Document;
+    fresh.body.innerHTML = html;
+    const still = fresh.querySelector('[data-scene-sticky]')!.innerHTML;
+
+    stage.setPlaying(true);
+    stage.setProgress(legendProgress(3));
+    for (let now = 0; now <= 7300; now += 1000 / 60) stage.frame(now);
+    stage.destroy();
+
+    expect(sticky.innerHTML).toBe(still);
+  });
+
   it('转过、换过、画过以后拆下来：HTML 和挂上去之前一字不差', () => {
     const fresh = new Window().document as unknown as Document;
     fresh.body.innerHTML = html;
@@ -329,5 +497,19 @@ describe('画面不全时报错，不悄悄挂一半', () => {
         scrollTo: vi.fn(),
       }),
     ).toThrow('data-hero-legend');
+  });
+
+  it('少了动效版的模板', () => {
+    const page = new Window().document as unknown as Document;
+    page.body.innerHTML = html;
+    page.querySelector('template[data-hero-live]')!.remove();
+
+    expect(() =>
+      mountHero(page.querySelector('[data-scene-sticky]')!, {
+        sound: fakeSound().sound,
+        now: 0,
+        scrollTo: vi.fn(),
+      }),
+    ).toThrow('data-hero-live');
   });
 });

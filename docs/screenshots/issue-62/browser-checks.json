@@ -1,0 +1,57 @@
+{
+  "compare": [
+    "compare-1-intro-0.7s.jpg",
+    "compare-2-intro-done.jpg",
+    "compare-3-layer-01-strategy.jpg",
+    "compare-4-layer-02-brand.jpg",
+    "compare-5-layer-03-ads.jpg",
+    "compare-6-layer-04-creators.jpg",
+    "compare-7-layer-05-content.jpg",
+    "compare-8-layer-06-results.jpg",
+    "compare-9-collapsed.jpg"
+  ],
+  "fallbacks": {
+    "desktop-motion": {
+      "sceneMode": "motion",
+      "gsapRequested": true,
+      "heroImagesRequested": ["acme_moon", "ugc_dawn", "dew_dots"],
+      "liveImagesRequested": 13,
+      "liveContentInPage": 6,
+      "legendLines": 0
+    },
+    "reduced-motion": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "heroImagesRequested": ["acme_moon", "ugc_dawn", "dew_dots"],
+      "liveImagesRequested": 4,
+      "liveContentInPage": 0,
+      "legendLines": 0
+    },
+    "phone": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "heroImagesRequested": ["acme_moon", "ugc_dawn", "dew_dots"],
+      "liveImagesRequested": 4,
+      "liveContentInPage": 0,
+      "legendLines": 0
+    },
+    "wechat": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "heroImagesRequested": ["acme_moon", "ugc_dawn", "dew_dots"],
+      "liveImagesRequested": 4,
+      "liveContentInPage": 0,
+      "legendLines": 0
+    }
+  },
+  "frameTiming": {
+    "at": "1440×900，第 4 层，GPU，量 5 秒（第二次）",
+    "frames": 300,
+    "fps": 59.9,
+    "p95ms": 16.8,
+    "over20ms": 0,
+    "maxMs": 16.8
+  },
+  "fallbacksNote": "liveImagesRequested 数的是首屏动效版那 13 张图的文件名有没有被下载。静态帧下的 4 张（ugc_pebble、ugc2_halfmile、ugc_acme、avatar_pebble）是第 4 屏（04-creators）本来就在用的同一批文件，main 的构建在「减少动态效果」下也一样下载这 4 张；首屏的模板没有进页面（liveContentInPage 是 0）。",
+  "recording": "hero-scroll-1440x900.mp4"
+}

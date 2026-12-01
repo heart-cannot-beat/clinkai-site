@@ -21,7 +21,8 @@ import { versionWall } from '../src/wall';
 
 // 首页静态版（P-01）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片和视频。
-// 版本墙（W-01）的 HTML 里另有一份动效版的墙（每格三面，动效模式下才显示），对照静态帧时先拿掉它。
+// 版本墙（W-01）的 HTML 里另有一份动效版的墙（每格三面，动效模式下才显示），对照静态帧时先拿掉它；
+// 首屏（#62）的 <template data-hero-live> 也是动效版才放进页面的，一样先拿掉。
 // 位置、颜色、字号这些样式上的对照靠截图（PR 里附图；进 CI 的截图对比是 P-07）。
 
 const designScreens = import.meta.glob<string>('../design/screens/0*.html', {
@@ -111,11 +112,16 @@ const rendered = new Map<ScreenName, string>();
 const renderedFull = new Map<ScreenName, string>();
 let page = '';
 
-/** 版本墙里动效版的那一份（[data-wall-depth]：每格三面的墙和它的「胜出」）拿掉，剩下静态帧 */
-function withoutLiveWall(html: string): string {
+/**
+ * 动效版才有的那一份拿掉，剩下静态帧：版本墙的 [data-wall-depth]（每格三面的墙和它的「胜出」），
+ * 首屏的 <template data-hero-live>（板上一直在动的东西、黑点、图例说明）
+ */
+function withoutLive(html: string): string {
   const document = new Window().document;
   document.body.innerHTML = html;
-  for (const live of document.querySelectorAll('[data-wall-depth]')) {
+  for (const live of document.querySelectorAll(
+    '[data-wall-depth], template[data-hero-live]',
+  )) {
     live.remove();
   }
   return document.body.innerHTML;
@@ -129,10 +135,7 @@ beforeAll(async () => {
   for (const screen of SCREENS) {
     const html = await container.renderToString(screen.component);
     renderedFull.set(screen.name, html);
-    rendered.set(
-      screen.name,
-      screen.name === '02-wall-renew' ? withoutLiveWall(html) : html,
-    );
+    rendered.set(screen.name, withoutLive(html));
   }
   page = await container.renderToString(IndexPage);
 });
