@@ -614,11 +614,10 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
     expect(RING_PLACES.map((p) => p.blur)).toEqual(row('模糊（px）'));
   });
 
-  it('这一屏不放结果数字：除了编号和「7 个虚构品牌」，没有别的数字', () => {
+  it('这一屏不放结果数字：除了编号，没有别的数字', () => {
     const text = textRuns(site('page-products-ads'))
       .join(' ')
-      .replace('01 / ClinkAI Ads', '')
-      .replace('7 个虚构品牌', '');
+      .replace('01 / ClinkAI Ads', '');
 
     expect(text).not.toMatch(/\d/);
   });
@@ -793,7 +792,7 @@ describe('关于我们', () => {
         aboutPage,
       )?.[1] ?? '';
 
-    expect(description).toMatch(/^一支帮中国品牌出海的增长团队。/);
+    expect(description).toMatch(/^ClinkAI 是一支帮品牌做海外市场的增长团队，/);
     expect(textRuns(site('page-about'))).toContain(description);
   });
 
