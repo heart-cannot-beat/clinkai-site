@@ -131,7 +131,10 @@ function matchesFeature(feature: string, device: FakeDevice): boolean {
  */
 export function withoutSoundToggle(root: Element): string {
   const copy = root.cloneNode(true) as Element;
-  for (const button of copy.querySelectorAll('button.sound-toggle')) {
+  // 左下角圆点旁边动效版才放的按钮：声音开关，和 #70 的暂停键
+  for (const button of copy.querySelectorAll(
+    'button.sound-toggle, button.pause-key',
+  )) {
     button.remove();
   }
   for (const dot of copy.querySelectorAll<HTMLElement>('[data-sound-dot]')) {

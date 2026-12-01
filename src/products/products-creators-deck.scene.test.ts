@@ -125,7 +125,7 @@ async function open() {
 }
 
 describe('第 3 屏接到骨架上', () => {
-  it('不加载 GSAP；说明换成动效版那一句；按钮位里只有暂停；后四位的卡片开始走时才放进来，藏在左边屏幕外', async () => {
+  it('不加载 GSAP；说明换成动效版那一句；按钮位是空的，暂停键在左下角圆点右边（#70）；后四位的卡片开始走时才放进来，藏在左边屏幕外', async () => {
     const page = await open();
 
     expect(page.report).not.toHaveBeenCalled();
@@ -136,10 +136,14 @@ describe('第 3 屏接到骨架上', () => {
     await page.start(10, { loadWaiting: false });
     expect(page.deck.querySelectorAll('[data-deck-card]')).toHaveLength(8);
     expect(
-      [...page.sticky.querySelectorAll('[data-screen-controls] button')].map(
-        (button) => button.textContent,
-      ),
-    ).toEqual([PRODUCTS_PAUSE_LABEL]);
+      page.sticky.querySelectorAll('[data-screen-controls] button'),
+    ).toHaveLength(0);
+    const pause =
+      page.sticky.querySelector<HTMLButtonElement>('button.pause-key')!;
+    expect(pause.getAttribute('aria-label')).toBe(PRODUCTS_PAUSE_LABEL);
+    expect(pause.previousElementSibling?.hasAttribute('data-sound-dot')).toBe(
+      true,
+    );
     // 后四位藏在左边屏幕外
     for (let creator = 4; creator < 8; creator += 1) {
       expect(page.card(creator).style.opacity).toBe('0');
@@ -229,17 +233,16 @@ describe('第 3 屏接到骨架上', () => {
   it('暂停：画面停在当前这一帧，推近也停住；再按接着走', async () => {
     const page = await open();
     await page.start(first + 500);
-    const pause = page.sticky.querySelector<HTMLButtonElement>(
-      '[data-screen-controls] button',
-    )!;
+    const pause =
+      page.sticky.querySelector<HTMLButtonElement>('button.pause-key')!;
     pause.click();
-    expect(pause.textContent).toBe(PRODUCTS_RESUME_LABEL);
+    expect(pause.getAttribute('aria-label')).toBe(PRODUCTS_RESUME_LABEL);
     const frozen = page.deck.innerHTML;
     page.fake.advance(8000, 10);
     expect(page.deck.innerHTML).toBe(frozen);
 
     pause.click();
-    expect(pause.textContent).toBe(PRODUCTS_PAUSE_LABEL);
+    expect(pause.getAttribute('aria-label')).toBe(PRODUCTS_PAUSE_LABEL);
     page.fake.advance(200, 10);
     expect(page.deck.innerHTML).not.toBe(frozen);
   });

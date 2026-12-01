@@ -103,7 +103,7 @@ async function open() {
     stillSticky,
     report,
     clock,
-    pause: () => sticky.querySelector<HTMLButtonElement>('button.feed-pause'),
+    pause: () => sticky.querySelector<HTMLButtonElement>('button.pause-key'),
     main: find('[data-feed-main]'),
     period: find('[data-feed-period]'),
     sticker: find('[data-feed-sticker]'),
@@ -281,15 +281,13 @@ describe('跟着进度走', () => {
     expect(page.video.hasAttribute(SCENE_CUE_ATTRIBUTE)).toBe(false);
   });
 
-  it('进度 1、钟还没走：除了往上补的格子、暂停按钮和声音开关，和静态帧一模一样', async () => {
+  it('进度 1、钟还没走：除了往上补的格子、暂停键和声音开关，和静态帧一模一样', async () => {
     const page = await open();
 
     page.scrub(0.4);
     page.scrub(1);
     const withoutFills = page.sticky.cloneNode(true) as HTMLElement;
-    for (const extra of withoutFills.querySelectorAll(
-      '[data-feed-fill], .feed-pause',
-    )) {
+    for (const extra of withoutFills.querySelectorAll('[data-feed-fill]')) {
       extra.remove();
     }
     withoutFills.querySelector('video')!.removeAttribute(SCENE_CUE_ATTRIBUTE);
@@ -373,19 +371,19 @@ describe('两侧四列一直慢慢往上刷（#68）', () => {
     expect(sideStatics(page).map(shift)).toEqual(at);
   });
 
-  it('暂停按钮：放在左下角那一块里，平时看不见；按下停住、名称换成「继续播放」，再按接着走', async () => {
+  it('暂停键：一直看得见，在左下角圆点右边、声音开关后面（#70）；按下停住、名称换成「继续播放」，再按接着走', async () => {
     const page = await open();
     page.scrub(1);
     page.clock.showRatio(1);
     page.clock.advance(1000);
     const button = page.pause()!;
 
-    expect(button.closest('[data-feed-caption]')).not.toBeNull();
+    expect(button.previousElementSibling?.className).toBe('sound-toggle');
     expect(button.type).toBe('button');
-    expect(button.textContent).toBe(CREATORS_PAUSE_LABEL);
+    expect(button.getAttribute('aria-label')).toBe(CREATORS_PAUSE_LABEL);
 
     button.click();
-    expect(button.textContent).toBe(CREATORS_RESUME_LABEL);
+    expect(button.getAttribute('aria-label')).toBe(CREATORS_RESUME_LABEL);
     const at = sideStatics(page).map(shift);
     page.clock.advance(3000);
     expect(sideStatics(page).map(shift)).toEqual(at);
@@ -396,7 +394,7 @@ describe('两侧四列一直慢慢往上刷（#68）', () => {
     page.scrub(1);
 
     button.click();
-    expect(button.textContent).toBe(CREATORS_PAUSE_LABEL);
+    expect(button.getAttribute('aria-label')).toBe(CREATORS_PAUSE_LABEL);
     page.clock.advance(1000);
     expect(sideStatics(page).map(shift)).not.toEqual(at);
   });

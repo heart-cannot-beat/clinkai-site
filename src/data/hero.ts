@@ -74,3 +74,10 @@ export const HERO_CONTENT_IMAGES = [
   'field_deer.jpg',
   'dawn_sun.jpg',
 ] as const;
+
+/**
+ * 左下角暂停键的名称（#70）：在播时、停住时各一句。板上的内容一直在动，要能停。
+ * 和产品页第 2、3 屏、首页第 4 屏是同一对字。
+ */
+export const HERO_PAUSE_LABEL = '暂停这一屏的动画';
+export const HERO_RESUME_LABEL = '继续播放';

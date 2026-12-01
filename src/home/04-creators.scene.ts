@@ -11,6 +11,7 @@ import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { SCENE_CUE_ATTRIBUTE } from '../media/video';
 import { defineScene } from '../scenes/define';
+import { mountPauseKey } from '../scenes/pause';
 import {
   cueOnScroll,
   DOT_CLINK,
@@ -46,7 +47,6 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
   const handle = one<HTMLElement>('[data-feed-handle]');
   const shade = one<HTMLElement>('[data-feed-shade]');
   const soundDot = one<HTMLElement>('[data-sound-dot]');
-  const caption = one<HTMLElement>('[data-feed-caption]');
   // 两侧四列一直慢慢往上刷用的钟（#68）。放在改页面之前：要不到钟就整屏退回静态帧，不留半截
   const clock = createClock();
 
@@ -175,31 +175,22 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     drawFeed();
   });
 
-  // 暂停按钮：会一直动下去，所以要能停（docs/scenes.md「按时间自己播的一屏」）。放在左下角那一块里，
-  // 平时看不见，键盘聚焦到它时才显示。只停慢慢刷的那一下，跟着滚动的照常
-  const pause = caption.ownerDocument.createElement('button');
-  pause.type = 'button';
-  pause.className = 'feed-pause';
-  const pauseLabel = () =>
-    clock.paused ? CREATORS_RESUME_LABEL : CREATORS_PAUSE_LABEL;
-  pause.textContent = pauseLabel();
-  pause.addEventListener('click', () => {
-    if (clock.paused) clock.resume();
-    else clock.pause();
-    pause.textContent = pauseLabel();
-  });
-  caption.append(pause);
-
   // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
   // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
   const unmountToggle = mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
     decorative: true,
   });
+  // 暂停键：会一直动下去，所以要能停（docs/scenes.md「要能停下来」）。一直看得见，在左下角圆点右边
+  // （src/scenes/pause.ts，#70）。只停慢慢刷的那一下，跟着滚动的照常
+  const unmountPause = mountPauseKey(soundDot, clock, {
+    pause: CREATORS_PAUSE_LABEL,
+    resume: CREATORS_RESUME_LABEL,
+  });
 
-  // 退回静态帧：补的格子和暂停按钮拿掉，样式放回去，视频交还给 ExampleVideo 自己的规则，开关换回圆点
+  // 退回静态帧：补的格子和暂停键拿掉，样式放回去，视频交还给 ExampleVideo 自己的规则，开关换回圆点
   return () => {
     unmountToggle();
-    pause.remove();
+    unmountPause();
     for (const fill of fills) fill.remove();
     for (const element of moving) restore(element);
     video.removeAttribute(SCENE_CUE_ATTRIBUTE);

@@ -23,7 +23,6 @@ import { versionWall } from '../wall';
 import type { DesignRounds } from '../wall/renew';
 import wallRenewScene from './02-wall-renew.scene';
 import WallRenewScreen from './WallRenewScreen.astro';
-import screenSource from './WallRenewScreen.astro?raw';
 import { keyVisualStartTransform, planWallMotion } from './wall-motion';
 import {
   createRenewSchedule,
@@ -120,7 +119,7 @@ async function open() {
       sticky.querySelectorAll('[data-counter-line]')[1]!.textContent,
     ],
     badge: () => sticky.querySelector<HTMLElement>('[data-wall-badge]')!,
-    pause: () => sticky.querySelector<HTMLButtonElement>('button.wall-pause'),
+    pause: () => sticky.querySelector<HTMLButtonElement>('button.pause-key'),
     /** 某一面的图全部下载、解码完 */
     async load(face: number) {
       for (const image of images(face)) {
@@ -309,22 +308,17 @@ describe('一轮一轮翻新', () => {
 });
 
 describe('暂停', () => {
-  it('计数块里有一个按钮，平时看不见，键盘聚焦到它时才显示；名称照 copy.md', async () => {
+  it('暂停键一直看得见，放在左下角计数块的右上角（#70：圆点右边是计数块的大数字）；名称照 copy.md，进 Tab 顺序', async () => {
     const page = await open();
     const pause = page.pause()!;
 
     expect(pause).not.toBeNull();
-    expect(pause.closest('section')?.className).toContain('counter-block');
     expect(pause.type).toBe('button');
-    expect(pause.textContent).toBe(RENEW_PAUSE_LABEL);
+    expect(pause.parentElement?.className).toContain('counter-block');
+    expect(pause.dataset.place).toBe('inside');
+    expect(pause.getAttribute('aria-label')).toBe(RENEW_PAUSE_LABEL);
     expect(pause.getAttribute('tabindex')).toBeNull();
-    // 样式在组件里（容器渲染出来的 HTML 不带样式）：平时透明、点不到，聚焦时显示
-    expect(screenSource).toMatch(
-      /:global\(\.wall-pause\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
-    );
-    expect(screenSource).toMatch(
-      /:global\(\.wall-pause:focus\) \{[^}]*opacity: 1;[^}]*pointer-events: auto;/,
-    );
+    expect(pause.getAttribute('aria-hidden')).toBeNull();
   });
 
   it('按下：画面停在这一帧，名称换成「继续播放」；再按接着播', async () => {
@@ -335,12 +329,12 @@ describe('暂停', () => {
     const frozen = snapshot();
 
     page.pause()!.click();
-    expect(page.pause()!.textContent).toBe(RENEW_RESUME_LABEL);
+    expect(page.pause()!.getAttribute('aria-label')).toBe(RENEW_RESUME_LABEL);
     page.fake.advance(3000);
     expect(snapshot()).toEqual(frozen);
 
     page.pause()!.click();
-    expect(page.pause()!.textContent).toBe(RENEW_PAUSE_LABEL);
+    expect(page.pause()!.getAttribute('aria-label')).toBe(RENEW_PAUSE_LABEL);
     page.fake.advance(300);
     expect(snapshot()).not.toEqual(frozen);
   });
@@ -361,7 +355,6 @@ describe('退回静态帧', () => {
   it('动效模式下除了声音开关和暂停按钮，墙之外的部分和静态帧一样', async () => {
     const page = await open();
     const copy = page.sticky.cloneNode(true) as HTMLElement;
-    copy.querySelector('button.wall-pause')?.remove();
     for (const wall of copy.querySelectorAll(
       '[data-wall-live], [data-wall-badge]',
     )) {

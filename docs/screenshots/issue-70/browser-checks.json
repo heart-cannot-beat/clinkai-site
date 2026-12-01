@@ -1,0 +1,84 @@
+{
+  "note": "#70 的浏览器检查，Playwright 的 Chromium，1440×900。每一屏自己的暂停键：名称、状态、颜色、在窗口里的位置（左、上、宽、高），按下以后的名称和状态，Tab 能不能走到。fallbacks 是静态帧下首页和产品页里暂停键的个数。",
+  "screens": {
+    "1-hero": {
+      "label": "暂停这一屏的动画",
+      "state": "playing",
+      "tone": "ink",
+      "opacity": "1",
+      "box": [67, 833, 44, 44],
+      "afterSoundToggle": true,
+      "afterClick": {
+        "label": "继续播放",
+        "state": "paused"
+      },
+      "keyboardFocus": true
+    },
+    "2-wall": {
+      "label": "暂停墙的动画",
+      "state": "playing",
+      "tone": "ink",
+      "opacity": "1",
+      "box": [380, 758, 44, 44],
+      "afterSoundToggle": false,
+      "afterClick": {
+        "label": "继续播放",
+        "state": "paused"
+      },
+      "keyboardFocus": true
+    },
+    "3-creators": {
+      "label": "暂停这一屏的动画",
+      "state": "playing",
+      "tone": "paper",
+      "opacity": "1",
+      "box": [67, 833, 44, 44],
+      "afterSoundToggle": true,
+      "afterClick": {
+        "label": "继续播放",
+        "state": "paused"
+      },
+      "keyboardFocus": true
+    },
+    "4-products-ads": {
+      "label": "暂停这一屏的动画",
+      "state": "playing",
+      "tone": "paper",
+      "opacity": "1",
+      "box": [67, 833, 44, 44],
+      "afterSoundToggle": false,
+      "afterClick": {
+        "label": "继续播放",
+        "state": "paused"
+      },
+      "keyboardFocus": true
+    },
+    "5-products-creators": {
+      "label": "暂停这一屏的动画",
+      "state": "playing",
+      "tone": "paper",
+      "opacity": "1",
+      "box": [67, 833, 44, 44],
+      "afterSoundToggle": false,
+      "afterClick": {
+        "label": "继续播放",
+        "state": "paused"
+      },
+      "keyboardFocus": true
+    }
+  },
+  "fallbacks": {
+    "reduced-motion": {
+      "/": 0,
+      "/products/": 0
+    },
+    "phone": {
+      "/": 0,
+      "/products/": 0
+    },
+    "wechat": {
+      "/": 0,
+      "/products/": 0
+    }
+  }
+}
