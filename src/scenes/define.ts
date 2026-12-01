@@ -23,6 +23,13 @@ export interface SceneContext {
    * 时间线不好表达的事放这里：按公式摆位置、换数字、换文字。
    */
   onProgress(render: (progress: number) => void): void;
+  /**
+   * 要一个这一屏自己的钟（src/scenes/clock.ts），给绑滚动进度、又有一部分要按时间一直动下去的屏用
+   * （#68：第 4 屏两侧的列一直慢慢往上刷）。和按时间自己播的屏是同一种钟：固定层六成进了视口才开始走，
+   * 不在视口里、页面不可见、按了暂停时停住。退回静态帧时由运行时停掉。
+   * 会一直动下去的东西要能暂停（docs/scenes.md「按时间自己播的一屏」）。
+   */
+  createClock(): SceneClock;
 }
 
 /**

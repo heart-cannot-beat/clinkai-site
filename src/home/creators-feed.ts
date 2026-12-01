@@ -109,6 +109,13 @@ export const FEED_TRAVEL = [2.75, 3.5, 4, 3.25, 2.5] as const;
  */
 const FILL_FROM = [5, 1, 3, 0, 8] as const;
 
+/**
+ * 两侧四列一直慢慢往上刷（#68，用户 12-01 定：「改成一直刷」）：每秒往上走多少像素（画布上的），从左往右。
+ * 按这一屏自己的钟走，和滚动无关，句号落下以后也不停。中间那列是 0：0.6 以后停下来，只有它停着、在播。
+ * 具体多少是实现时定的：大约 20 到 28 秒走过一条视频，四列各不相同。
+ */
+export const FEED_DRIFT = [22, 28, 0, 26, 20] as const;
+
 /** 句号从多高落下：一整个画布高，进度 0.6 之前整个在画布上面，看不见（实现时定的） */
 export const PERIOD_FALL = 900;
 /** 落地以后弹起来多高（实现时定的。句号直径 170） */
@@ -161,15 +168,21 @@ export function planFeed(): FeedColumn[] {
     const travel = videos * height;
 
     const fills: FeedSlot[] = [];
-    for (let top = frames[0]!.top - pitch; ; top -= pitch) {
-      const bottomAtStart = top + travel + height + overhang(height);
-      if (bottomAtStart <= 0) break;
+    const fill = () =>
       fills.push({
-        top,
+        top: frames[0]!.top - (fills.length + 1) * pitch,
         file: FEED_IMAGES[
           (FILL_FROM[index]! + fills.length) % FEED_IMAGES.length
         ]!,
       });
+    for (let top = frames[0]!.top - pitch; ; top -= pitch) {
+      const bottomAtStart = top + travel + height + overhang(height);
+      if (bottomAtStart <= 0) break;
+      fill();
+    }
+    // 两侧四列首尾相接成一圈（#68）：最下面那条后面接的是最上面那格。这两格要是同一张图，再往上补一格
+    if (FEED_DRIFT[index]) {
+      while (fills.at(-1)!.file === frames.at(-1)!.file) fill();
     }
     return { index, left, width, height, pitch, travel, frames, fills };
   });
@@ -182,6 +195,35 @@ export function planFeed(): FeedColumn[] {
 export function feedOffset(column: FeedColumn, progress: number): number {
   const left = 1 - segment(progress, 0, CREATORS_TIMING.feedEnd);
   return column.travel * left ** 3;
+}
+
+/** 这一列首尾相接的一圈多长：静态帧里的几条加上往上补的几格，一格一个 pitch */
+export function feedLoop(column: FeedColumn): number {
+  return (column.frames.length + column.fills.length) * column.pitch;
+}
+
+/**
+ * 顶边在 top 的那一格，在这个进度、这一屏的第 seconds 秒，往下错开多少像素（0 就是静态帧的位置）。
+ * 整列先按进度错开（feedOffset），两侧四列再按时间往上走（FEED_DRIFT）。
+ * 往上走出画布的那一格接到这一列最下面：一列的格子首尾相接成一圈，所以永远刷不完。
+ * 接的那一下这一格整个在画布上面（连同竖向拉长多出来的那一截），接过去以后在画布下面，看不出来。
+ * 中间那列不往上走，也就不接。
+ */
+export function slotOffset(
+  column: FeedColumn,
+  top: number,
+  progress: number,
+  seconds: number,
+): number {
+  const drift = FEED_DRIFT[column.index] ?? 0;
+  const shift = feedOffset(column, progress) - drift * seconds;
+  if (drift === 0) return shift;
+  const loop = feedLoop(column);
+  // 一格的顶边落在 [-gone, loop - gone) 里：顶边再往上，这一格就整个在画布上面了。
+  // 按整圈数挪，不用取余：不用接的时候结果和没接一模一样，没有浮点误差
+  const gone = column.height + overhang(column.height);
+  const laps = Math.floor((top + shift + gone) / loop);
+  return shift - laps * loop;
 }
 
 /**

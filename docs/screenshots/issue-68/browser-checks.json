@@ -1,0 +1,71 @@
+{
+  "note": "#68 的浏览器检查，Playwright 的 Chromium，1440×900，第 4 屏滚到进度 0.98（句号落定以后）。afterLanding 是每隔 4 秒两侧四列里静态帧那几格往下错开多少像素（负数是往上），从左到右是第 0、0、1、1、1、3、3、4、4、4 列；某一格突然变成很大的正数，是它整个走出画布上沿、接到了这一列最下面。",
+  "afterLanding": [
+    {
+      "at": 0,
+      "shifts": [-36.3, -36.3, -46.2, -46.2, -46.2, -42.9, -42.9, -33, -33, -33]
+    },
+    {
+      "at": 4,
+      "shifts": [
+        -128.7, -128.7, -163.79, -163.79, -163.79, -152.09, -152.09, -117, -117,
+        -117
+      ]
+    },
+    {
+      "at": 8,
+      "shifts": [
+        -221.09, -221.09, -281.39, -281.39, -281.39, -261.29, -261.29, -200.99,
+        -200.99, -200.99
+      ]
+    },
+    {
+      "at": 12,
+      "shifts": [
+        -313.86, -313.86, 4024.55, -399.45, -399.45, -370.92, -370.92, -285.32,
+        -285.32, -285.32
+      ]
+    }
+  ],
+  "pause": {
+    "label": "暂停这一屏的动画",
+    "visible": "1",
+    "afterPress": "继续播放",
+    "stillAfter3s": true,
+    "movingAfterResume": true
+  },
+  "fallbacks": {
+    "desktop-motion": {
+      "sceneMode": "motion",
+      "gsapRequested": true,
+      "fills": 17,
+      "pauseButton": 1
+    },
+    "reduced-motion": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "fills": 0,
+      "pauseButton": 0
+    },
+    "phone": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "fills": 0,
+      "pauseButton": 0
+    },
+    "wechat": {
+      "sceneMode": "static",
+      "gsapRequested": false,
+      "fills": 0,
+      "pauseButton": 0
+    }
+  },
+  "frameTiming": {
+    "at": "1440×900，第 4 屏句号落定以后（两侧四列在刷，中间视频在播），GPU，量 5 秒（第二次）",
+    "frames": 300,
+    "fps": 59.9,
+    "p95ms": 16.7,
+    "over20ms": 0,
+    "maxMs": 16.8
+  }
+}
