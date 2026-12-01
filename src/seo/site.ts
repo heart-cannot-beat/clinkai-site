@@ -16,11 +16,10 @@ export const SITE_LOCALE = 'zh_CN';
 
 /**
  * 没有自己描述的页面用这一句，首页也用它。
- * 照抄 design/copy.md「01 首屏」的中文说明（稿子里分两行，这里连成一句）；
+ * 照抄 design/copy.md「01 首屏」的中文说明；
  * tests/page-meta.test.ts 会和 copy.md 比对。
  */
-export const DEFAULT_DESCRIPTION =
-  '从策略、品牌、广告、达人、内容到结论，出海营销的每一层，一个团队做完。';
+export const DEFAULT_DESCRIPTION = '做你的海外市场部。';
 
 /**
  * 分享图：纸色底上一个标志，全站共用一张。图上没有示例素材，所以不用标「示例」。

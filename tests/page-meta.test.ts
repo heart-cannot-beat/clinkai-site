@@ -147,13 +147,12 @@ describe('标题和描述的文案', () => {
     return [...section.matchAll(/^- (.+)$/gm)].map((match) => match[1]!);
   }
 
-  it('首页：标题是 ClinkAI，描述照抄 copy.md 首屏的中文说明（两行连成一句）', () => {
-    const lines = copyItems('## 01 首屏').filter((item) =>
-      item.includes(' / '),
-    );
+  it('首页：标题是 ClinkAI，描述照抄 copy.md 首屏的中文说明', () => {
+    // 首屏的条目里只有这一句是中文整句（别的是编号、层名和英文大字）
+    const lines = copyItems('## 01 首屏').filter((item) => item.endsWith('。'));
 
     expect(lines).toHaveLength(1);
-    expect(DEFAULT_DESCRIPTION).toBe(lines[0]!.replace(' / ', ''));
+    expect(DEFAULT_DESCRIPTION).toBe(lines[0]);
     expect(get('index.html').title).toBe('ClinkAI');
     expect(get('index.html').meta.description).toBe(DEFAULT_DESCRIPTION);
   });

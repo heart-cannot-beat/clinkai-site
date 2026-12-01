@@ -331,9 +331,9 @@ describe('板上一直在动的东西（#62）', () => {
     const note = (layer: number) =>
       $(`[data-hero-row="${layer}"] > .legend-note`).textContent;
 
-    expect(note(0)).toBe('定位、人群、渠道和节奏，先想清楚再花钱。');
-    expect(note(2)).toBe('一个创意，做成每一种版式。');
-    expect(note(3)).toBe('从找人到交付，一条龙。');
+    expect(note(0)).toBe('先看清市场和人群，再定目标和预算。');
+    expect(note(2)).toBe('一个创意做多个版本，测完只投胜出的那版。');
+    expect(note(3)).toBe('找达人、发邀约、跟进度、收作品，我们负责。');
     expect(note(5)).toBe('每一轮测出了什么，都带进下一轮。');
     expect($$('[data-hero-row] > button .legend-note')).toHaveLength(0);
   });

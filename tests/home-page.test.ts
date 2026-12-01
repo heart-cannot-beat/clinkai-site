@@ -6,7 +6,6 @@ import { NAV_ITEMS, type NavKey } from '../src/data/site';
 import CreatorsScreen from '../src/home/CreatorsScreen.astro';
 import EndingScreen from '../src/home/EndingScreen.astro';
 import HeroScreen from '../src/home/HeroScreen.astro';
-import LayersScreen from '../src/home/LayersScreen.astro';
 import WallRenewScreen from '../src/home/WallRenewScreen.astro';
 import { exampleImageFiles } from '../src/media/catalog';
 import { HERO_BOARD_IMAGES } from '../src/media/hero';
@@ -35,7 +34,6 @@ const SCREENS = [
   { name: '01-hero', component: HeroScreen },
   { name: '02-wall-renew', component: WallRenewScreen },
   { name: '04-creators', component: CreatorsScreen },
-  { name: '05-layers', component: LayersScreen },
   { name: '06-ending', component: EndingScreen },
 ] as const;
 
@@ -173,7 +171,7 @@ describe('首页：屏的顺序和结构', () => {
     expect(page).toContain('<title>ClinkAI</title>');
   });
 
-  it('5 屏按顺序排：首屏、版本墙、达人、其余四层、结尾', () => {
+  it('4 屏按顺序排：首屏、版本墙、达人、结尾（原来的第 5 屏 #76 拿掉了）', () => {
     const order = [...page.matchAll(/data-screen="([^"]+)"/g)].map(
       (match) => match[1],
     );
@@ -219,8 +217,8 @@ describe('首页：屏的顺序和结构', () => {
     const headers = page.match(/<header\b[^>]*>/g) ?? [];
     const hidden = headers.filter((tag) => tag.includes('aria-hidden="true"'));
 
-    expect(headers).toHaveLength(5);
-    expect(hidden).toHaveLength(4);
+    expect(headers).toHaveLength(NAMES.length);
+    expect(hidden).toHaveLength(NAMES.length - 1);
     expect(site('01-hero')).not.toMatch(/<header\b[^>]*aria-hidden/);
     expect(site('01-hero')).not.toContain('tabindex');
 
@@ -236,9 +234,10 @@ describe('首页：屏的顺序和结构', () => {
   it('菜单按钮照设计稿：结尾屏没有，其余每屏一个，只有首屏的进 Tab 顺序', () => {
     const buttons = page.match(/<button\b[^>]*>/g) ?? [];
 
-    expect(buttons).toHaveLength(4);
+    // 首屏、版本墙、达人三屏各一个
+    expect(buttons).toHaveLength(3);
     expect(buttons.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(
-      3,
+      2,
     );
     expect(site('06-ending')).not.toMatch(/<button\b/);
   });
