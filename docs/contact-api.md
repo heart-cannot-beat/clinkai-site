@@ -116,13 +116,22 @@
 
 以后要在预览里测表单，就在 `previews` 块里加 `send_email` 和 `ratelimits`，把发信绑定用 `destination_address` 锁到一个专门测试用的已验证收件地址，再给预览单独填 secret。这一步要改 Cloudflare 设置，先问。
 
-## 需要在 Cloudflare 里做的事
+## Cloudflare 里的配置
 
-这些是账号设置，由有权限的人来做；agent 不做。做完之前，线上的表单提交会返回 500（缺配置）。
+**2026-12-02 已经配好**（用户点头，agent 在后台操作；线上 `https://clinkai.app/contact/` 提交过一条测试留言，用户确认收到了）：
 
-1. **接入发信域名。** 在 Email Service 里接入发件域名（按提示加 DNS 记录），定一个发件地址作为 `CONTACT_FROM`。发件域名如果是 `clinkai.app`，先确认（切域名要先问）。
+- **发信域名：** `clinkai.app`，用顶级域名，不用子域名（Email Service → Email Sending）。接入时 Cloudflare 自动加了这几条 DNS 记录：`cf-bounce.clinkai.app` 上的 3 条 MX 和 1 条 SPF（退信用），`cf-bounce._domainkey.clinkai.app` 上的 DKIM，`_dmarc.clinkai.app` 上的 DMARC（`p=reject`：别人冒充 `clinkai.app` 发的信会被拒收）。
+- **发件地址（`CONTACT_FROM`）：** `contact@clinkai.app`。只用来发信，没有信箱在收；表单里没有邮箱字段，邮件也不带回复地址。
+- **收件地址（`CONTACT_TO`）：** 账号里一个已验证的收件邮箱。只放在 secret 里，不写进仓库。
+- **限流的 `namespace_id`**（`3001`）：查过，账号里别的 Worker 用的是别的编号。
+
+### 重新配置、换收件邮箱时
+
+这些是 Cloudflare 账号设置，改之前先问（`CLAUDE.md` 规则 8）。两个 secret 缺一个，线上的表单提交就会返回 500（缺配置）。
+
+1. **接入发信域名。** 在 Email Service 里接入发件域名（按提示加 DNS 记录），定一个发件地址作为 `CONTACT_FROM`。
 2. **验证收件地址。** 把收件邮箱加成已验证收件地址（Email Routing → Destination addresses，收件箱里点验证链接），作为 `CONTACT_TO`。
-3. **设置 secret：**
+3. **设置 secret**（在仓库根目录跑，`wrangler` 要先登录这个账号；每设一个，Worker 会用现有代码生成一个新版本，不用重新部署）：
 
    ```sh
    npx wrangler secret put CONTACT_TO
@@ -130,6 +139,7 @@
    ```
 
 4. **确认限流的 `namespace_id`**（`3001`）在账号里没被别的 Worker 用。
+5. **试一次。** 在线上表单提交一条标明「测试」的留言（往真实邮箱发信，先问），接口应该返回 200，页面显示「收到了」，收件箱里能收到。Gmail 可能把新域名发来的第一封信放进垃圾邮件。
 
 S-03 时如果已经设过 `TURNSTILE_SECRET_KEY`、`TURNSTILE_HOSTNAMES` 这两个 secret，现在用不上了，可以用 `npx wrangler secret delete <名字>` 删掉；留着也不影响。
 
