@@ -2,11 +2,12 @@
 
 站点的每一屏和 `design/screens/` 里对应的设计稿逐像素比，差得超过阈值就失败。代码在 `tests/visual/`，用 Playwright（Chromium）。CI 里是单独的一个 job。
 
-现在比 9 张：
+现在比 10 张：
 
 - 首页 4 屏：`01-hero`、`02-wall-renew`、`04-creators`、`06-ending`（原来的 `05-layers` 在 #76 拿掉了）。版本墙（W-01）取代了原来的 `02-wall`、`03-winner`、`03b-next-round`，比的是它的静态帧（翻到一半的那一刻）；它按时间自己播的那部分不截图，看 PR 里的录屏。
 - 「我们的产品」一页三屏：`page-products`、`page-products-ads`、`page-products-creators`。第 2、3 屏按时间自己播（#56），比的是它们的静态帧；动起来的样子看 PR 里的录屏。
 - 「关于我们」：`page-about`。
+- 「增长服务」：`page-services`（W-05，#83）。
 - 「预约沟通」：`page-contact`。
 
 另有一条不截图的：`clicks.spec.ts` 关掉「减少动态效果」，走首页的滚动场景，每个场景拨到几个进度点，查看得见的链接和按钮是不是都点得到（没被叠在上面的层盖住，#51）。按时间自己播的版本墙不看进度，滚到它以后等到进场中、选出一张、翻新中这几个时刻再查。它和截图对比一起跑，终端那张表里它那一行的数字是「—」。
@@ -117,6 +118,7 @@ CI 的机器默认没有中日韩字体。`visual` job 会装 `fonts-noto-cjk`�
 | `page-products-ads`      |             0 个 |                          0.035%（460） |     0.060% |
 | `page-products-creators` |             2 个 |                           0.007%（87） |     0.012% |
 | `page-about`             |             0 个 |                            0.000%（0） |     0.002% |
+| `page-services`          |             0 个 |                            0.000%（0） |     0.002% |
 | `page-contact`           | 26 个（上限 40） |                            0.000%（0） |     0.002% |
 
 表里是 2026-11-28 在 macOS（Apple 芯片）上的数字（`02-wall-renew` 是 2026-11-30 W-01 量的，`page-products-ads`、`page-products-creators` 是 2026-11-30 #56 换了静态帧以后量的），整屏是 1440×900 = 1 296 000 个像素。CI 上的数字见每次运行的摘要。

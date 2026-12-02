@@ -11,11 +11,19 @@ import {
   ADS_RING_STILL_LABEL,
   CREATORS_DECK_STILL_LABEL,
 } from '../src/data/products';
+import {
+  SERVICES_DESCRIPTION,
+  SERVICES_HEADING,
+  SERVICES_INTRO,
+  SERVICES_ROWS,
+  SERVICES_TITLE,
+} from '../src/data/services';
 import { CONTACT_CTA, NAV_ITEMS } from '../src/data/site';
 import { exampleImageFiles } from '../src/media/catalog';
 import { preparePicture } from '../src/media/picture';
 import AboutPage from '../src/pages/about.astro';
 import ProductsPage from '../src/pages/products.astro';
+import ServicesPage from '../src/pages/services.astro';
 import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
@@ -25,8 +33,10 @@ import {
   DECK_PLACES,
   DECK_START,
 } from '../src/products/creators-deck';
+import ServicesScreen from '../src/services/ServicesScreen.astro';
 
-// 子页面「我们的产品」「关于我们」的静态版（P-03）：每一屏就是 design/screens/ 里对应文件的那一帧。
+// 子页面「我们的产品」「关于我们」的静态版（P-03），和 12-02 加的「增长服务」（W-05，#83）：
+// 每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片，
 // 以及广告那一圈和达人卡片里每个东西的位置、大小、明暗。
 // 字号、颜色这些样式上的对照靠截图（PR 里附图；进 CI 的截图对比是 P-07）。
@@ -45,6 +55,7 @@ const SCREENS = [
   { name: 'page-products-ads', component: ProductsAdsScreen },
   { name: 'page-products-creators', component: ProductsCreatorsScreen },
   { name: 'page-about', component: AboutScreen },
+  { name: 'page-services', component: ServicesScreen },
 ] as const;
 
 type ScreenName = (typeof SCREENS)[number]['name'];
@@ -145,6 +156,7 @@ let container: AstroContainer;
 const rendered = new Map<ScreenName, string>();
 let productsPage = '';
 let aboutPage = '';
+let servicesPage = '';
 
 beforeAll(async () => {
   for (const file of exampleImageFiles) {
@@ -156,6 +168,7 @@ beforeAll(async () => {
   }
   productsPage = await container.renderToString(ProductsPage);
   aboutPage = await container.renderToString(AboutPage);
+  servicesPage = await container.renderToString(ServicesPage);
 });
 
 const site = (name: ScreenName) => rendered.get(name)!;
@@ -188,7 +201,7 @@ function videoFiles(html: string): string[] {
 }
 
 describe('子页面：每一屏照抄设计稿', () => {
-  it('交接包里有这 4 个文件（防止读错路径导致空比空）', () => {
+  it('交接包里有这 5 个文件（防止读错路径导致空比空）', () => {
     for (const name of NAMES) {
       expect(textRuns(designFrame(name)).length, name).toBeGreaterThan(10);
     }
@@ -213,7 +226,7 @@ describe('子页面：每一屏照抄设计稿', () => {
   });
 
   it('图片的地址是站点自己的，不指向交接包', () => {
-    for (const page of [productsPage, aboutPage]) {
+    for (const page of [productsPage, aboutPage, servicesPage]) {
       expect(page).not.toContain('../assets/');
       expect(page).not.toContain('design/');
     }
@@ -951,6 +964,111 @@ describe('关于我们', () => {
   });
 });
 
+describe('增长服务（W-05，#83）', () => {
+  /** design/copy.md「子页面 · 增长服务」那一节里的每一行（去掉行首的「- 」和行尾括号里的说明） */
+  function copyLines(): string[] {
+    const start = designCopy.indexOf('## 子页面 · 增长服务');
+    const section = designCopy.slice(
+      start,
+      designCopy.indexOf('\n## ', start + 1),
+    );
+    expect(start, 'copy.md 里没有「子页面 · 增长服务」').toBeGreaterThan(-1);
+    return section
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => line.slice(2).replace(/（[^）]*）$/, ''));
+  }
+
+  it('src/data/services.ts 的文字一字不差地照抄 design/copy.md 那一节，顺序也一样', () => {
+    expect(copyLines()).toEqual([
+      `页面标题：${SERVICES_TITLE}`,
+      `描述：${SERVICES_DESCRIPTION}`,
+      ...SERVICES_HEADING,
+      SERVICES_INTRO,
+      ...SERVICES_ROWS.flatMap((row) => [
+        row.no,
+        row.name,
+        row.label,
+        row.text,
+      ]),
+    ]);
+  });
+
+  it('页面标题照 copy.md，只有一屏', () => {
+    expect(servicesPage).toContain('<html lang="zh-CN">');
+    expect(servicesPage).toContain('<title>ClinkAI 增长服务</title>');
+    expect(servicesPage.match(/data-screen="[^"]+"/g)).toEqual([
+      'data-screen="page-services"',
+    ]);
+  });
+
+  it('页面的描述照 copy.md，就是大标题下面的那一句', () => {
+    const description =
+      /<meta[^>]*name="description"[^>]*content="([^"]+)"/.exec(
+        servicesPage,
+      )?.[1] ?? '';
+
+    expect(description).toBe(
+      '做你的海外市场部：你管产品和预算，其余的交给我们。',
+    );
+    expect(textRuns(site('page-services'))).toContain(description);
+  });
+
+  it('只有一个一级标题；英文大标题标成英文，句号是装饰', () => {
+    const heading =
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(servicesPage)?.[0] ?? '';
+
+    expect(servicesPage.match(/<h1\b/g)).toHaveLength(1);
+    expect(textRuns(heading)).toEqual(['WE RUN IT', 'FOR YOU']);
+    expect(heading).toMatch(
+      /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
+    );
+  });
+
+  it('普通页头，「增长服务」标成当前页，链接都在 Tab 顺序里', () => {
+    const header = /<header\b[\s\S]*?<\/header>/.exec(servicesPage)?.[0] ?? '';
+
+    expect(servicesPage.match(/<header\b/g)).toHaveLength(1);
+    expect(header).toMatch(
+      /class="[^"]*\bsite-header\b[^"]*\bplain\b[^"]*\bink\b/,
+    );
+    expect(header.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(header).toMatch(
+      /href="\/services\/"[^>]*aria-current="page"[^>]*>\s*增长服务 ↗/,
+    );
+    expect(header).not.toContain('tabindex');
+    expect(header).not.toMatch(/<header\b[^>]*aria-hidden/);
+  });
+
+  it('两行分工：编号、英文大字（标成英文）加中文、右边一句说明；大字不是链接', () => {
+    const list = /<ul\b[\s\S]*?<\/ul>/.exec(site('page-services'))?.[0] ?? '';
+    const rows = [...list.matchAll(/<li\b[\s\S]*?<\/li>/g)].map(([row]) => row);
+
+    expect(rows.map((row) => textRuns(row))).toEqual([
+      ['01', 'YOU', '你', '给产品和样品、定预算、给账号权限、审内容、拍板。'],
+      ['02', 'US', '我们', '六层都自己做：可以全交给我们，也可以只挑几层。'],
+    ]);
+    for (const row of rows) {
+      expect(row).toMatch(/<h2\b[^>]*>\s*<span\b[^>]*lang="en"/);
+      expect(row).not.toMatch(/<a\b/);
+    }
+  });
+
+  it('没有动效、没有 SCROLL：不接场景，不引脚本，角落只有圆点和菜单按钮；这一页没有图和视频', () => {
+    expect(servicesPage).not.toContain('data-scene');
+    expect(servicesPage).not.toContain('SCROLL');
+    expect(servicesPage).toContain('sound-dot');
+    expect(
+      servicesPage.match(/<button\b[^>]*aria-label="打开菜单"/g),
+    ).toHaveLength(1);
+    expect(servicesPage).not.toMatch(/<(img|video|picture)\b/);
+  });
+
+  it('页面上不写「代运营」（copy.md：用户定）', () => {
+    expect(textRuns(servicesPage).join(' ')).not.toContain('代运营');
+  });
+});
+
 describe('【待填】：关于我们底部的四项事实', () => {
   const FILLED = {
     founded: '年份（测试用）',
@@ -1021,17 +1139,19 @@ describe('【待填】：关于我们底部的四项事实', () => {
   });
 });
 
-describe('页头里指向这两个页面的链接', () => {
+describe('页头里指向这三个页面的链接', () => {
   const href = (key: string) =>
     NAV_ITEMS.find((item) => item.key === key)?.href;
 
-  it('「我们的产品」「关于我们」是真实地址', () => {
+  it('「增长服务」「我们的产品」「关于我们」是真实地址', () => {
+    expect(href('services')).toBe('/services/');
     expect(href('products')).toBe('/products/');
     expect(href('about')).toBe('/about/');
   });
 
-  it('两个页面的页头里都是这两个地址', () => {
-    for (const page of [productsPage, aboutPage]) {
+  it('三个页面的页头里都是这三个地址', () => {
+    for (const page of [servicesPage, productsPage, aboutPage]) {
+      expect(page).toMatch(/<a[^>]*href="\/services\/"[^>]*>\s*增长服务 ↗/);
       expect(page).toMatch(/<a[^>]*href="\/products\/"[^>]*>\s*我们的产品 ↗/);
       expect(page).toMatch(/<a[^>]*href="\/about\/"[^>]*>\s*关于我们 ↗/);
     }
@@ -1164,7 +1284,7 @@ describe('子页面：素材和文案的规则', () => {
   );
 
   it('不出现不能写的话', () => {
-    const text = textRuns(productsPage + aboutPage).join(' ');
+    const text = textRuns(productsPage + aboutPage + servicesPage).join(' ');
 
     for (const word of ['飞轮', '越用越准', '品类经验库', '复盘']) {
       expect(text).not.toContain(word);
