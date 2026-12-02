@@ -22,6 +22,7 @@ const {
   style,
   width,
   height,
+  phone,
   // 所在组件的样式作用域属性，原样转给 <img>，这样外面能用 class 给图加样式
   ...scope
 } = Astro.props;
@@ -31,6 +32,7 @@ const { source, img } = pictureAttributes(await preparePicture(file), {
   style,
   width,
   height,
+  phone,
 });
 ---
 

@@ -8,6 +8,7 @@ import { exampleImage } from './catalog';
 import {
   candidateWidths,
   displayWidth,
+  phoneSizesFor,
   sizesFor,
   type DisplayBox,
 } from './responsive';
@@ -69,6 +70,11 @@ export interface PictureOptions extends DisplayBox {
   priority?: boolean;
   /** 图片本身的内联样式，照设计稿写 */
   style?: string;
+  /**
+   * 只在手机上显示的图（P-02，design/screens-mobile/）：width、height 是手机稿上的像素，
+   * sizes 按手机写（phoneSizesFor）
+   */
+  phone?: boolean;
 }
 
 export interface PictureAttributes {
@@ -92,7 +98,8 @@ export function pictureAttributes(
   picture: PreparedPicture,
   options: PictureOptions,
 ): PictureAttributes {
-  const sizes = sizesFor(displayWidth(picture, options));
+  const width = displayWidth(picture, options);
+  const sizes = options.phone ? phoneSizesFor(width) : sizesFor(width);
   const { alt = '', priority = false, style } = options;
   return {
     source: { type: 'image/avif', srcset: picture.avifSrcset, sizes },

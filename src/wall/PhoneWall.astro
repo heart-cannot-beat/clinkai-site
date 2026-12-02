@@ -1,0 +1,71 @@
+---
+// 手机上的版本墙（P-02）：design/screens-mobile/02-wall-renew.html。27 格的排法在 design/wall/mobile.json，
+// 三轮每格放什么照旧读桌面那三轮（src/wall/phone.ts）。
+// 静态帧（退路）：翻到一半的那一刻，第 1 轮的赢家原地抬着，「胜出」在它右上角里面。
+// 墙是 390×844 画的，比屏幕大的部分由画布裁掉；更宽、更窄、更高、更矮的手机上整面墙放在正中。
+// 只在手机上显示（所在的块带 data-phone="only"）：桌面上藏着，里面的图是延迟加载的，不会去下载。
+import { RENEW_STILL_LABEL } from '../data/wall';
+import { phoneWall, phoneWallRounds } from './index';
+import { phoneBadgePosition, renderPhoneStill } from './phone';
+
+const still = renderPhoneStill(phoneWall, phoneWallRounds);
+const badge = phoneBadgePosition(phoneWall, 1);
+---
+
+<div class="phone-wall">
+  <div class="phone-wall-still" role="img" aria-label={RENEW_STILL_LABEL}>
+    <Fragment set:html={still} />
+    <span
+      class:list={['phone-badge', phoneWall.badgeOnLight[0] && 'ink']}
+      style={`right: ${badge.right}px; top: ${badge.top}px`}
+    >
+      <span class="phone-badge-dot"></span>
+      {phoneWall.badgeText}
+    </span>
+  </div>
+</div>
+
+<style>
+  /* 390×844 的画面放在屏幕正中（390 宽、844 高时正好铺满） */
+  .phone-wall {
+    position: absolute;
+    left: calc(50% - 195px);
+    top: calc(50% - 422px);
+    width: 390px;
+    height: 844px;
+    z-index: var(--z-back);
+  }
+
+  .phone-wall-still {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 「胜出」：13px，比桌面小一号（那一帧） */
+  .phone-badge {
+    position: absolute;
+    z-index: var(--z-type);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: var(--sample-card-cream);
+    color: var(--ink);
+    font-size: var(--m-text-nav);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .phone-badge.ink {
+    background: var(--ink);
+    color: var(--sample-card-cream);
+  }
+
+  .phone-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+</style>

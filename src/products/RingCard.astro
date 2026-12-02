@@ -4,15 +4,21 @@
 // 卡片按原尺寸排版（比如 224×280），再整体缩放进外框；
 // 图片走图片管线，alt 留空：整圈由外层的 role="img" 统一说明。
 import ExampleImage from '../media/ExampleImage.astro';
-import { RING_BACK_BRIGHTNESS, type RingCard } from './ads-ring';
+import { RING_BACK_BRIGHTNESS, RING_PHONE, type RingCard } from './ads-ring';
 
 interface Props {
   card: RingCard;
   /** 最前面那张（胜出的）：不歪，带投影。不是的话就是后面的版本：在这一叠里再压暗 */
   front?: boolean;
+  /**
+   * 手机那一圈里的（P-02）：整叠最大缩到 0.723 倍，图按这个大小挑尺寸，sizes 按手机写
+   */
+  phone?: boolean;
 }
 
-const { card, front = false } = Astro.props;
+const { card, front = false, phone = false } = Astro.props;
+// 图在页面上最大显示多大：桌面是原尺寸（正中那一叠 scale 是 1），手机是 0.723 倍
+const shown = phone ? RING_PHONE.scale : 1;
 const { cutout } = card;
 const [baseWidth, baseHeight] = card.base;
 
@@ -68,15 +74,17 @@ const cutoutStyle =
     {card.image && (
       <ExampleImage
         file={card.image}
-        width={card.width}
-        height={card.height}
+        width={card.width * shown}
+        height={card.height * shown}
+        phone={phone}
         class="fill"
       />
     )}
     {cutout && cutoutStyle && (
       <ExampleImage
         file={cutout.file}
-        width={Math.round(cutout.width * card.scale)}
+        width={Math.round(cutout.width * card.scale * shown)}
+        phone={phone}
         style={cutoutStyle}
       />
     )}

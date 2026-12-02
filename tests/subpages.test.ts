@@ -548,7 +548,7 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
   }
 
   it('整圈是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
-    const html = site('page-products-ads');
+    const html = desktopView(site('page-products-ads'));
     const label =
       /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
@@ -616,12 +616,14 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
 
   it('「胜出」标签一共 7 处，跟着这一叠缩放：位置、大小、不透明度和设计稿算出来的一样', () => {
     const design = screenRing(designFrame('page-products-ads'), 'design');
-    const ours = screenRing(site('page-products-ads'), 'site');
+    const ours = screenRing(desktopView(site('page-products-ads')), 'site');
 
     expect(design.tags).toHaveLength(7);
     expect(ours.tags).toEqual(design.tags);
     expect(
-      textRuns(site('page-products-ads')).filter((run) => run === '胜出'),
+      textRuns(desktopView(site('page-products-ads'))).filter(
+        (run) => run === '胜出',
+      ),
     ).toHaveLength(7);
   });
 
@@ -740,7 +742,7 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
   }
 
   it('整屏的卡片是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
-    const html = site('page-products-creators');
+    const html = desktopView(site('page-products-creators'));
     const label =
       /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
@@ -1193,8 +1195,10 @@ describe('子页面：图片走站点统一的图片管线', () => {
   it('第 1 屏只有字，下面两屏的图全部延迟加载', () => {
     expect(images(site('page-products'))).toHaveLength(0);
     // 第 3 屏八位各两个画面（#78），没露着的和后四位的在 <template> 里，也是延迟加载；
-    // @meili.mornings 的带货作品是视频，算的是垫在下面的封面图
-    expect(images(productsPage)).toHaveLength(21 + 16);
+    // @meili.mornings 的带货作品是视频，算的是垫在下面的封面图。
+    // 手机那一份（P-02）同样多：第 2 屏七叠、第 3 屏八位，也都是延迟加载
+    expect(images(desktopView(productsPage))).toHaveLength(21 + 16);
+    expect(images(productsPage)).toHaveLength(2 * (21 + 16));
     for (const { img } of images(productsPage)) {
       expect(img).toContain('loading="lazy"');
     }
@@ -1242,7 +1246,7 @@ describe('子页面：素材和文案的规则', () => {
   });
 
   it('第 3 屏只用达人画面，八位都在；清单里登记了账号名的，和卡片上的一致', () => {
-    const html = site('page-products-creators');
+    const html = desktopView(site('page-products-creators'));
     const cards = [
       ...html.matchAll(
         /<div\b[^>]*data-deck-card="\d"[^>]*>([\s\S]*?)<\/span>\s*<\/span>\s*<\/span>\s*<\/div>/g,
@@ -1267,7 +1271,10 @@ describe('子页面：素材和文案的规则', () => {
 
   it('产品页的静态帧里没有视频；唯一的视频是 @meili.mornings 的带货作品，在她卡片的 <template> 里，静音、不显示控制条、不自己加载、webm 在前（#78）', () => {
     expect(stillFrame(productsPage)).not.toMatch(/<video\b/);
-    const videos = productsPage.match(/<video\b[\s\S]*?<\/video>/g) ?? [];
+    // 手机那一份卡片里也有一份（P-02），同样在她卡片的 <template> 里
+    expect(productsPage.match(/<video\b[\s\S]*?<\/video>/g)).toHaveLength(2);
+    const videos =
+      desktopView(productsPage).match(/<video\b[\s\S]*?<\/video>/g) ?? [];
     expect(videos).toHaveLength(1);
     const [video = ''] = videos;
     const open = /<video\b[^>]*>/.exec(video)![0];

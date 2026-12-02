@@ -9,14 +9,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import {
-  hideImages,
-  moveTo,
-  settle,
-  shoot,
-  toPng,
-  type FrameState,
-} from './capture';
+import { hideImages, settle, shoot, toPng, type FrameState } from './capture';
 import { compare, type Bitmap, type Difference } from './compare';
 import { PHONE_SCREENS, PHONE_VIEWPORT } from './phone';
 import { NUMBERS_ATTACHMENT, percent, type ScreenNumbers } from './reporter';
@@ -127,7 +120,8 @@ for (const screen of PHONE_SCREENS) {
         content: `${DESIGN_FRAME} { height: ${height}px !important; }`,
       });
     }
-    await moveTo(designPage, { left: 0, top: siteShots.top });
+    // 设计稿那一帧留在页面最上面截（不像桌面那样挪到和站点相同的位置）：手机上站点那一屏的
+    // 圆点、菜单按钮是固定在窗口上的，挪下去以后转过角度的贴纸、圆的边上抗锯齿反而对不上
     const design = await shootFrame(designPage, designFrame, false);
     await designPage.close();
 

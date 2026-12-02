@@ -5,6 +5,12 @@
 // 声音开关、可以点的图例、会换的大字、右下角的计数只在动效模式下由脚本补上（hero-stage.ts）。
 // 板上一直在动的内容、黑点、图例说明（#62）写在最后的 <template data-hero-live> 里：
 // 静态帧里不显示也不下载，动效挂上去时才放进页面（hero-stage.ts），拆下来时拿掉。
+//
+// 手机（767 以下，P-02）：design/screens-mobile/01-hero.html。和桌面是同一份东西换个摆法（不另写一份，
+// 三张首屏图只下载一次）：影子和整摞包在 .stack-frame 里，整体缩到 0.6 倍放在正中；三行大字 64px，第三行靠左；
+// 图例是板下面两行三列；「做你的海外市场部。」在图例下面。
+// 稿子是 844 高画的：屏幕更矮或更高时，离顶的那几样（页头、第一行大字）不动，靠底的那几样（第三行大字、图例、
+// 那一句）跟着底边走，中间的（整摞、第二行大字）按 844 时的比例摆。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import {
@@ -69,47 +75,55 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
     <SiteHeader />
 
-    <div class="grain grain-canvas" aria-hidden="true"></div>
-    <div class="shadow shadow-wide" aria-hidden="true"></div>
-    <div class="shadow shadow-core" aria-hidden="true"></div>
-    <div class="stack" aria-hidden="true" data-hero-stack>
-      {LAYERS.map((layer, index) => (
-        <div
-          class={`slab slab-${layer.no}`}
-          style={`--i: ${index}`}
-          data-hero-slab
-        >
-          {layer.image && (
-            <ExampleImage
-              file={layer.image}
-              width={HERO_IMAGE_SIZE}
-              height={HERO_IMAGE_SIZE}
-              priority
-              class="slab-image"
-            />
-          )}
-          <span class="slab-label">
-            {layer.no} {layer.name}
-          </span>
-          {layer.no === '01' && <div class="rules" />}
-          {layer.no === '02' && (
-            <span class="brand" data-hero-brand>
-              HALFMILE
+    <div class="grain grain-canvas" aria-hidden="true" data-phone="both"></div>
+    {/* 桌面上这一层不占位置（display: contents），手机上把影子和整摞一起缩到 0.6 倍 */}
+    <div class="stack-frame" data-phone="both">
+      <div class="shadow shadow-wide" aria-hidden="true"></div>
+      <div class="shadow shadow-core" aria-hidden="true"></div>
+      <div class="stack" aria-hidden="true" data-hero-stack>
+        {LAYERS.map((layer, index) => (
+          <div
+            class={`slab slab-${layer.no}`}
+            style={`--i: ${index}`}
+            data-hero-slab
+          >
+            {layer.image && (
+              <ExampleImage
+                file={layer.image}
+                width={HERO_IMAGE_SIZE}
+                height={HERO_IMAGE_SIZE}
+                priority
+                class="slab-image"
+              />
+            )}
+            <span class="slab-label">
+              {layer.no} {layer.name}
             </span>
-          )}
-          {layer.no === '06' && (
-            <div class="bars">
-              <span style="height: 60px" />
-              <span style="height: 90px" />
-              <span style="height: 74px" />
-              <span style="height: 128px" />
-              <span style="height: 170px" />
-            </div>
-          )}
-        </div>
-      ))}
+            {layer.no === '01' && <div class="rules" />}
+            {layer.no === '02' && (
+              <span class="brand" data-hero-brand>
+                HALFMILE
+              </span>
+            )}
+            {layer.no === '06' && (
+              <div class="bars">
+                <span style="height: 60px" />
+                <span style="height: 90px" />
+                <span style="height: 74px" />
+                <span style="height: 128px" />
+                <span style="height: 170px" />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
-    <ol class="legend" aria-label="全案的六层" data-hero-legend>
+    <ol
+      class="legend"
+      aria-label="全案的六层"
+      data-hero-legend
+      data-phone="both"
+    >
       {LEGEND.map((row) => (
         <li data-hero-row={Number(row.no) - 1} data-hero-word={row.word}>
           <span class="legend-row" data-hero-row-label>
@@ -120,14 +134,16 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
       ))}
     </ol>
 
-    <h1 class="title" lang="en">
+    <h1 class="title" lang="en" data-phone="both">
       <span class="hero-word word-1">ONE TEAM.</span>
       <span class="hero-word word-2">EVERY</span>
       <span class="hero-word word-3" data-hero-title-word>
         LAYER.
       </span>
     </h1>
-    <p class="intro">做你的海外市场部。</p>
+    <p class="intro" data-phone="both">
+      做你的海外市场部。
+    </p>
 
     <ScreenCorners scroll />
 
@@ -435,10 +451,81 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     z-index: var(--z-chrome);
   }
 
+  /* 桌面上影子和整摞照原样排在画布上，这一层不占位置 */
+  .stack-frame {
+    display: contents;
+  }
+
+  /* ==================== 手机（P-02，design/screens-mobile/01-hero.html） ==================== */
+  @media (max-width: 767px) {
+    /* 影子和整摞：桌面那一摞整体缩到 0.6 倍，中心在 (195, 392)：
+       左边对着屏幕正中再往左 432（720 × 0.6），离顶 146；屏幕不是 844 高时按 392 ÷ 844 的比例上下挪 */
+    .stack-frame {
+      display: block;
+      position: absolute;
+      left: 50%;
+      top: calc(146px + (100% - 844px) * 0.4645);
+      width: 1440px;
+      height: 900px;
+      transform-origin: 0 0;
+      transform: translateX(-432px) scale(var(--m-stack-scale));
+      pointer-events: none;
+      z-index: var(--z-object);
+    }
+
+    .hero-word {
+      font-size: var(--m-display-hero);
+    }
+
+    .word-1 {
+      left: var(--m-page-margin);
+      top: 150px;
+    }
+
+    .word-2 {
+      right: 18px;
+      top: calc(352px + (100% - 844px) * 0.4645);
+    }
+
+    .word-3 {
+      left: var(--m-page-margin);
+      top: calc(100% - 316px);
+    }
+
+    /* 图例：板下面两行三列，每格 44 高 */
+    .legend {
+      left: var(--m-page-margin);
+      right: var(--m-page-margin);
+      top: calc(100% - 228px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 12px;
+      font-size: var(--m-text-nav);
+      transform: none;
+    }
+
+    .legend-row {
+      align-items: center;
+      gap: 8px;
+      min-height: var(--tap-min);
+      padding: 0;
+    }
+
+    .intro {
+      left: var(--m-page-margin);
+      top: calc(100% - 124px);
+      bottom: auto;
+      width: auto;
+    }
+  }
+
   /* ==================== 动效模式（M-02） ==================== */
 
-  :global(:root[data-scene-mode='motion']) .grain-canvas {
-    display: none;
+  /* 手机上首屏动不动由场景说了算（Scene 的 phone），这几条先只管桌面 */
+  @media (min-width: 768px) {
+    :global(:root[data-scene-mode='motion']) .grain-canvas {
+      display: none;
+    }
   }
 
   /* 进场淡入用的一层（#66）：动效挂上去时由 hero-stage.ts 临时套在整摞外面，铺满画布，
@@ -452,9 +539,13 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
   /* GSAP 还没下载完的那一小会儿：板先藏着，挂上去以后在原地淡入（#66），
      不要先闪一下静态帧（docs/scenes.md 第 3 步） */
-  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .slab {
-    opacity: 0;
+  @media (min-width: 768px) {
+    :global(
+        :root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready])
+      )
+      .slab {
+      opacity: 0;
+    }
   }
 
   /* 图例：当前这一层的那一行变成墨色，后面跟一小段横线，底下多一行说明（照小样） */
@@ -490,8 +581,10 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   }
 
   /* 第三行大字：换字时新字从下面滚上来，只裁上下 */
-  :global(:root[data-scene-mode='motion']) .word-3 {
-    clip-path: inset(0 -100%);
+  @media (min-width: 768px) {
+    :global(:root[data-scene-mode='motion']) .word-3 {
+      clip-path: inset(0 -100%);
+    }
   }
 
   .word-3 :global(.hero-word-roll) {

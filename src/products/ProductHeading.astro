@@ -1,6 +1,8 @@
 ---
 // 产品页第 2 屏左上角：小节标签加产品名大字（一行，--display-product）。位置照设计稿。
 // 第 3 屏的产品名是两行、压在卡片上，小节标签在左下角，写在 ProductsCreatorsScreen.astro 里（#56）。
+// 手机（P-02，design/screens-mobile/page-products-ads.html）：小节标签离顶 98，产品名 72px 离顶 122；
+// 比 390 窄时产品名跟着宽度缩小。
 import SectionLabel from '../components/SectionLabel.astro';
 
 interface Props {
@@ -13,10 +15,10 @@ interface Props {
 const { label, name } = Astro.props;
 ---
 
-<div class="product-label">
+<div class="product-label" data-phone="both">
   <SectionLabel>{label}</SectionLabel>
 </div>
-<h2 class="product-name" lang="en">
+<h2 class="product-name" lang="en" data-phone="both">
   {name}
 </h2>
 
@@ -42,5 +44,18 @@ const { label, name } = Astro.props;
     letter-spacing: -0.04em;
     pointer-events: none;
     z-index: var(--z-chrome);
+  }
+
+  @media (max-width: 767px) {
+    .product-label {
+      left: var(--m-page-margin);
+      top: 98px;
+    }
+
+    .product-name {
+      left: 16px;
+      top: 122px;
+      font-size: min(var(--m-display-product), calc(100vw * 72 / 390));
+    }
   }
 </style>

@@ -3,6 +3,9 @@
 // 设计稿这一屏没有左下角圆点和菜单按钮，这里照设计稿。文案照抄 design/copy.md。
 // 动效（M-06）：场景 06-ending，两行大字进场、句号落下、下面依次出现，写在 06-ending.scene.ts。
 // HTML 照旧是静态帧（也就是动效的结束画面）；data-ending-* 是给场景模块找元素用的。
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/06-ending.html，手机上不动（Scene 的 phone="still"），
+// 两行大字 90px（比 390 窄时跟着宽度缩小），两个按钮并排。圆点和菜单按钮手机上整页一个，这一屏也在。
+// 稿子是 844 高画的：屏幕更矮或更高时，整块在页头下面和角落部件上面之间，照稿子上下留白的比例摆。
 import SectionLabel from '../components/SectionLabel.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { CONTACT_CTA, NAV_ITEMS } from '../data/site';
@@ -56,6 +59,47 @@ const productsHref =
           看我们的产品<span aria-hidden="true">↗</span>
         </a>
         <a class="button solid" href={CONTACT_CTA.href}>
+          {CONTACT_CTA.label}
+          <span aria-hidden="true">{CONTACT_CTA.arrow}</span>
+        </a>
+      </div>
+    </div>
+
+    {/* 手机那一份（design/screens-mobile/06-ending.html） */}
+    <div class="phone-ending" data-phone="only">
+      <div class="p-label">
+        <SectionLabel>工具 / 我们的产品</SectionLabel>
+      </div>
+      <div class="p-display" lang="en">
+        <div>MAKE IT</div>
+        <div class="p-last">
+          COUNT
+          <span class="p-period" aria-hidden="true">
+            <span class="period-dot"></span>
+            <span class="p-shadow"></span>
+          </span>
+        </div>
+      </div>
+      <h2 class="p-intro">
+        两个 AI 工具，
+        <br />
+        我们自己做，自己每天用。
+      </h2>
+      <ul class="p-products">
+        <li>
+          <span class="p-bullet" aria-hidden="true"></span>ClinkAI Ads ·
+          广告测试
+        </li>
+        <li>
+          <span class="p-bullet" aria-hidden="true"></span>ClinkAI Creators ·
+          达人合作
+        </li>
+      </ul>
+      <div class="p-actions">
+        <a class="p-button p-outline" href={productsHref}>
+          看我们的产品<span aria-hidden="true">↗</span>
+        </a>
+        <a class="p-button p-solid" href={CONTACT_CTA.href}>
           {CONTACT_CTA.label}
           <span aria-hidden="true">{CONTACT_CTA.arrow}</span>
         </a>
@@ -198,5 +242,130 @@ const productsHref =
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
     .footer {
     visibility: hidden;
+  }
+
+  /* ==================== 手机（P-02，design/screens-mobile/06-ending.html） ====================
+     稿子里整块从 222 到 716：上面离页头（58）164、下面离角落部件（780）64。
+     屏幕不是 844 高时照这个比例摆：多出来或少了的高度，41/57 放在上面（--dy 在 844 高时是 0） */
+  .phone-ending {
+    position: absolute;
+    inset: 0;
+    --dy: calc((100% - 844px) * 41 / 57);
+  }
+
+  .p-label {
+    position: absolute;
+    left: 22px;
+    top: calc(222px + var(--dy));
+  }
+
+  /* 两行大字 90px；比 390 窄的手机上跟着宽度缩小（README「手机上的通用规则」第 4 条），句号和影子用 em 写跟着缩 */
+  .p-display {
+    position: absolute;
+    left: 14px;
+    top: calc(248px + var(--dy));
+    font-family: var(--font-latin);
+    font-size: min(var(--m-display-ending), calc(100vw * 90 / 390));
+    line-height: 0.84;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  .p-last {
+    display: flex;
+    align-items: baseline;
+  }
+
+  /* 句号：90px 下是 56px 的圆，离字 7px；下面一小片影子 */
+  .p-period {
+    position: relative;
+    flex: none;
+    width: calc(1em * 56 / 90);
+    height: calc(1em * 56 / 90);
+    margin-left: calc(1em * 7 / 90);
+  }
+
+  .p-shadow {
+    position: absolute;
+    left: calc(1em * -8 / 90);
+    right: calc(1em * -8 / 90);
+    bottom: calc(1em * -13 / 90);
+    height: calc(1em * 8 / 90);
+    border-radius: 50%;
+    background: rgba(28, 28, 27, 0.16);
+    filter: blur(5px);
+  }
+
+  .p-intro {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: calc(474px + var(--dy));
+    margin: 0;
+    font-size: var(--m-text-intro);
+    line-height: 1.25;
+    font-weight: var(--weight);
+    letter-spacing: -0.01em;
+  }
+
+  .p-products {
+    position: absolute;
+    left: var(--m-page-margin);
+    top: calc(554px + var(--dy));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: var(--m-text-small);
+  }
+
+  .p-products li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .p-bullet {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .p-actions {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: calc(664px + var(--dy));
+    display: flex;
+    gap: 10px;
+  }
+
+  .p-button {
+    flex: 1;
+    box-sizing: border-box;
+    min-height: var(--m-button-height);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    font-size: var(--m-text-body);
+  }
+
+  .p-outline {
+    border: 1px solid var(--ink);
+  }
+
+  .p-solid {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* 墨色实心、纸色字：焦点框换成墨色（Issue #49） */
+  .p-solid:focus-visible {
+    outline-color: var(--ink);
   }
 </style>

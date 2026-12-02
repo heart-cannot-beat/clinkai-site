@@ -561,3 +561,119 @@ export function deckFrame(
       : still(place, creator, time);
   });
 }
+
+// ---------- 手机（P-02，design/motion.md「手机版 · 产品页第 3 屏 ClinkAI Creators」） ----------
+
+/** 手机上一个位置：比桌面多一个「步骤加状态」那一行的字号 */
+export interface DeckPhonePlace extends DeckPlace {
+  /** 「步骤加状态」那一行的字号 */
+  stepFs: number;
+}
+
+/**
+ * 手机上的四个位置：三张小的在左边从上往下，最大的在右边。坐标是 390 宽画面上的像素，
+ * 含义和桌面那张表一样（没转之前的左上角，绕中心转，高是宽的 16/9）。步骤、状态的字和桌面一样
+ */
+export const DECK_PHONE_PLACES: readonly DeckPhonePlace[] = [
+  {
+    ...DECK_PLACES[0]!,
+    x: 8,
+    y: 72,
+    w: 96,
+    turn: -3,
+    grey: 1,
+    bright: 0.6,
+    fs: 11,
+    stepFs: 10,
+  },
+  {
+    ...DECK_PLACES[1]!,
+    x: 46,
+    y: 150,
+    w: 112,
+    turn: 2,
+    grey: 0.45,
+    bright: 0.8,
+    fs: 12,
+    stepFs: 11,
+  },
+  {
+    ...DECK_PLACES[2]!,
+    x: 20,
+    y: 290,
+    w: 152,
+    turn: -2,
+    grey: 0,
+    bright: 0.95,
+    fs: 14,
+    stepFs: 12,
+  },
+  {
+    ...DECK_PLACES[3]!,
+    x: 184,
+    y: 72,
+    w: 206,
+    turn: 0,
+    grey: 0,
+    bright: 1,
+    fs: 18,
+    stepFs: 12,
+  },
+];
+
+/** 手机上进场：从左边屏幕外淡入，落到位置 0 */
+export const DECK_PHONE_ENTER: DeckPose = {
+  x: -120,
+  y: 100,
+  w: 70,
+  turn: -6,
+  grey: 1,
+  bright: 0.5,
+};
+
+/** 手机上离开：从位置 3 往右移到屏幕外，同时淡出 */
+export const DECK_PHONE_EXIT: DeckPose = {
+  x: 420,
+  y: 60,
+  w: 200,
+  turn: 3,
+  grey: 0,
+  bright: 1,
+};
+
+/**
+ * 手机上账号名和「步骤加状态」那一行在卡片里的位置，照 design/screens-mobile/page-products-creators.html 那一帧：
+ * 离左边、顶边 7、8、10、13；位置 3 放在卡片底部（离底 74，取整到 292）。
+ * motion.md 写的是「离卡片左边 max(7, 宽 × 0.065)」，按它算位置 1 是 7，那一帧里是 8，照那一帧（已在 #95 报）
+ */
+const DECK_PHONE_TAG_EDGES = [7, 8, 10, 13] as const;
+
+/** 位置 3 的那一行离卡片底边多远 */
+export const DECK_PHONE_WORK_TAG_BOTTOM = 74;
+
+export function deckPhoneTagBox(place: number): DeckTagBox {
+  const { w, fs } = DECK_PHONE_PLACES[place]!;
+  const edge = DECK_PHONE_TAG_EDGES[place]!;
+  return {
+    left: edge,
+    top:
+      place === DECK_WORK_PLACE
+        ? Math.round(deckCardHeight(w) - DECK_PHONE_WORK_TAG_BOTTOM)
+        : edge,
+    fontSize: fs,
+  };
+}
+
+/** 手机上卡片外框的样式：高照那一帧写到一位小数（宽 × 16 ÷ 9） */
+export function deckPhoneCardStyle(pose: DeckPose): {
+  width: string;
+  height: string;
+  transform: string;
+  filter: string;
+} {
+  const style = deckCardStyle(pose);
+  return {
+    ...style,
+    height: `${Math.round(deckCardHeight(pose.w) * 10) / 10}px`,
+  };
+}

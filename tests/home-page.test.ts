@@ -123,6 +123,10 @@ function withoutLive(html: string): string {
   )) {
     live.remove();
   }
+  // 只在手机上显示的那一份（P-02）另外和 design/screens-mobile/ 比，见 tests/phone-home.test.ts
+  for (const phone of document.querySelectorAll('[data-phone="only"]')) {
+    phone.remove();
+  }
   return document.body.innerHTML;
 }
 

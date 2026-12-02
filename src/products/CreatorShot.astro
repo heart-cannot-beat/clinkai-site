@@ -19,9 +19,11 @@ interface Props {
   height: number;
   /** 错开多少（deckShotTransform 算的）；空的是不错开 */
   transform: string;
+  /** 手机那一份里的（P-02）：图的 sizes 按手机写 */
+  phone?: boolean;
 }
 
-const { kind, file, video, width, height, transform } = Astro.props;
+const { kind, file, video, width, height, transform, phone } = Astro.props;
 ---
 
 <div
@@ -35,11 +37,18 @@ const { kind, file, video, width, height, transform } = Astro.props;
       poster={file}
       width={width}
       height={height}
+      phone={phone}
       decorative
       play="by-scene"
     />
   ) : (
-    <ExampleImage file={file} width={width} height={height} class="fill" />
+    <ExampleImage
+      file={file}
+      width={width}
+      height={height}
+      phone={phone}
+      class="fill"
+    />
   )}
 </div>
 

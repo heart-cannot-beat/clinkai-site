@@ -37,12 +37,58 @@ const screen = (name: string) => `[data-screen="${name}"]`;
 const percent = (value: number): number => value / 100;
 
 export const PHONE_SCREENS: PhoneScreen[] = [
+  // 首页 4 屏（首屏和桌面是同一份东西换了摆法；版本墙、达人、结尾手机上另写一份）
+  {
+    name: '01-hero',
+    path: '/',
+    selector: screen('01-hero'),
+    maxRatioWithImages: percent(0.02),
+  },
+  {
+    name: '02-wall-renew',
+    path: '/',
+    selector: screen('02-wall-renew'),
+    maxRatioWithImages: percent(0.4),
+  },
+  {
+    name: '04-creators',
+    path: '/',
+    selector: screen('04-creators'),
+    // 中间那条的封面图：站点按手机上的大小出 AVIF、WebP，和设计稿直接用的原图比，明暗交界处有压缩噪点。实测 0.114%
+    maxRatioWithImages: percent(0.2),
+    // 转了 2 度的贴纸的角、句号的边：抗锯齿差几个像素（最大差值 20）。实测 10 个
+    maxLayoutPixels: 24,
+  },
+  {
+    name: '06-ending',
+    path: '/',
+    selector: screen('06-ending'),
+    maxRatioWithImages: percent(0.002), // 没有图片
+    // COUNT 后面那个句号的边：抗锯齿差一圈（最大差值 7），大小和位置是对的。实测 15 个
+    maxLayoutPixels: 30,
+  },
+
   // 我们的产品：一页三屏
   {
     name: 'page-products',
     path: '/products/',
     selector: screen('page-products'),
     maxRatioWithImages: percent(0.002), // 没有图片
+  },
+
+  {
+    name: 'page-products-ads',
+    path: '/products/',
+    selector: screen('page-products-ads'),
+    // 产品抠图（鞋）纹理细，按手机上的大小出的小图和设计稿的原图缩下来不完全一样。实测 0.616%
+    maxRatioWithImages: percent(1),
+  },
+  {
+    name: 'page-products-creators',
+    path: '/products/',
+    selector: screen('page-products-creators'),
+    // 卡片里的照片按手机上的大小出图，和原图缩下来有压缩噪点。实测 0.115%
+    maxRatioWithImages: percent(0.2),
   },
 
   // 增长服务：一屏，只有字

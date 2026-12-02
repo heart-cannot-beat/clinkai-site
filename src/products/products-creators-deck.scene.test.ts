@@ -164,7 +164,8 @@ describe('第 3 屏接到骨架上', () => {
 
   it('后四位的图：开始走之前不在页面上（不下载）；开始走的时候放进来，改成立即加载（预取）', async () => {
     const page = await open();
-    expect(page.sticky.querySelectorAll('img')).toHaveLength(4);
+    // 桌面那一份卡片里的（手机那一份另算，P-02）
+    expect(page.deck.querySelectorAll('img')).toHaveLength(4);
     await page.start(10, { loadWaiting: false });
     const images = [4, 5, 6, 7].map((creator) =>
       page.card(creator).querySelector('img')!,

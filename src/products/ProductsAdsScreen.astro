@@ -11,14 +11,21 @@
 // 每 3.2 秒自己转一格，也可以用手拖、点旁边的产品、按键盘上的「上一个产品」「下一个产品」。
 // 动法在 products-ads.scene.ts 和 ads-ring-motion.ts。手机、微信内置浏览器、「减少动态效果」、
 // 没开脚本时不播、不能用手转，就是这里写的这一帧；data-* 是给场景模块找东西用的，不影响画面。
+//
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/page-products-ads.html。同样七叠、同样两层，
+// 位置是桌面那张表整体缩到 0.723 倍、中心在 (195, 430)（ads-ring.ts 的 ringPhonePose），不加模糊；
+// 静态帧里只看得见位置 2、3、4 那三叠，其余四叠藏着（不下载图）；下面一排七个小圆点（手机才有，装饰）。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { ADS_RING_STILL_LABEL } from '../data/products';
+import { ADS_RING_PHONE_LABEL, ADS_RING_STILL_LABEL } from '../data/products';
 import Screen from '../home/Screen.astro';
 import Scene from '../scenes/Scene.astro';
 import {
+  RING_PHONE_VISIBLE,
   RING_PRODUCTS,
   ringFanTransform,
+  ringPhonePose,
+  ringPhoneStackStyle,
   ringPose,
   ringStackStyle,
   ringTagStyle,
@@ -47,6 +54,24 @@ const stacks = RING_PRODUCTS.map((product, index) => {
       ringFanTransform(side, lit),
     ),
     tagStyle: `left: ${product.tag.left}px; top: ${product.tag.top}px; transform: ${tag.transform}; opacity: ${tag.opacity}`,
+  };
+});
+
+// 手机那一圈：同样第 i 个产品在位置 i，换成手机上的位置；看不见的那几叠先藏着
+const phoneStacks = stacks.map((stack, index) => {
+  const { transform, filter, zIndex } = ringPhoneStackStyle(
+    ringPhonePose(index),
+  );
+  return {
+    ...stack,
+    style: [
+      `transform: ${transform}`,
+      filter ? `filter: ${filter}` : '',
+      `z-index: ${zIndex}`,
+    ]
+      .filter(Boolean)
+      .join('; '),
+    offstage: !(RING_PHONE_VISIBLE as readonly number[]).includes(index),
   };
 });
 
@@ -89,7 +114,62 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
 
     <ScreenControls />
     <ProductHeading label="01 / ClinkAI Ads · 广告测试" name="ClinkAI Ads" />
-    <p class="example-note">{EXAMPLE_NOTE}</p>
+    <p class="example-note" data-phone="both">
+      {EXAMPLE_NOTE}
+    </p>
+
+    {/* 手机那一圈（design/screens-mobile/page-products-ads.html） */}
+    <div class="phone-ring" data-phone="only">
+      <div
+        class="ring p-ring"
+        role="img"
+        aria-label={ADS_RING_PHONE_LABEL}
+        data-phone-ring
+      >
+        <div class="ring-layer back">
+          {phoneStacks.map(({ product, style, fan, offstage }, index) => (
+            <div
+              class="ring-stack"
+              style={style}
+              data-ring-stack={index}
+              data-ring-offstage={offstage ? '' : undefined}
+            >
+              {product.back.map((card, side) => (
+                <div
+                  class="fan"
+                  style={fan[side] ? `transform: ${fan[side]}` : undefined}
+                  data-ring-fan={side === 0 ? 'left' : 'right'}
+                >
+                  <RingCard card={card} phone />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="ring-layer front">
+          {phoneStacks.map(({ product, style, tagStyle, offstage }, index) => (
+            <div
+              class="ring-stack"
+              style={style}
+              data-ring-stack={index}
+              data-ring-offstage={offstage ? '' : undefined}
+            >
+              <RingCard card={product.front} front phone />
+              <span class="tag" style={tagStyle} data-ring-tag>
+                <span class="tag-dot" />
+                胜出
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* 七个小圆点：中间那个产品对应的是纸色，其余三成纸色。装饰，读屏不念（copy.md） */}
+      <div class="p-dots" aria-hidden="true" data-ring-dots>
+        {RING_PRODUCTS.map((_, index) => (
+          <span class:list={['p-dot', index === MIDDLE && 'on']} />
+        ))}
+      </div>
+    </div>
 
     <DemoButton />
     <ScreenCorners tone="paper" decorative />
@@ -166,6 +246,60 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
     color: rgba(230, 228, 223, 0.6);
     pointer-events: none;
     z-index: var(--z-chrome);
+  }
+
+  /* ==================== 手机（P-02，design/screens-mobile/page-products-ads.html） ====================
+     稿子是 390×844 画的：那一圈对着屏幕正中，上下按屏幕高度居中（844 高时不挪） */
+  .phone-ring {
+    position: absolute;
+    inset: 0;
+    --dy: calc((100% - 844px) / 2);
+  }
+
+  .p-ring {
+    left: calc(50% - 195px);
+    right: auto;
+    top: var(--dy);
+    bottom: auto;
+    width: 390px;
+    height: 844px;
+  }
+
+  /* 静态帧里屏幕外的那几叠先藏着，图不下载；动效接手时再放出来 */
+  .p-ring [data-ring-offstage] {
+    display: none;
+  }
+
+  .p-dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(600px + var(--dy));
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: var(--z-chrome);
+  }
+
+  .p-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(230, 228, 223, 0.3);
+  }
+
+  .p-dot.on {
+    background: var(--paper);
+  }
+
+  @media (max-width: 767px) {
+    .example-note {
+      left: var(--m-page-margin);
+      right: var(--m-page-margin);
+      top: calc(634px + (100% - 844px) / 2);
+      line-height: 1.5;
+    }
   }
 
   /* —— 动效（#56）。下面这些只在动效模式下、场景建好以后起作用，静态帧不受影响 —— */

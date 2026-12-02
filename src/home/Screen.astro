@@ -216,6 +216,16 @@ const hasBackdrop = Astro.slots.has('backdrop');
     .canvas > :global(:not([data-phone])) {
       display: none !important;
     }
+
+    /* 首屏的光：手机稿里比桌面的更竖一点（design/screens-mobile/01-hero.html），颜色和 --hero-light 一样 */
+    .bg-hero-light .canvas {
+      background: radial-gradient(
+        150% 78% at 50% 46%,
+        #f0eee9 0%,
+        var(--paper) 50%,
+        #d6d3cc 100%
+      );
+    }
   }
 
   @media (min-width: 768px) {
