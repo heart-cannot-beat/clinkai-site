@@ -757,7 +757,7 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
     expect(textRuns(template).filter((run) => run.startsWith('@'))).toEqual(
       DECK_CREATORS.slice(4).map((creator) => creator.handle),
     );
-    expect(stillFrame(html)).not.toContain('@milesandroutes');
+    expect(stillFrame(html)).not.toContain('@chargedmiles.co');
   });
 
   it('每张卡片两个画面（#78）：露着的那个照设计稿，另一个在卡片自己的 <template> 里——位置 3 露着带货作品、藏着平时的内容，别的反过来', () => {

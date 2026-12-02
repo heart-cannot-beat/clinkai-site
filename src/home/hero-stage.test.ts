@@ -350,7 +350,7 @@ describe('板上一直在动的东西（#62）', () => {
     expect(brand().textContent).toBe('HALFMILE');
 
     play(2100, 2400);
-    expect(brand().textContent).toBe('DEWLAB');
+    expect(brand().textContent).toBe('FERNWELL');
     expect(brand().style.opacity).toBe('1');
     expect(slabs()[1]!.style.backgroundColor).not.toBe('');
   });
@@ -377,10 +377,10 @@ describe('板上一直在动的东西（#62）', () => {
         (reel) => reel.querySelector('[data-hero-handle]')!.textContent,
       ),
     ).toEqual([
-      '@slowmornings.co',
+      '@slowpour.sunday',
       '@noor.on.the.go',
       '@kenji.runs',
-      '@milesandroutes',
+      '@chargedmiles.co',
     ]);
     expect(
       reels.map(

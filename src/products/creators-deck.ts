@@ -122,8 +122,8 @@ export interface DeckCreator {
  */
 export const DECK_CREATORS: readonly DeckCreator[] = [
   {
-    handle: '@slowmornings.co',
-    daily: 'ugc_daily_slowmornings.jpg',
+    handle: '@slowpour.sunday',
+    daily: 'ugc_daily_slowpour.jpg',
     work: 'ugc_dawn.jpg',
   },
   {
@@ -138,24 +138,28 @@ export const DECK_CREATORS: readonly DeckCreator[] = [
     work: 'ugc_halfmile.jpg',
   },
   {
-    handle: '@trailvolt',
-    daily: 'ugc_daily_trailvolt.jpg',
+    handle: '@campfire.amps',
+    daily: 'ugc_daily_campfire.jpg',
     work: 'ugc_field.jpg',
   },
   {
-    handle: '@milesandroutes',
-    daily: 'ugc_daily_milesandroutes.jpg',
+    handle: '@chargedmiles.co',
+    daily: 'ugc_daily_chargedmiles.jpg',
     work: 'ugc_acme.jpg',
   },
-  { handle: '@juno.glow', daily: 'ugc_daily_juno.jpg', work: 'ugc2_dew.jpg' },
+  {
+    handle: '@three.drops.daily',
+    daily: 'ugc_daily_threedrops.jpg',
+    work: 'ugc2_dew.jpg',
+  },
   {
     handle: '@twocats.onesofa',
     daily: 'ugc_daily_twocats.jpg',
     work: 'ugc2_nibbl.jpg',
   },
   {
-    handle: '@tidywithtess',
-    daily: 'ugc_daily_tidywithtess.jpg',
+    handle: '@sweptandsorted',
+    daily: 'ugc_daily_swept.jpg',
     work: 'ugc2_nook.jpg',
   },
 ];

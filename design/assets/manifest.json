@@ -62,7 +62,7 @@
     "01-hero"
    ],
    "transparent": false,
-   "creatorHandle": "@milesandroutes",
+   "creatorHandle": "@chargedmiles.co",
    "note": "首屏小样 motion/hero-prototype/img/av4.jpg 原样收进来（12-01）。只有 96×96，只够首屏达人板上的小头像用"
   },
   {
@@ -77,7 +77,7 @@
     "01-hero"
    ],
    "transparent": false,
-   "creatorHandle": "@slowmornings.co"
+   "creatorHandle": "@slowpour.sunday"
   },
   {
    "file": "img/avatar_field.jpg",
@@ -89,7 +89,7 @@
    "category": "户外电源",
    "usedIn": [],
    "transparent": false,
-   "creatorHandle": "@trailvolt"
+   "creatorHandle": "@campfire.amps"
   },
   {
    "file": "img/avatar_halfmile.jpg",
@@ -171,7 +171,7 @@
    "height": 1200,
    "bytes": 31925,
    "kind": "ad-image",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "01-hero",
@@ -183,15 +183,15 @@
    "file": "img/dew_ooh.jpg",
    "width": 800,
    "height": 1200,
-   "bytes": 99742,
+   "bytes": 94132,
    "kind": "ad-image",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "page-products-ads"
    ],
    "transparent": false,
-   "note": "地铁通道里的灯箱海报。图里自带标题「Three drops. That’s the routine.」和品牌名"
+   "note": "地铁通道里的灯箱海报。图里自带标题「Three drops. That’s the routine.」和品牌名。右下角的品牌名原来是 DEWLAB，12-02 改成 FERNWELL（#88，本地改字，别处不动）"
   },
   {
    "file": "img/dew_shelf.jpg",
@@ -199,7 +199,7 @@
    "height": 1280,
    "bytes": 69883,
    "kind": "ad-image",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "page-products-ads"
@@ -1366,13 +1366,13 @@
    "height": 1280,
    "bytes": 107728,
    "kind": "creator-video-frame",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@juno.glow"
+   "creatorHandle": "@three.drops.daily"
   },
   {
    "file": "img/ugc2_halfmile.jpg",
@@ -1417,7 +1417,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@tidywithtess"
+   "creatorHandle": "@sweptandsorted"
   },
   {
    "file": "img/ugc_acme.jpg",
@@ -1433,7 +1433,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@milesandroutes"
+   "creatorHandle": "@chargedmiles.co"
   },
   {
    "file": "img/ugc_dawn.jpg",
@@ -1449,7 +1449,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@slowmornings.co"
+   "creatorHandle": "@slowpour.sunday"
   },
   {
    "file": "img/ugc_dew_video.jpg",
@@ -1457,7 +1457,7 @@
    "height": 1344,
    "bytes": 122701,
    "kind": "creator-video-frame",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "04-creators",
@@ -1480,7 +1480,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@trailvolt"
+   "creatorHandle": "@campfire.amps"
   },
   {
    "file": "img/ugc_halfmile.jpg",
@@ -1527,7 +1527,7 @@
    "note": "视频 creator-zhuhong 的封面，取自第 2.5 秒那一帧。视频不能播放时显示它"
   },
   {
-   "file": "img/ugc_daily_slowmornings.jpg",
+   "file": "img/ugc_daily_slowpour.jpg",
    "width": 720,
    "height": 1280,
    "bytes": 212920,
@@ -1537,7 +1537,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@slowmornings.co",
+   "creatorHandle": "@slowpour.sunday",
    "note": "达人平时发的内容（咖啡），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_dawn。用 OpenAI 图像接口拿 ugc_dawn 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
@@ -1569,7 +1569,7 @@
    "note": "达人平时发的内容（跑步），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_halfmile。用 OpenAI 图像接口拿 ugc_halfmile 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
-   "file": "img/ugc_daily_trailvolt.jpg",
+   "file": "img/ugc_daily_campfire.jpg",
    "width": 720,
    "height": 1280,
    "bytes": 192804,
@@ -1579,11 +1579,11 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@trailvolt",
+   "creatorHandle": "@campfire.amps",
    "note": "达人平时发的内容（露营），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_field。用 OpenAI 图像接口拿 ugc_field 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
-   "file": "img/ugc_daily_milesandroutes.jpg",
+   "file": "img/ugc_daily_chargedmiles.jpg",
    "width": 720,
    "height": 1280,
    "bytes": 176012,
@@ -1593,11 +1593,11 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@milesandroutes",
+   "creatorHandle": "@chargedmiles.co",
    "note": "达人平时发的内容（电车自驾），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_acme。用 OpenAI 图像接口拿 ugc_acme 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
-   "file": "img/ugc_daily_juno.jpg",
+   "file": "img/ugc_daily_threedrops.jpg",
    "width": 720,
    "height": 1280,
    "bytes": 142895,
@@ -1607,7 +1607,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@juno.glow",
+   "creatorHandle": "@three.drops.daily",
    "note": "达人平时发的内容（护肤），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_dew。用 OpenAI 图像接口拿 ugc2_dew 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
@@ -1625,7 +1625,7 @@
    "note": "达人平时发的内容（养猫），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_nibbl。用 OpenAI 图像接口拿 ugc2_nibbl 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
-   "file": "img/ugc_daily_tidywithtess.jpg",
+   "file": "img/ugc_daily_swept.jpg",
    "width": 720,
    "height": 1280,
    "bytes": 205761,
@@ -1635,7 +1635,7 @@
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@tidywithtess",
+   "creatorHandle": "@sweptandsorted",
    "note": "达人平时发的内容（居家），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_nook。用 OpenAI 图像接口拿 ugc2_nook 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
   },
   {
@@ -1644,7 +1644,7 @@
    "height": 1344,
    "bytes": 2054855,
    "kind": "creator-video",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "04-creators",
@@ -1657,7 +1657,7 @@
    "codec": "H.264",
    "audio": false,
    "poster": "img/ugc_dew_video.jpg",
-   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Dewlab 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
+   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Fernwell 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
   },
   {
    "file": "video/creator-dew.webm",
@@ -1665,7 +1665,7 @@
    "height": 1344,
    "bytes": 607281,
    "kind": "creator-video",
-   "brand": "Dewlab",
+   "brand": "Fernwell",
    "category": "护肤精华",
    "usedIn": [
     "04-creators",
@@ -1678,7 +1678,7 @@
    "codec": "VP9",
    "audio": false,
    "poster": "img/ugc_dew_video.jpg",
-   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Dewlab 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
+   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Fernwell 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
   },
   {
    "file": "video/creator-pebble.mp4",

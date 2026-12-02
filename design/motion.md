@@ -219,7 +219,7 @@
 | 转一格 | 1100ms | 整圈往左挪一个位置，先慢、中间快、再慢（三次方的缓入缓出，小样里的 `inOut`）。位置 0 的那个从左边出屏，同时从右边进来落到位置 6：前一半走到 -0.5，后一半从 6.5 走到 6 |
 | 停 | 2100ms | 新转到中间的那个亮起来，见下 |
 
-之后一直重复「转一格、停」，每 3200ms 一格，七格一圈。顺序就是静态帧里从左到右的顺序：Nookbot、Dawnroast、Fieldcell、Halfmile、Acme Charge、Dewlab、Nibbl。Halfmile 之后轮到中间的是 Acme Charge。
+之后一直重复「转一格、停」，每 3200ms 一格，七格一圈。顺序就是静态帧里从左到右的顺序：Nookbot、Dawnroast、Fieldcell、Halfmile、Acme Charge、Fernwell、Nibbl。Halfmile 之后轮到中间的是 Acme Charge。
 
 停在中间的那个会亮起来（转的过程中没有哪个是亮起来的）：
 
@@ -254,7 +254,7 @@
 - 账号名和「步骤加状态」那一行写在卡片里，离卡片左边 `max(12, 宽 × 0.055)`。位置 0、1、2 放在卡片顶上（离顶同样的距离），因为它们的下半截被产品名的大字压着；位置 3 放在卡片底部。
 - 产品名的两行大字、页头、按钮压在卡片上面。
 
-八位达人轮流出现，顺序固定：@slowmornings.co、@meili.mornings（12-02 起顶替 @noor.on.the.go，排到第 2 位）、@kenji.runs、@trailvolt、@milesandroutes、@juno.glow、@twocats.onesofa、@tidywithtess。开场时前四位分别在位置 3、2、1、0（就是静态帧），后四位在屏幕外等着。
+八位达人轮流出现，顺序固定：@slowpour.sunday、@meili.mornings（12-02 起顶替 @noor.on.the.go，排到第 2 位）、@kenji.runs、@campfire.amps、@chargedmiles.co、@three.drops.daily、@twocats.onesofa、@sweptandsorted。开场时前四位分别在位置 3、2、1、0（就是静态帧），后四位在屏幕外等着。
 
 怎么走：
 
