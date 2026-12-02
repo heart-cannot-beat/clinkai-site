@@ -25,12 +25,20 @@ export interface Position {
 /**
  * 等这一屏画稳：字体加载完；这一屏里的图片全部加载并解码完。
  * 站点的图片大多是延迟加载的，有些还排在画布外面，永远不会自己开始加载，所以先改成立即加载。
+ * renderedOnly：只管画出来的图（手机，P-02）。每屏有桌面、手机两份，藏起来的那一份（display: none）
+ * 本来就不该加载，不去碰它。
  */
-export async function settle(page: Page, frame: Locator): Promise<FrameState> {
+export async function settle(
+  page: Page,
+  frame: Locator,
+  { renderedOnly = false }: { renderedOnly?: boolean } = {},
+): Promise<FrameState> {
   await page.waitForLoadState('load');
 
-  const brokenImages = await frame.evaluate(async (root) => {
-    const all = [...root.querySelectorAll('img')];
+  const brokenImages = await frame.evaluate(async (root, onlyRendered) => {
+    const all = [...root.querySelectorAll('img')].filter(
+      (img) => !onlyRendered || img.getClientRects().length > 0,
+    );
     for (const img of all) img.loading = 'eager';
     await Promise.all(
       all.map(async (img) => {
@@ -46,7 +54,7 @@ export async function settle(page: Page, frame: Locator): Promise<FrameState> {
     return all
       .filter((img) => img.naturalWidth === 0)
       .map((img) => img.currentSrc || img.src);
-  });
+  }, renderedOnly);
 
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;

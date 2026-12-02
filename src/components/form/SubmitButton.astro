@@ -35,4 +35,13 @@ const { disabled } = Astro.props;
   .submit-button:focus-visible {
     outline-color: var(--ink);
   }
+
+  /* 手机（P-02）：占满一行，52 高 */
+  @media (max-width: 767px) {
+    .submit-button {
+      align-self: stretch;
+      min-height: var(--m-button-height);
+      padding: 1px 6px;
+    }
+  }
 </style>

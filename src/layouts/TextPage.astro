@@ -161,4 +161,42 @@ const wide = Astro.slots.has('default');
       display: none;
     }
   }
+
+  /* ---------- 手机（767 以下，P-02） ----------
+     这两页没有手机稿，照手机上子页面的写法排（design/README.md「还没做的和已知问题」第 1 条）：
+     边距 20，标题离顶 96、88px、行高 0.9、字距 -0.04em，句号 51px；下面一段 16px。
+     标题比 390 窄的手机上跟着宽度缩小（和 src/phone/PhoneTitle.astro 同一个写法） */
+  @media (max-width: 767px) {
+    .text-main,
+    .text-main.two-columns {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 56px;
+      padding: 96px var(--m-page-margin) 120px;
+    }
+
+    h1 {
+      margin-left: -2px;
+      font-size: min(var(--m-display-page), calc(100vw * 88 / 390));
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+    }
+
+    .line + .line {
+      margin-top: 0;
+    }
+
+    .period {
+      width: calc(1em * 51 / 88);
+      height: calc(1em * 51 / 88);
+      margin-left: calc(1em * 6 / 88);
+    }
+
+    .intro {
+      width: auto;
+      margin: 27.6px 0 0;
+      font-size: var(--m-text-lead);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+  }
 </style>

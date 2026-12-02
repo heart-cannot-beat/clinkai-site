@@ -3,6 +3,12 @@
 /** 设计稿 screens/page-products.html 的 <title> */
 export const PRODUCTS_TITLE = 'ClinkAI 我们的产品';
 
+/**
+ * 手机上第 1 屏的大标题，一项一行（design/screens-mobile/page-products.html：88px 一行放不下，拆三行）。
+ * 字和桌面的 OUR OWN TOOLS 一样，只是拆法不同
+ */
+export const PRODUCTS_PHONE_HEADING = ['OUR', 'OWN', 'TOOLS'] as const;
+
 /** 第 1 屏大标题下面的那一句；也是这一页的描述 */
 export const PRODUCTS_INTRO = '我们团队每天跑项目用的两个工具。';
 

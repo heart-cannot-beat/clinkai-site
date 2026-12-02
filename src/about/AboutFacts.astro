@@ -2,6 +2,7 @@
 // 关于我们底部的四项事实：成立、团队、办公地、投放平台，四列排开。
 // 四项都是【待填】（src/data/about.ts）：只要有一项没补齐，整块不渲染，不留占位字样。
 // 位置照设计稿：所在画面左右各 40px、离底 96px。
+// 手机（layout="phone"，P-02）：跟在六行清单后面，两列（design/screens-mobile/page-about.html）。
 import {
   ABOUT_FACT_LABELS,
   ABOUT_FACTS,
@@ -11,9 +12,11 @@ import {
 
 interface Props {
   facts?: AboutFacts;
+  /** desktop：画布左下角四列；phone：手机那一份里跟在清单后面，两列 */
+  layout?: 'desktop' | 'phone';
 }
 
-const { facts = ABOUT_FACTS } = Astro.props;
+const { facts = ABOUT_FACTS, layout = 'desktop' } = Astro.props;
 
 const rows = (Object.keys(ABOUT_FACT_LABELS) as AboutFactKey[]).map((key) => ({
   label: ABOUT_FACT_LABELS[key],
@@ -23,7 +26,7 @@ const complete = rows.every((row) => row.value !== '');
 ---
 
 {complete && (
-  <dl class="about-facts">
+  <dl class:list={['about-facts', layout]}>
     {rows.map((row) => (
       <div class="fact">
         <dt>{row.label}</dt>
@@ -60,5 +63,25 @@ const complete = rows.every((row) => row.value !== '');
 
   dd {
     margin: 0;
+  }
+
+  /* 手机：清单后面两列，列间 20、行间 22；每项上面一条细线，标签 12px，值离标签 8 */
+  .about-facts.phone {
+    position: static;
+    margin-top: 106px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 22px;
+    font-size: var(--m-text-body);
+  }
+
+  .phone .fact {
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .phone dt {
+    margin-bottom: 8px;
+    font-size: var(--m-text-label);
   }
 </style>

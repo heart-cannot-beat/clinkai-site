@@ -3,6 +3,15 @@
 /** 设计稿 screens/page-about.html 的 <title> */
 export const ABOUT_TITLE = 'ClinkAI 关于我们';
 
+/**
+ * 手机上的大标题，一项一行（design/screens-mobile/page-about.html）。字和桌面一样：WHO / WE ARE，
+ * 后面跟一个平面的句号
+ */
+export const ABOUT_PHONE_HEADING = ['WHO', 'WE ARE'] as const;
+
+/** 六行清单的无障碍名称（design/screens/page-about.html；手机稿写成了「全案的六层」，已在 #95 报） */
+export const ABOUT_ROWS_LABEL = '我们做的六件事';
+
 /** 大标题下面的介绍；也是这一页的描述 */
 export const ABOUT_INTRO =
   'ClinkAI 是一支帮品牌做海外市场的增长团队，策略、品牌、广告、达人、内容、结论都自己做。自己做了两个 AI 工具：一个测广告，一个管达人合作。';

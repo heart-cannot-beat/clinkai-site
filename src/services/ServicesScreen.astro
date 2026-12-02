@@ -4,14 +4,18 @@
 // 两行的排法和「我们的产品」第 1 屏的两行产品名一样（src/products/ProductsIntroScreen.astro），
 // 不同的是大字不是链接，右边说明那一列宽 560px（产品页是 470px）。
 // 没有动效，也没有 SCROLL（design/motion.md「子页面 · 增长服务」）。
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/page-services.html，标题拆三行，YOU、US 上下排。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import {
   SERVICES_HEADING,
   SERVICES_INTRO,
+  SERVICES_PHONE_HEADING,
   SERVICES_ROWS,
 } from '../data/services';
 import Screen from '../home/Screen.astro';
+import PhoneRows from '../phone/PhoneRows.astro';
+import PhoneTitle from '../phone/PhoneTitle.astro';
 
 const [FIRST_LINE, LAST_LINE] = SERVICES_HEADING;
 ---
@@ -41,6 +45,15 @@ const [FIRST_LINE, LAST_LINE] = SERVICES_HEADING;
       </li>
     ))}
   </ul>
+
+  {/* 手机那一份（design/screens-mobile/page-services.html） */}
+  <div class="phone" data-phone="only">
+    <PhoneTitle lines={SERVICES_PHONE_HEADING} />
+    <p class="phone-intro">{SERVICES_INTRO}</p>
+    <div class="phone-rows">
+      <PhoneRows rows={SERVICES_ROWS} />
+    </div>
+  </div>
 
   <ScreenCorners />
 </Screen>
@@ -135,5 +148,31 @@ const [FIRST_LINE, LAST_LINE] = SERVICES_HEADING;
     margin: 0;
     font-size: var(--text-desc);
     line-height: 1.5;
+  }
+
+  /* ---------- 手机（design/screens-mobile/page-services.html） ----------
+     照稿子的位置：标题左 18、离顶 96；下面一句离顶 360（两行）；两行分工离顶 436 */
+  .phone :global(.phone-title) {
+    position: absolute;
+    left: 18px;
+    top: 96px;
+  }
+
+  .phone-intro {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: 360px;
+    margin: 0;
+    font-size: var(--m-text-lead);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .phone-rows {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: 436px;
   }
 </style>

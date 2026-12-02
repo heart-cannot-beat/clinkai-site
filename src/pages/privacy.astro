@@ -133,4 +133,12 @@ const sections = privacySections({
     font-size: var(--text-nav);
     color: var(--muted);
   }
+
+  /* 手机（P-02）：正文 16px，和手机上子页面标题下面那一句一样大 */
+  @media (max-width: 767px) {
+    p,
+    ul {
+      font-size: var(--m-text-lead);
+    }
+  }
 </style>

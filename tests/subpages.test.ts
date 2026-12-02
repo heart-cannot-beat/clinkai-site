@@ -28,7 +28,7 @@ import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
 import { RING_PLACES } from '../src/products/ads-ring';
-import { withoutPhoneCorners } from './phone-helpers';
+import { desktopView, phoneView, withoutPhoneCorners } from './phone-helpers';
 import {
   DECK_CREATORS,
   DECK_PLACES,
@@ -184,6 +184,10 @@ function stillFrame(html: string): string {
   for (const template of document.querySelectorAll('template')) {
     template.remove();
   }
+  // 只在手机上显示的那一份（P-02）另外和 design/screens-mobile/ 比，见文末「手机」
+  for (const phone of document.querySelectorAll('[data-phone="only"]')) {
+    phone.remove();
+  }
   return document.body.innerHTML;
 }
 
@@ -253,9 +257,13 @@ describe('我们的产品：一页三屏', () => {
 
   it('只有一个一级标题，在第 1 屏；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(site('page-products'))?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(
+        desktopView(site('page-products')),
+      )?.[0] ?? '';
 
-    expect(productsPage.match(/<h1\b/g)).toHaveLength(1);
+    // 桌面、手机各一个，另一个藏着（P-02）
+    expect(desktopView(productsPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(productsPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['OUR OWN', 'TOOLS']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
@@ -264,7 +272,7 @@ describe('我们的产品：一页三屏', () => {
 
   it('第 1 屏的两行产品名跳到本页的第 2 屏和第 3 屏', () => {
     const links = [
-      ...site('page-products').matchAll(
+      ...desktopView(site('page-products')).matchAll(
         /<h2\b[^>]*>\s*<a\b[^>]*href="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g,
       ),
     ].map((match) => [match[1], match[2]]);
@@ -914,9 +922,10 @@ describe('关于我们', () => {
 
   it('只有一个一级标题；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(aboutPage)?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(desktopView(aboutPage))?.[0] ?? '';
 
-    expect(aboutPage.match(/<h1\b/g)).toHaveLength(1);
+    expect(desktopView(aboutPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(aboutPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['WHO', 'WE ARE']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
@@ -1020,9 +1029,11 @@ describe('增长服务（W-05，#83）', () => {
 
   it('只有一个一级标题；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(servicesPage)?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(desktopView(servicesPage))?.[0] ??
+      '';
 
-    expect(servicesPage.match(/<h1\b/g)).toHaveLength(1);
+    expect(desktopView(servicesPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(servicesPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['WE RUN IT', 'FOR YOU']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
