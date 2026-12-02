@@ -39,8 +39,34 @@ export interface WallFlight {
   tiltZ: number;
 }
 
+/**
+ * 墙画在哪块画面上（P-02）：桌面是 1440×900 的画布（中心 720、450，距离照小样）；
+ * 手机是 390×844（中心 195、422），飞法照桌面，距离按手机画面缩：桌面的数 × 0.44
+ * （design/motion.md「手机版 · 02 版本墙」）
+ */
+export interface WallGeometry {
+  centerX: number;
+  centerY: number;
+  /** 距离（像素）乘几：起点错开多远、朝镜头荡多远、纵深多深、从多远开始糊 */
+  distance: number;
+}
+
+export const WALL_DESKTOP: WallGeometry = {
+  centerX: 720,
+  centerY: 450,
+  distance: 1,
+};
+
+export const WALL_PHONE: WallGeometry = {
+  centerX: 195,
+  centerY: 422,
+  distance: 0.44,
+};
+
 export interface WallMotionPlan {
   tiles: readonly WallMotionTile[];
+  /** 按哪块画面算的 */
+  geometry: WallGeometry;
   /** 母版在小图列表里是第几张 */
   keyVisual: number;
   /** 母版一开始在屏幕正中：它要从落点挪多远 */
@@ -88,8 +114,6 @@ export interface WallFrame {
 // ---------- 小样里的常量 ----------
 
 /** 画布中心：母版一开始在这里 */
-const CENTER_X = 720;
-const CENTER_Y = 450;
 /** 0 → 0.24：母版从屏幕正中、大 24% 缩回原大，挪到它在墙里的位置 */
 const KEY_VISUAL_SETTLE = 0.24;
 const KEY_VISUAL_START_SCALE = 1.24;
@@ -142,7 +166,9 @@ const centerOf = (tile: WallMotionTile) =>
 /** 出发前把每张怎么飞定下来 */
 export function planWallMotion(
   tiles: readonly WallMotionTile[],
+  geometry: WallGeometry = WALL_DESKTOP,
 ): WallMotionPlan {
+  const d = geometry.distance;
   const keyVisuals = tiles.filter((tile) => tile.keyVisual);
   if (keyVisuals.length !== 1) {
     throw new Error(`版本墙里要正好有一张母版，现在有 ${keyVisuals.length} 张`);
@@ -161,7 +187,7 @@ export function planWallMotion(
       index,
       x,
       y,
-      order: Math.hypot(x - keyX, y - keyY) + rnd(i) * ORDER_JITTER,
+      order: Math.hypot(x - keyX, y - keyY) + rnd(i) * ORDER_JITTER * d,
     };
   });
   candidates.sort((a, b) => a.order - b.order);
@@ -170,9 +196,9 @@ export function planWallMotion(
   const flights = candidates.map(({ i, index, x, y }, k) => ({
     tile: index,
     start: LAUNCH_START + LAUNCH_SPAN * Math.pow(k / last, LAUNCH_CURVE),
-    fromX: keyX - x + (rnd(i + 3) - 0.5) * SCATTER,
-    fromY: keyY - y + (rnd(i + 5) - 0.5) * SCATTER,
-    peak: PEAKS[Math.floor(rnd(i + 50) * PEAKS.length)]!,
+    fromX: keyX - x + (rnd(i + 3) - 0.5) * SCATTER * d,
+    fromY: keyY - y + (rnd(i + 5) - 0.5) * SCATTER * d,
+    peak: PEAKS[Math.floor(rnd(i + 50) * PEAKS.length)]! * d,
     tiltX: (rnd(i + 7) - 0.5) * TILT_X,
     tiltY: (rnd(i + 13) - 0.5) * TILT_Y,
     tiltZ: (rnd(i + 29) - 0.5) * TILT_Z,
@@ -180,9 +206,10 @@ export function planWallMotion(
 
   return {
     tiles,
+    geometry,
     keyVisual,
-    keyVisualFromX: CENTER_X - keyX,
-    keyVisualFromY: CENTER_Y - keyY,
+    keyVisualFromX: geometry.centerX - keyX,
+    keyVisualFromY: geometry.centerY - keyY,
     flights,
   };
 }
@@ -218,9 +245,15 @@ export function wallFrame(plan: WallMotionPlan, progress: number): WallFrame {
 
     // 一路减速（outCubic）；纵深是「从后方飞回墙面」加上「中途朝镜头荡一下」
     const e = outCubic(s);
+    const d = plan.geometry.distance;
     const z =
-      -DEPTH * (1 - e) + flight.peak * Math.sin(Math.PI * s) * (1 - s * 0.2);
-    const blur = clamp((Math.abs(z) - BLUR_FROM) / BLUR_PER, 0, BLUR_MAX);
+      -DEPTH * d * (1 - e) +
+      flight.peak * Math.sin(Math.PI * s) * (1 - s * 0.2);
+    const blur = clamp(
+      (Math.abs(z) - BLUR_FROM * d) / (BLUR_PER * d),
+      0,
+      BLUR_MAX,
+    );
     return {
       state: 'flying',
       x: lerp(flight.fromX, 0, e),

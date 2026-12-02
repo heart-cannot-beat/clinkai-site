@@ -50,7 +50,7 @@ function phoneStill(name: ScreenName): string {
   const document = new Window().document;
   document.body.innerHTML = phoneView(rendered.get(name)!);
   for (const hidden of document.querySelectorAll(
-    'template, [data-wall-depth], [data-ring-offstage]',
+    'template, [data-wall-depth], [data-phone-wall-depth], [data-ring-offstage]',
   )) {
     hidden.remove();
   }

@@ -15,8 +15,10 @@ import type { RenewTiming, RoundWinner } from '../wall/renew';
 import {
   planWallMotion,
   rnd,
+  WALL_DESKTOP,
   wallFrame,
   type WallFrame,
+  type WallGeometry,
   type WallMotionPlan,
   type WallMotionTile,
 } from './wall-motion';
@@ -83,12 +85,16 @@ export const DIM_GRAYSCALE = 0.7;
 export const DIM_BRIGHTNESS = 0.5;
 /** 翻的时候：透视 1000px，侧对镜头时最暗（压暗层不透明度 0.62）、最小（0.95） */
 export const TURN_PERSPECTIVE = 1000;
+/** 手机上翻的时候的透视（P-02）：和手机静态帧里翻到一半的那几格一样 */
+export const TURN_PERSPECTIVE_PHONE = 700;
 const TURN_SHADE = 0.62;
 const TURN_SHRINK = 0.05;
 /** 翻新的出发时刻：每格的固定小偏差用 rnd(序号 + 轮次 × 17) 算 */
 const WAVE_SEED = 17;
 /** 赢家抬起来的投影：0 30px 70px rgba(0,0,0,.6)（小样 .t.up） */
 export const LIFT_SHADOW = { y: 30, blur: 70, alpha: 0.6 } as const;
+/** 手机上抬起来的投影（design/wall/mobile.json 的 lift：0 24px 56px rgba(0,0,0,0.6)） */
+export const LIFT_SHADOW_PHONE = { y: 24, blur: 56, alpha: 0.6 } as const;
 /** 「胜出」：出现时透明度 350ms；收起时透明度 250ms、位置 300ms；收着的样子是往下 10px、缩到 0.7 */
 const BADGE_FADE_IN = 350;
 const BADGE_FADE_OUT = 250;
@@ -126,6 +132,7 @@ export function planWallRenew(
   tiles: readonly WallMotionTile[],
   winners: readonly RoundWinner[],
   timing: RenewTiming,
+  geometry: WallGeometry = WALL_DESKTOP,
 ): RenewPlan {
   const rounds = winners.map((winner, round): RenewRoundPlan => {
     const seed = tiles[winner.index];
@@ -152,7 +159,12 @@ export function planWallRenew(
       directions: tiles.map((tile) => (centerOf(tile)[0] < wx ? -1 : 1)),
     };
   });
-  return { tiles, entrance: planWallMotion(tiles), timing, rounds };
+  return {
+    tiles,
+    entrance: planWallMotion(tiles, geometry),
+    timing,
+    rounds,
+  };
 }
 
 /** 进场结束、循环开始的时刻 */
@@ -484,8 +496,15 @@ export function dimFilter(dim: number): string {
   return `grayscale(${num(DIM_GRAYSCALE * dim)}) brightness(${num(1 - (1 - DIM_BRIGHTNESS) * dim)})`;
 }
 
-export function turnTransform(turn: NonNullable<TilePose['turn']>): string {
-  return `perspective(${TURN_PERSPECTIVE}px) rotateY(${num(turn.angle, 2)}deg) scale(${num(turn.scale)})`;
+/**
+ * 翻的时候的变换。perspective 默认是桌面的；手机上用 TURN_PERSPECTIVE_PHONE
+ * （和手机静态帧里翻到一半的那几格一样，design/screens-mobile/02-wall-renew.html）
+ */
+export function turnTransform(
+  turn: NonNullable<TilePose['turn']>,
+  perspective: number = TURN_PERSPECTIVE,
+): string {
+  return `perspective(${perspective}px) rotateY(${num(turn.angle, 2)}deg) scale(${num(turn.scale)})`;
 }
 
 export function liftTransform(lift: LiftPose): string {
@@ -494,9 +513,12 @@ export function liftTransform(lift: LiftPose): string {
   return `translate(${num(x * a, 2)}px, ${num(y * a, 2)}px) scale(${num(1 + (lift.winner.scale - 1) * a, 4)})`;
 }
 
-export function liftShadow(shadow: number): string {
+export function liftShadow(
+  shadow: number,
+  spec: { y: number; blur: number; alpha: number } = LIFT_SHADOW,
+): string {
   if (shadow <= 0) return '';
-  return `0 ${num(LIFT_SHADOW.y * shadow, 2)}px ${num(LIFT_SHADOW.blur * shadow, 2)}px rgba(0, 0, 0, ${num(LIFT_SHADOW.alpha * shadow)})`;
+  return `0 ${num(spec.y * shadow, 2)}px ${num(spec.blur * shadow, 2)}px rgba(0, 0, 0, ${num(spec.alpha * shadow)})`;
 }
 
 export function badgeTransform(pop: number): string {

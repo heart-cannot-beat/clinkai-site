@@ -8,7 +8,7 @@ import {
   RENEW_RESUME_LABEL,
   RENEW_ROUNDS_CAPTION,
 } from '../data/wall';
-import type { SceneMode } from '../scenes/mode';
+import type { SceneLayout, SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
   SCENE_READY_ATTRIBUTE,
@@ -19,7 +19,7 @@ import {
   fakeClockEnvironment,
   withoutSoundToggle,
 } from '../scenes/test-helpers';
-import { versionWall } from '../wall';
+import { phoneWall, versionWall } from '../wall';
 import type { DesignRounds } from '../wall/renew';
 import wallRenewScene from './02-wall-renew.scene';
 import WallRenewScreen from './WallRenewScreen.astro';
@@ -54,14 +54,21 @@ beforeAll(async () => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function open() {
-  const window = new Window({ width: 1440, height: 900 });
+/** 手机上整页一个的角落部件（声音开关要的那几样） */
+const PHONE_CORNERS =
+  '<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>';
+
+async function open({ layout = 'desktop' }: { layout?: SceneLayout } = {}) {
+  const phone = layout === 'phone';
+  const window = phone
+    ? new Window({ width: 390, height: 844 })
+    : new Window({ width: 1440, height: 900 });
   // 假浏览器不下载图：当它们都还没下载完（complete 是 false），测试用 load() 说哪一面的图到了
   Object.defineProperty(window.HTMLImageElement.prototype, 'complete', {
     get: () => false,
   });
   const document = window.document as unknown as Document;
-  document.body.innerHTML = html;
+  document.body.innerHTML = phone ? html + PHONE_CORNERS : html;
   const scene = document.querySelector<HTMLElement>(SCENE_SELECTOR)!;
   const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
   const still = document.body.innerHTML;
@@ -78,6 +85,7 @@ async function open() {
       ['02-wall-renew', async () => ({ default: wallRenewScene })],
     ]),
     readMode: () => mode,
+    readLayout: () => layout,
     watchMode: (onChange) => {
       notify = onChange;
     },
@@ -87,7 +95,9 @@ async function open() {
   });
   await runtime.apply();
 
-  const live = sticky.querySelector<HTMLElement>('[data-wall-live]')!;
+  const live = sticky.querySelector<HTMLElement>(
+    phone ? '[data-phone-wall-live]' : '[data-wall-live]',
+  )!;
   const tiles = [...live.querySelectorAll<HTMLElement>(':scope > [data-tile]')];
   const shownFace = (tile: HTMLElement) =>
     [...tile.querySelectorAll<HTMLElement>(':scope > [data-face]')].findIndex(
@@ -118,7 +128,11 @@ async function open() {
       sticky.querySelector('[data-counter-value]')!.textContent,
       sticky.querySelectorAll('[data-counter-line]')[1]!.textContent,
     ],
-    badge: () => sticky.querySelector<HTMLElement>('[data-wall-badge]')!,
+    badge: () =>
+      sticky.querySelector<HTMLElement>(
+        phone ? '[data-phone-wall-badge]' : '[data-wall-badge]',
+      )!,
+    document,
     pause: () => sticky.querySelector<HTMLButtonElement>('button.pause-key'),
     /** 某一面的图全部下载、解码完 */
     async load(face: number) {
@@ -390,5 +404,76 @@ describe('声音开关（M-10）', () => {
     expect(toggles[0]!.getAttribute('aria-label')).toBe(SOUND_TOGGLE_LABEL);
     expect(toggles[0]!.getAttribute('aria-hidden')).toBe('true');
     expect(toggles[0]!.getAttribute('tabindex')).toBe('-1');
+  });
+});
+
+describe('手机（P-02）：同一个场景，换手机那面墙', () => {
+  /** 手机这面墙里第几格是桌面的第 index 格 */
+  const at = (index: number) =>
+    phoneWall.tiles.findIndex((tile) => tile.index === index);
+
+  it('用的是手机那面墙（27 格，每格三面）；声音开关在整页一个的圆点上，暂停键照旧在计数块里', async () => {
+    const page = await open({ layout: 'phone' });
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.tiles).toHaveLength(27);
+    expect(
+      page.document.querySelector('[data-phone-corners] .sound-toggle'),
+    ).not.toBeNull();
+    expect(page.pause()?.closest('section')).not.toBeNull();
+  });
+
+  it('选出一张：第 1 轮的赢家（桌面第 34 格）原地放大 1.12 倍，不挪位置；「胜出」的右上角在它右上角里面 10px', async () => {
+    const page = await open({ layout: 'phone' });
+    await page.load(1);
+    page.start(ROUND_1.pickAt + 1200);
+    const winner = page.tiles[at(34)]!;
+
+    expect(winner.style.transform).toBe('translate(0px, 0px) scale(1.12)');
+    expect(winner.style.transformOrigin).toBe('50% 50%');
+    expect(winner.style.boxShadow).toBe('0 24px 56px rgba(0, 0, 0, 0.6)');
+    // 那一帧里是 right 82、top 436：右上角那一点在 390 − 82 = 308
+    expect(page.badge().style.left).toBe('308px');
+    expect(page.badge().style.top).toBe('436px');
+    expect(page.badge().style.opacity).toBe('1.000');
+  });
+
+  it('翻新：轮数加一；翻的时候透视是 700（和手机静态帧一样）', async () => {
+    const page = await open({ layout: 'phone' });
+    await page.load(1);
+    page.start(ROUND_1.waveAt + 700);
+
+    expect(page.counter()).toEqual(['2', RENEW_ROUNDS_CAPTION]);
+    const turning = page.tiles.filter((tile) =>
+      tile.style.transform.startsWith('perspective('),
+    );
+    expect(turning.length).toBeGreaterThan(0);
+    for (const tile of turning) {
+      expect(tile.style.transform).toMatch(/^perspective\(700px\)/);
+    }
+  });
+
+  it('进场一开始只有母版（桌面第 15 格），在画面正中：飞出来的那些从它背后出来', async () => {
+    const page = await open({ layout: 'phone' });
+    page.start(10);
+
+    expect(page.visible()).toEqual([page.tiles[at(15)]]);
+  });
+
+  it('退回静态帧：手机那面墙原样放回，开关和暂停键拿掉', async () => {
+    const page = await open({ layout: 'phone' });
+    await page.load(1);
+    page.start(ROUND_1.waveAt + 1500);
+
+    await page.switchTo('static');
+
+    const still = page.document.createElement('div');
+    still.innerHTML = page.stillSticky;
+    const now = page.document.createElement('div');
+    now.innerHTML = page.sticky.innerHTML;
+    expect(now.isEqualNode(still)).toBe(true);
+    expect(
+      page.document.querySelectorAll('.sound-toggle, .pause-key'),
+    ).toHaveLength(0);
   });
 });

@@ -4,9 +4,15 @@
 // 所以三轮每格放什么，照旧读桌面那三轮（renew.ts 的 RenewingWall）。坐标是 390×844 画面上的像素。
 //
 // 和 renew.ts 一样只在构建时跑：核对、输出静态 HTML。
-import type { RenewingWall } from './renew';
+import type {
+  RenewingWall,
+  RenewMotionData,
+  RenewTiming,
+  RoundWinner,
+} from './renew';
 import {
   buildWall,
+  tileData,
   type DesignTile,
   type WallImageRenderer,
   type WallTile,
@@ -258,4 +264,63 @@ export function phoneBadgePosition(
     right: Math.round(wall.canvas.width - right + wall.badgeInset.right),
     top: Math.round(top + wall.badgeInset.top),
   };
+}
+
+// ---------- 动效版（design/motion.md「手机版 · 02 版本墙」） ----------
+
+/**
+ * 手机上动效版的墙：每格一个外框（只有位置，手机画面上的），里面三面（三轮各一面，第 2、3 轮的先藏着）
+ * 和一层翻的时候压暗的薄片；每一面是桌面那一格整体缩小。外框带着 data-tile 和比例、语言、母版的记号（进场要读）。
+ * 写法和桌面的 renderLiveTiles 一样，场景模块用同一套读法
+ */
+export function renderPhoneLiveTiles(
+  wall: PhoneWall,
+  rounds: readonly (readonly WallTile[])[],
+): string {
+  return wall.tiles
+    .map((slot) => {
+      const faces = rounds
+        .map((round, face) => {
+          const shown = round[slot.index]!;
+          return `<div data-face="${face}" style="position: absolute; left: 0; top: 0; width: ${slot.width}px; height: ${slot.height}px; overflow: hidden; background: ${shown.background}; color: ${shown.color}"${face === 0 ? '' : ' hidden'}><div style="position: absolute; left: 0; top: 0; width: ${shown.width}px; height: ${shown.height}px; transform-origin: 0 0; transform: scale(${slot.scale.toFixed(4)})">${shown.html}</div></div>`;
+        })
+        .join('');
+      return `<div${tileData(rounds[0]![slot.index]!)} style="left: ${slot.left}px; top: ${slot.top}px; width: ${slot.width}px; height: ${slot.height}px">${faces}<i data-shade></i></div>`;
+    })
+    .join('\n');
+}
+
+/**
+ * 手机上动效要读的数：三轮的赢家怎么抬（原地放大 1.12 倍，不挪位置），「胜出」标签在哪（右上角对齐的那一点，
+ * 和静态帧一样取整），各段时长照 rounds.json 的 timingMs，不改。
+ * 赢家的 index 是它在手机这面墙里排第几格（mobile.json 的顺序，场景模块按页面上的顺序读），不是桌面的格号
+ */
+export function phoneRenewMotionData(
+  wall: PhoneWall,
+  timing: RenewTiming,
+): RenewMotionData {
+  const winners = wall.winners.map((desktopIndex, round): RoundWinner => {
+    const index = wall.tiles.findIndex((tile) => tile.index === desktopIndex);
+    const slot = wall.tiles[index]!;
+    const badge = phoneBadgePosition(wall, round + 1);
+    const grow = wall.liftScale;
+    return {
+      index,
+      transformOrigin: '50% 50%',
+      translate: [0, 0],
+      scale: grow,
+      liftedBox: {
+        left: slot.left - (slot.width * (grow - 1)) / 2,
+        top: slot.top - (slot.height * (grow - 1)) / 2,
+        width: slot.width * grow,
+        height: slot.height * grow,
+      },
+      badge: {
+        right: wall.canvas.width - badge.right,
+        top: badge.top,
+        onLightBackground: wall.badgeOnLight[round] ?? false,
+      },
+    };
+  });
+  return { winners, timing };
 }

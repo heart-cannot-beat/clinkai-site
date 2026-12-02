@@ -8,7 +8,9 @@ import {
   buildPhoneRounds,
   buildPhoneWall,
   phoneBadgePosition,
+  phoneRenewMotionData,
   phoneStillPoses,
+  renderPhoneLiveTiles,
   renderPhoneStill,
   type DesignPhoneWall,
 } from './phone';
@@ -175,5 +177,46 @@ describe('手机静态帧：和 design/screens-mobile/02-wall-renew.html 那一�
     expect(phoneBadgePosition(wall, 1)).toEqual({ right: 82, top: 436 });
     expect(phoneScreen).toContain('right: 82px; top: 436px');
     expect(wall.badgeOnLight).toEqual([false, true, false]);
+  });
+});
+
+describe('手机的动效版', () => {
+  it('每格三面（三轮），第 2、3 轮的先藏着；外框是手机上的位置，带比例、语言、母版的记号', () => {
+    const html = renderPhoneLiveTiles(wall, phoneRounds);
+    const tiles = html.split('\n');
+
+    expect(tiles).toHaveLength(27);
+    for (const [position, tile] of tiles.entries()) {
+      const slot = wall.tiles[position]!;
+      expect(tile).toContain(
+        `style="left: ${slot.left}px; top: ${slot.top}px; width: ${slot.width}px; height: ${slot.height}px"`,
+      );
+      expect(tile.match(/data-face="/g)).toHaveLength(3);
+      expect(tile.match(/ hidden>/g)).toHaveLength(2);
+      expect(tile).toContain(' data-tile');
+    }
+    expect(html.match(/ data-key-visual/g)).toHaveLength(1);
+  });
+
+  it('三轮的赢家：手机这面墙里的第几格；原地放大 1.12 倍、不挪位置；标签的右上角在 390 − right', () => {
+    const data = phoneRenewMotionData(wall, desktop.timing);
+
+    expect(
+      data.winners.map((winner) => wall.tiles[winner.index]!.index),
+    ).toEqual([34, 0, 24]);
+    for (const [round, winner] of data.winners.entries()) {
+      expect(winner).toMatchObject({
+        transformOrigin: '50% 50%',
+        translate: [0, 0],
+        scale: 1.12,
+      });
+      const badge = phoneBadgePosition(wall, round + 1);
+      expect(winner.badge).toEqual({
+        right: 390 - badge.right,
+        top: badge.top,
+        onLightBackground: [false, true, false][round],
+      });
+    }
+    expect(data.timing).toEqual(desktop.timing);
   });
 });

@@ -9,6 +9,10 @@
 // - 暂停：一个一直看得见的暂停键（src/scenes/pause.ts，#70；design/motion.md「要能停下来」），
 //   放在左下角计数块的右上角（别的屏放在圆点右边，这一屏那里是计数块的大数字）。
 // - 左下角圆点换成全站同一个声音开关（M-10）；这一屏不响。
+//
+// 手机上（P-02，design/motion.md「手机版 · 02 版本墙」）照桌面播，只换几样：用的是手机那面墙（27 格，PhoneWall.astro），
+// 赢家原地放大 1.12 倍，「胜出」在它右上角里面（数记在那面墙的 data-renew 上）；进场的距离按手机画面缩（WALL_PHONE）；
+// 翻的时候的透视、抬起来的投影用手机的；声音开关是整页一个的那个圆点。暂停键照旧在计数块里。
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import {
   RENEW_PAUSE_LABEL,
@@ -16,6 +20,7 @@ import {
   RENEW_ROUNDS_CAPTION,
   renewVersionsCaption,
 } from '../data/wall';
+import { phoneCorners } from '../phone/corners';
 import { defineClockScene } from '../scenes/define';
 import { mountPauseKey } from '../scenes/pause';
 import { mountSoundToggle, sound } from '../scenes/sound';
@@ -24,17 +29,23 @@ import {
   badgeTransform,
   createRenewSchedule,
   dimFilter,
+  LIFT_SHADOW,
+  LIFT_SHADOW_PHONE,
   liftShadow,
   liftTransform,
   planWallRenew,
   renewFrame,
   tickTransform,
+  TURN_PERSPECTIVE,
+  TURN_PERSPECTIVE_PHONE,
   turnTransform,
   type RenewFrame,
 } from './wall-renew-motion';
 import {
   flightTransform,
   keyVisualTransform,
+  WALL_DESKTOP,
+  WALL_PHONE,
   type WallMotionTile,
 } from './wall-motion';
 
@@ -112,15 +123,23 @@ function need<T>(element: T | null | undefined, what: string): T {
   return element;
 }
 
-export default defineClockScene(({ sticky, clock }) => {
+export default defineClockScene(({ sticky, clock, layout }) => {
+  const phone = layout === 'phone';
   const live = need(
-    sticky.querySelector<HTMLElement>('[data-wall-live]'),
+    sticky.querySelector<HTMLElement>(
+      phone ? '[data-phone-wall-live]' : '[data-wall-live]',
+    ),
     '动效版的墙',
   );
   const badge = need(
-    sticky.querySelector<HTMLElement>('[data-wall-badge]'),
+    sticky.querySelector<HTMLElement>(
+      phone ? '[data-phone-wall-badge]' : '[data-wall-badge]',
+    ),
     '「胜出」标签',
   );
+  const corners = phone ? phoneCorners(sticky.ownerDocument) : null;
+  const perspective = phone ? TURN_PERSPECTIVE_PHONE : TURN_PERSPECTIVE;
+  const shadowSpec = phone ? LIFT_SHADOW_PHONE : LIFT_SHADOW;
   const value = need(
     sticky.querySelector<HTMLElement>('[data-counter-value]'),
     '计数块的数字',
@@ -154,7 +173,12 @@ export default defineClockScene(({ sticky, clock }) => {
     throw new Error('第 2 屏的墙不全：每格要有三面和一层压暗的薄片');
   }
 
-  const plan = planWallRenew(tiles.map(readTile), data.winners, data.timing);
+  const plan = planWallRenew(
+    tiles.map(readTile),
+    data.winners,
+    data.timing,
+    phone ? WALL_PHONE : WALL_DESKTOP,
+  );
 
   // ---- 图片：每一面的图什么时候到齐（这一屏自己的时间） ----
   const readyAt = faces.map((list) =>
@@ -271,14 +295,17 @@ export default defineClockScene(({ sticky, clock }) => {
         lifted
           ? liftTransform(lifted)
           : pose.turn
-            ? turnTransform(pose.turn)
+            ? turnTransform(pose.turn, perspective)
             : '',
       );
       style.set(
         'transform-origin',
         lifted ? lifted.winner.transformOrigin : '',
       );
-      style.set('box-shadow', lifted ? liftShadow(lifted.shadow) : '');
+      style.set(
+        'box-shadow',
+        lifted ? liftShadow(lifted.shadow, shadowSpec) : '',
+      );
       style.set('z-index', lifted ? Z_LIFTED : pose.turn ? Z_TURNING : '');
       style.set('filter', dimFilter(pose.dim));
       shadeStyles[index]!.set(
@@ -341,9 +368,12 @@ export default defineClockScene(({ sticky, clock }) => {
 
   // 声音开关：和首屏是同一个；这一屏是重复出现的那几个之一，对读屏隐藏、不进 Tab 顺序。
   // 放在最后：前面哪一步出错，就不会留下一个没人拿掉的开关
-  const unmountToggle = mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
-    decorative: true,
-  });
+  // 手机上圆点整页一个：开关放在那个圆点上（全站一个声音，几屏都要也只放一个）
+  const unmountToggle = corners
+    ? corners.addSoundToggle(sound, SOUND_TOGGLE_LABEL)
+    : mountSoundToggle(soundDot, sound, SOUND_TOGGLE_LABEL, {
+        decorative: true,
+      });
   // 暂停键（#70）：一直看得见。左下角圆点右边是计数块的大数字，所以放进计数块的右上角。按下停钟，再按接着走
   const unmountPause = mountPauseKey(
     soundDot,
