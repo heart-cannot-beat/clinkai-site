@@ -1,0 +1,169 @@
+{
+  "home": {
+    "status": 200,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      },
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      },
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      },
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "products": {
+    "status": 200,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      },
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      },
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "about": {
+    "status": 200,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "contact": {
+    "status": 200,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "privacy": {
+    "status": 200,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "not-found": {
+    "status": 404,
+    "headers": [
+      {
+        "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
+        "hrefs": [
+          "/",
+          "/#services",
+          "/products/",
+          "/about/",
+          "/contact/"
+        ]
+      }
+    ],
+    "workLinks": 0,
+    "hasWorkWord": false
+  },
+  "phone-home": {
+    "visibleNav": [
+      "CLINKAI",
+      "增长服务 ↗",
+      "我们的产品 ↗",
+      "关于我们 ↗",
+      "预约沟通→"
+    ]
+  },
+  "phone-contact": {
+    "visibleNav": [
+      "CLINKAI",
+      "预约沟通→"
+    ]
+  }
+}

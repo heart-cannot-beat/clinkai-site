@@ -292,7 +292,8 @@ describe('我们的产品：一页三屏', () => {
 
       expect(header.match(/aria-current="page"/g), name).toHaveLength(1);
       expect(header, name).toMatch(/aria-current="page"[^>]*>\s*我们的产品 ↗/);
-      expect(links, name).toHaveLength(6);
+      // 标志、三个导航项、「预约沟通」
+      expect(links, name).toHaveLength(5);
       for (const link of links) {
         expect(link.includes('tabindex="-1"'), name).toBe(
           name !== 'page-products',

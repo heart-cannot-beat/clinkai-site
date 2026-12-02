@@ -184,7 +184,7 @@ describe('首页', () => {
     expect(home).toContain(sceneBootScript);
   });
 
-  it('版本墙的场景在「作品」的锚点里面', () => {
+  it('版本墙的场景在 #work 锚点里面（原来「作品」的落点，页头 12-02 拿掉了「作品」，锚点留着）', () => {
     const anchor = home.indexOf('id="work"');
 
     expect(anchor).toBeGreaterThan(-1);
