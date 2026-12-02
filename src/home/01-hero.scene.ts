@@ -1,17 +1,27 @@
 // 首屏「一摞」的动效（M-02）。动法照 design/motion.md「01 首屏：一摞」和小样 design/motion/hero-prototype/。
 // 进度怎么变由骨架的时间线给（onProgress）；画面里随时间动的（淡入、跟随、视差、浮动）逐帧画，
 // 只在这一屏露在视口里时才画。公式在 hero-motion.ts，画面在 hero-stage.ts。
+// 手机上（P-02）同一个场景、同样多的屏高，没有鼠标视差；别的不一样的几处在 hero-stage.ts。
 import { defineScene } from '../scenes/define';
 import { sound } from '../scenes/sound';
 import { mountHero } from './hero-stage';
 
-export default defineScene(({ sticky, onProgress }) => {
+export default defineScene(({ sticky, onProgress, layout }) => {
   const view = sticky.ownerDocument.defaultView;
   const scene = sticky.closest<HTMLElement>('[data-scene]');
   if (!view || !scene) throw new Error('首屏的场景不在页面里');
 
+  // 手机上屏幕多宽：抽出来的板不能超出左右两边。窗口大小变了再量
+  let width = view.innerWidth;
+  const measure = () => {
+    width = view.innerWidth;
+  };
+  view.addEventListener('resize', measure);
+
   const stage = mountHero(sticky, {
     sound,
+    layout,
+    screenWidth: () => width,
     now: view.performance.now(),
     scrollTo(progress) {
       const top = scene.getBoundingClientRect().top + view.scrollY;
@@ -50,9 +60,9 @@ export default defineScene(({ sticky, onProgress }) => {
   if (observer) observer.observe(scene);
   else start();
 
-  // ---------- 鼠标视差：触屏不算 ----------
+  // ---------- 鼠标视差：触屏不算；手机上没有（design/motion.md「手机版 · 01 首屏」） ----------
   const onPointer = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch' || layout === 'phone') return;
     stage.setPointer(
       (event.clientX / view.innerWidth) * 2 - 1,
       (event.clientY / view.innerHeight) * 2 - 1,
@@ -66,6 +76,7 @@ export default defineScene(({ sticky, onProgress }) => {
     stop();
     observer?.disconnect();
     view.removeEventListener('pointermove', onPointer);
+    view.removeEventListener('resize', measure);
     // 退回静态帧：声音一起关掉
     void sound.set(false);
     stage.destroy();

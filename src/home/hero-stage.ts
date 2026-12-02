@@ -4,8 +4,19 @@
 // 拆下来时一样不剩地还原成静态帧，HTML 和挂上去之前一字不差。
 // 静态帧（HeroScreen.astro）因此和设计稿一样：没有这几样东西，手机和「减少动态效果」下也就没有。
 // 公式在 hero-motion.ts，板上的内容在 hero-live.ts；什么时候画下一帧、滚动和鼠标怎么接进来在 01-hero.scene.ts。
-import { HERO_PAUSE_LABEL, HERO_RESUME_LABEL } from '../data/hero';
+//
+// 手机上（P-02，design/motion.md「手机版 · 01 首屏」）全部照桌面，只换几处：声音开关、暂停键放在整页一个的圆点旁边；
+// 抽出来的板不超出屏幕左右两边（超出就按比例缩小抽出的距离，hero-motion.ts 的 phoneReach）；
+// 这一层的那句说明临时顶替「做你的海外市场部。」那一行（淡出淡入各 200ms），合成一块以后换回来；
+// 计数出现在 SCROLL ↓ 的位置（样式在 HeroScreen.astro）。
+import {
+  HERO_LAYER_NOTES,
+  HERO_PAUSE_LABEL,
+  HERO_RESUME_LABEL,
+} from '../data/hero';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
+import { phoneCorners } from '../phone/corners';
+import type { SceneLayout } from '../scenes/mode';
 import { mountPauseKey } from '../scenes/pause';
 import { mountSoundToggle, type Sound } from '../scenes/sound';
 import { mountLivePlates } from './hero-live';
@@ -22,6 +33,7 @@ import {
   layerAt,
   legendProgress,
   MOTION,
+  phoneReach,
   platePose,
   plateTransform,
   type Point,
@@ -36,7 +48,16 @@ export interface HeroStageOptions {
   now: number;
   /** 点图例的某一行时，滚到这一屏的这个进度 */
   scrollTo(progress: number): void;
+  /** 按哪一套排（P-02）：手机上有几处不一样，见文件开头。不给就是桌面 */
+  layout?: SceneLayout;
+  /** 手机上屏幕多宽（抽出来的板不能超出左右两边） */
+  screenWidth?(): number;
+  /** 等 ms 毫秒（手机上那句说明淡出以后再换字）。测试里换成假的 */
+  wait?(ms: number, done: () => void): void;
 }
+
+/** 手机上那句说明淡出、淡入各多久（design/motion.md「手机版 · 01 首屏」） */
+export const PHONE_NOTE_FADE = 200;
 
 export interface HeroStage {
   /** 现在的滚动进度 */
@@ -77,6 +98,11 @@ export function mountHero(
   const title = need<HTMLElement>(sticky, '[data-hero-title-word]');
   const hint = need<HTMLElement>(sticky, '[data-scroll-hint]');
   const soundDot = need<HTMLElement>(sticky, '[data-sound-dot]');
+  const phone = options.layout === 'phone';
+  const corners = phone ? phoneCorners(document) : null;
+  if (phone && !corners) throw new Error('首屏手机上找不到整页一个的圆点');
+  const screen = need<HTMLElement>(sticky, '[data-screen]');
+  const intro = need<HTMLElement>(sticky, '[data-hero-intro]');
   const template = need<HTMLTemplateElement>(
     sticky,
     'template[data-hero-live]',
@@ -98,11 +124,9 @@ export function mountHero(
   };
 
   // ---------- 声音开关 ----------
-  const unmountToggle = mountSoundToggle(
-    soundDot,
-    options.sound,
-    SOUND_TOGGLE_LABEL,
-  );
+  const unmountToggle = corners
+    ? corners.addSoundToggle(options.sound, SOUND_TOGGLE_LABEL)
+    : mountSoundToggle(soundDot, options.sound, SOUND_TOGGLE_LABEL);
 
   // ---------- 暂停键（#70）：板上一直在动的内容、整摞的摆动和浮动停住；滚动、鼠标视差照常 ----------
   /** 这一屏露在视口里（场景说的） */
@@ -113,23 +137,23 @@ export function mountHero(
     if (playing && !paused) stack.dataset.heroPlaying = '';
     else delete stack.dataset.heroPlaying;
   };
-  const unmountPause = mountPauseKey(
-    soundDot,
-    {
-      get paused() {
-        return paused;
-      },
-      pause() {
-        paused = true;
-        showPlaying();
-      },
-      resume() {
-        paused = false;
-        showPlaying();
-      },
+  const pausable = {
+    get paused() {
+      return paused;
     },
-    { pause: HERO_PAUSE_LABEL, resume: HERO_RESUME_LABEL },
-  );
+    pause() {
+      paused = true;
+      showPlaying();
+    },
+    resume() {
+      paused = false;
+      showPlaying();
+    },
+  };
+  const pauseLabels = { pause: HERO_PAUSE_LABEL, resume: HERO_RESUME_LABEL };
+  const unmountPause = corners
+    ? corners.addPauseKey(screen, pausable, pauseLabels)
+    : mountPauseKey(soundDot, pausable, pauseLabels);
 
   // ---------- 图例：每一行的编号和名字包进按钮，点了滚到那一层 ----------
   const words: string[] = [];
@@ -209,6 +233,27 @@ export function mountHero(
   counter.hidden = true;
   hint.prepend(counter);
 
+  // ---------- 手机：这一层的那句说明顶替「做你的海外市场部。」那一行 ----------
+  const introText = intro.textContent ?? '';
+  const wait =
+    options.wait ??
+    ((ms: number, done: () => void) => {
+      document.defaultView?.setTimeout(done, ms);
+    });
+  let noteTurn = 0;
+  const showNote = (text: string) => {
+    if (!phone) return;
+    const mine = ++noteTurn;
+    const style = styleOf(intro);
+    style.transition = `opacity ${PHONE_NOTE_FADE}ms ease`;
+    style.opacity = '0';
+    wait(PHONE_NOTE_FADE, () => {
+      if (mine !== noteTurn) return;
+      intro.textContent = text;
+      style.opacity = '1';
+    });
+  };
+
   // ---------- 状态 ----------
   let progress = 0;
   let layer = -1;
@@ -242,6 +287,11 @@ export function mountHero(
     showWord(layer >= 0 ? words[layer]! : still, changed);
     counter.hidden = layer < 0;
     counter.textContent = layer >= 0 ? counterText(layer) : '';
+    // 手机：计数在 SCROLL ↓ 的位置（样式按这个属性把 SCROLL ↓ 藏起来）
+    if (phone) hint.toggleAttribute('data-hero-counting', layer >= 0);
+    if (changed || layer >= 0) {
+      showNote(layer >= 0 ? HERO_LAYER_NOTES[layer]! : introText);
+    }
 
     if (!changed) return;
     if (layer >= 0) {
@@ -295,12 +345,20 @@ export function mountHero(
     const appear = appearAt(sinceMount);
     styleOf(fade).opacity =
       appear < 1 ? String(Math.round(appear * 1000) / 1000) : '';
+    const width = phone ? (options.screenWidth?.() ?? 0) : 0;
+    const reachOf = (index: number) =>
+      phone ? phoneReach(index, current, pulls[index]!, width) : 1;
     slabs.forEach((slab, index) => {
       const wanted = index === layer ? 1 : 0;
       pulls[index] = first
         ? wanted
         : approach(pulls[index]!, wanted, MOTION.follow.pull, elapsed);
-      const plate = platePose(index, current.gap, pulls[index]!);
+      const plate = platePose(
+        index,
+        current.gap,
+        pulls[index]!,
+        reachOf(index),
+      );
 
       const style = styleOf(slab);
       style.transform = plateTransform(plate);
@@ -309,7 +367,13 @@ export function mountHero(
 
     // 黑点：停在被抽出来的那一层上（没有时是最上面那块）
     const carrier = layer >= 0 ? layer : LAYER_COUNT - 1;
-    const wanted = dotTarget(carrier, current.gap, pulls[carrier]!, layer >= 0);
+    const wanted = dotTarget(
+      carrier,
+      current.gap,
+      pulls[carrier]!,
+      layer >= 0,
+      reachOf(carrier),
+    );
     // 小样里只有高度和沿板面的挪动是慢慢跟过去的；挪到板角、缩小这两样小样是一下子跳过去，这里也慢慢跟（PR 里列了）
     const follow = (from: number, to: number) =>
       approach(from, to, MOTION.dot.follow, elapsed);
@@ -357,6 +421,9 @@ export function mountHero(
       }
       title.replaceChildren(...titleNodes);
       counter.remove();
+      hint.removeAttribute('data-hero-counting');
+      noteTurn += 1;
+      intro.textContent = introText;
       for (const [element, style] of savedStyles) {
         if (style === null) element.removeAttribute('style');
         else element.setAttribute('style', style);

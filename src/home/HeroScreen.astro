@@ -68,7 +68,7 @@ const RESULT_BARS = [0.38, 0.55, 0.47, 0.78, 1];
 const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 ---
 
-<Scene name="01-hero" length={7.2} phone="still">
+<Scene name="01-hero" length={7.2}>
   <Screen name="01-hero" background="hero-light">
     {/* 动效模式下的细颗粒：铺满整个固定层，颗粒大小不跟画布缩放（静态帧用画布里的那一层） */}
     <div slot="backdrop" class="grain grain-full"></div>
@@ -141,7 +141,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
         LAYER.
       </span>
     </h1>
-    <p class="intro" data-phone="both">
+    <p class="intro" data-phone="both" data-hero-intro>
       做你的海外市场部。
     </p>
 
@@ -521,7 +521,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
   /* ==================== 动效模式（M-02） ==================== */
 
-  /* 手机上首屏动不动由场景说了算（Scene 的 phone），这几条先只管桌面 */
+  /* 动效模式下桌面的细颗粒画在铺满固定层的背景层上；手机上没有背景层，照旧用画布上这一层 */
   @media (min-width: 768px) {
     :global(:root[data-scene-mode='motion']) .grain-canvas {
       display: none;
@@ -539,13 +539,9 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
   /* GSAP 还没下载完的那一小会儿：板先藏着，挂上去以后在原地淡入（#66），
      不要先闪一下静态帧（docs/scenes.md 第 3 步） */
-  @media (min-width: 768px) {
-    :global(
-        :root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready])
-      )
-      .slab {
-      opacity: 0;
-    }
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .slab {
+    opacity: 0;
   }
 
   /* 图例：当前这一层的那一行变成墨色，后面跟一小段横线，底下多一行说明（照小样） */
@@ -581,10 +577,8 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   }
 
   /* 第三行大字：换字时新字从下面滚上来，只裁上下 */
-  @media (min-width: 768px) {
-    :global(:root[data-scene-mode='motion']) .word-3 {
-      clip-path: inset(0 -100%);
-    }
+  :global(:root[data-scene-mode='motion']) .word-3 {
+    clip-path: inset(0 -100%);
   }
 
   .word-3 :global(.hero-word-roll) {
@@ -604,6 +598,24 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   :global(.hero-count) {
     margin-right: 16px;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 手机上的动效（P-02，design/motion.md「手机版 · 01 首屏」）：
+     当前那一层那一格名字后面的横线 12px；这一层的说明不在图例里，顶替「做你的海外市场部。」那一行（hero-stage.ts）；
+     计数出现在 SCROLL ↓ 的位置，SCROLL ↓ 先藏起来，合成以后换回来 */
+  @media (max-width: 767px) {
+    .legend li[data-state='on'] .legend-row::after {
+      width: 12px;
+    }
+
+    :global([data-scroll-hint][data-hero-counting]) {
+      font-size: 0;
+    }
+
+    :global([data-scroll-hint][data-hero-counting] .hero-count) {
+      margin-right: 0;
+      font-size: var(--m-text-label);
+    }
   }
 
   /* ==================== 板上一直在动的东西（#62） ====================
@@ -941,6 +953,14 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
     100% {
       stroke-dashoffset: 320;
+    }
+  }
+
+  /* 手机上这一层的说明不在图例里（顶替「做你的海外市场部。」那一行，hero-stage.ts）。
+     放在最后：盖过上面「当前这一层显示说明」那一条 */
+  @media (max-width: 767px) {
+    .legend li[data-state='on'] .legend-note {
+      display: none;
     }
   }
 </style>

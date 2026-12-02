@@ -15,6 +15,9 @@ import {
   STILL_POSE,
   stackTarget,
   stackTransform,
+  LAYER_COUNT,
+  phonePlateXs,
+  phoneReach,
 } from './hero-motion';
 
 // 首屏动效的数和公式（M-02）。画面上的效果在 hero-stage.test.ts，录屏在 PR 里。
@@ -174,5 +177,51 @@ describe('透视和黑点（#62）', () => {
     expect(
       dotTransform({ x: 1, y: 2, z: 3.14159, dx: 4, dy: -5, scale: 0.6 }),
     ).toBe('translate3d(1px, 2px, 3.142px) translate(4px, -5px) scale(0.6)');
+  });
+});
+
+describe('手机（P-02）：抽出来的板不超出屏幕左右两边', () => {
+  // 静态帧那一刻的姿态（整摞不摆不浮）
+  const pulled = () => ({ ...STILL_POSE });
+
+  it('在屏幕里就不缩：屏幕够宽时是 1', () => {
+    for (let index = 0; index < LAYER_COUNT; index += 1) {
+      expect(phoneReach(index, pulled(), 1, 2000)).toBe(1);
+    }
+  });
+
+  it('超出就按比例缩小，缩完四个角都在屏幕里（360、390、430 宽）', () => {
+    for (const width of [360, 390, 430]) {
+      for (let index = 0; index < LAYER_COUNT; index += 1) {
+        const reach = phoneReach(index, pulled(), 1, width);
+        expect(reach).toBeGreaterThanOrEqual(0);
+        expect(reach).toBeLessThanOrEqual(1);
+        const xs = phonePlateXs(index, pulled(), 1, reach, width);
+        expect(
+          Math.min(...xs),
+          `${width} 宽第 ${index} 块`,
+        ).toBeGreaterThanOrEqual(-0.01);
+        expect(
+          Math.max(...xs),
+          `${width} 宽第 ${index} 块`,
+        ).toBeLessThanOrEqual(width + 0.01);
+      }
+    }
+  });
+
+  it('不改方向：缩小以后的位置在没抽出来和抽满之间的那条直线上', () => {
+    const plate = (reach: number) => platePose(0, STILL_POSE.gap, 1, reach);
+    const half = plate(0.5);
+    expect(half.x).toBeCloseTo(plate(1).x / 2, 6);
+    expect(half.y).toBeCloseTo(plate(1).y / 2, 6);
+    expect(plate(0)).toEqual(platePose(0, STILL_POSE.gap, 0));
+  });
+
+  it('没抽出来的不管', () => {
+    expect(phoneReach(2, STILL_POSE, 0, 100)).toBe(1);
+  });
+
+  it('桌面照旧：reach 不给就是 1，板的样子和原来一样', () => {
+    expect(platePose(3, 72, 0.6)).toEqual(platePose(3, 72, 0.6, 1));
   });
 });
