@@ -32,7 +32,7 @@ describe('页头', () => {
     const html = await container.renderToString(SiteHeader);
 
     expect(text(html)).toBe(
-      'CLINKAI 增长服务 ↗ 作品 ↗ 我们的产品 ↗ 关于我们 ↗ 预约沟通 →',
+      'CLINKAI 增长服务 ↗ 我们的产品 ↗ 关于我们 ↗ 预约沟通 →',
     );
     expect(html).toContain('aria-label="ClinkAI 首页"');
     expect(html).toMatch(/<nav\b/);
@@ -94,14 +94,15 @@ describe('页头', () => {
     expect(html).not.toContain('tabindex');
   });
 
-  it('同一页里重复出现的页头：对读屏隐藏，6 个链接都不进 Tab 顺序', async () => {
+  it('同一页里重复出现的页头：对读屏隐藏，5 个链接都不进 Tab 顺序', async () => {
     const html = await container.renderToString(SiteHeader, {
       props: { variant: 'pill', decorative: true },
     });
 
+    // 标志、三个导航项、「预约沟通」
     expect(html).toMatch(/<header[^>]*aria-hidden="true"/);
-    expect(html.match(/<a\b[^>]*>/g)).toHaveLength(6);
-    expect(html.match(/<a\b[^>]*tabindex="-1"/g)).toHaveLength(6);
+    expect(html.match(/<a\b[^>]*>/g)).toHaveLength(5);
+    expect(html.match(/<a\b[^>]*tabindex="-1"/g)).toHaveLength(5);
   });
 });
 

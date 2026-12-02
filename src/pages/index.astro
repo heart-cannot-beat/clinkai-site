@@ -3,7 +3,9 @@
 // 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）；手机版等手机稿。
 // 版本墙（W-01）取代了原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
 // 原来的第 5 屏「其余四层」12-02 拿掉了（#76）：它只是把首屏图例里的四句说明再说一遍。屏的编号不重排。
-// 页头的「增长服务」「作品」跳到首屏和版本墙：锚点是这里的 #services 和 #work，地址在 src/data/site.ts。
+// 页头的「增长服务」跳到首屏：锚点是这里的 #services，地址在 src/data/site.ts。
+// 版本墙外面的 #work 原来是页头「作品」的落点，12-02 拿掉了「作品」（#81），没有链接指过来了；
+// 留着是为了以前复制走的 /#work 还能落到版本墙。
 import { HOME_ANCHORS } from '../data/site';
 import CreatorsScreen from '../home/CreatorsScreen.astro';
 import EndingScreen from '../home/EndingScreen.astro';

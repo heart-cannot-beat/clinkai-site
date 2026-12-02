@@ -179,24 +179,32 @@ describe('首页：屏的顺序和结构', () => {
     expect(order).toEqual(NAMES);
   });
 
-  it('页头的「增长服务」到首屏，「作品」到版本墙：带着首页的地址，锚点在首页上各一个', () => {
+  it('页头的「增长服务」到首屏：带着首页的地址，锚点在首页上只有一个', () => {
     const href = (key: NavKey) =>
       NAV_ITEMS.find((item) => item.key === key)?.href;
+
+    // 带着首页的地址：在子页面上点也能到首屏
+    expect(href('services')).toBe('/#services');
+    expect(site('01-hero')).toContain('href="/#services"');
+    expect(page.match(/\sid="services"/g)).toHaveLength(1);
+    expect(page.indexOf('id="services"')).toBeLessThan(
+      page.indexOf('data-screen="01-hero"'),
+    );
+  });
+
+  it('页头没有「作品」了（#81），版本墙外面的 #work 锚点留着，没有链接指过来', () => {
     const position = (needle: string) => {
       const index = page.indexOf(needle);
       expect(index, needle).toBeGreaterThan(-1);
       return index;
     };
 
-    // 带着首页的地址：在子页面上点也能到首页的那一屏
-    expect(href('services')).toBe('/#services');
-    expect(href('work')).toBe('/#work');
-    expect(site('01-hero')).toContain('href="/#services"');
-    expect(site('01-hero')).toContain('href="/#work"');
+    expect(NAV_ITEMS.map((item) => item.label)).not.toContain('作品 ↗');
+    expect(page).not.toContain('作品 ↗');
+    expect(page).not.toMatch(/href="[^"]*#work"/);
 
-    expect(page.match(/\sid="services"/g)).toHaveLength(1);
     expect(page.match(/\sid="work"/g)).toHaveLength(1);
-    // 锚点各包着一屏：services 在首屏前面，work 在首屏和版本墙之间
+    // 包着版本墙：在首屏和版本墙之间
     expect(position('id="services"')).toBeLessThan(
       position('data-screen="01-hero"'),
     );
@@ -226,7 +234,8 @@ describe('首页：屏的顺序和结构', () => {
       const header = /<header\b[\s\S]*?<\/header>/.exec(site(name))?.[0] ?? '';
       const links = header.match(/<a\b[^>]*>/g) ?? [];
 
-      expect(links, name).toHaveLength(6);
+      // 标志、三个导航项、「预约沟通」
+      expect(links, name).toHaveLength(5);
       for (const link of links) expect(link, name).toContain('tabindex="-1"');
     }
   });

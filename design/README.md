@@ -113,6 +113,8 @@
 
 ## 变更记录
 
+- 2026-12-02 中午：页头拿掉「作品 ↗」（用户定：现在还没有真实案例）。9 个静态帧（`screens/` 全部）和 4 个小样（`motion/hero-prototype/`、`motion/products-prototype/`、`motion/wall-prototype/`、`motion/wall-renew-prototype/`）的页头都只剩「增长服务 ↗」「我们的产品 ↗」「关于我们 ↗」和「预约沟通」；`copy.md` 的导航那一行跟着改。导航之间的间距不变，剩下的往左靠。`refs/` 里 9 张参考图都用自托管字体重新渲染了一遍。首页第 2 屏版本墙本身不动，它原来的锚点 `#work` 没有链接指过来了，留不留由实现决定。等有了真实案例、做了单独的页面，再把「作品」加回来。
+
 - 2026-12-02：首页第 4 屏两侧加两条在播的示例视频；产品页第 3 屏换掉耳机那位达人，还在谈的达人先放平时的内容（用户定，设计侧做；凌晨定了视频，上午用户发现两个逻辑问题，一起改进这一次导出）。
   - 新增文件：视频 `assets/video/creator-zhuhong.webm`、`.mp4`（虚构彩妆品牌 ZHUHONG 的唇釉，约 6.6 秒）和 `creator-dew.webm`、`.mp4`（Dewlab 护肤精华的用前用后，约 7.6 秒），都没有声轨；封面 `assets/img/ugc_zhuhong_video.jpg`、`ugc_dew_video.jpg`；8 张「平时的内容」`assets/img/ugc_daily_*.jpg`。图片从 106 张变成 116 张。
   - `screens/04-creators.html`：中间那条不变（Pebblesound 耳机）。左二列那一格换成唇釉视频，右二列最上面那一格换成护肤视频；最外两列原来的两张 `ugc2_dew` 换成 `ugc2_nibbl` 和 `ugc_field`，所以这一屏 Dewlab 只以视频出现一次。
