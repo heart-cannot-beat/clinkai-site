@@ -300,12 +300,12 @@ describe('两侧四列一直慢慢往上刷（#68）', () => {
       .map((slot) => slot.top + slotOffset(column, slot.top, progress, at))
       .sort((a, b) => a - b);
 
-  it('两侧四列每秒往上走 20 到 28 像素，各不相同；中间那列不走', () => {
+  it('两侧四列每秒往上走 40 到 56 像素，各不相同；中间那列不走', () => {
     expect(sides.map((column) => column.index)).toEqual([0, 1, 3, 4]);
     const speeds = sides.map((column) => FEED_DRIFT[column.index]);
     for (const speed of speeds) {
-      expect(speed).toBeGreaterThanOrEqual(20);
-      expect(speed).toBeLessThanOrEqual(28);
+      expect(speed).toBeGreaterThanOrEqual(40);
+      expect(speed).toBeLessThanOrEqual(56);
     }
     expect(new Set(speeds).size).toBe(4);
     expect(FEED_DRIFT[MAIN_FRAME.column]).toBe(0);
