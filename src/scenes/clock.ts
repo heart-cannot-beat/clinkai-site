@@ -80,6 +80,11 @@ export interface SceneClock {
   onFrame(render: (time: number) => void): void;
   /** 开始走的那一刻调用（只有一次）；已经开始了就马上调用 */
   onStart(callback: () => void): void;
+  /**
+   * 走、停换了的时候调用（running 变了），参数是现在在不在走。
+   * 在播的视频跟着这一屏的时间停、接着播（产品页第 3 屏 @meili.mornings 的视频，#78）
+   */
+  onRunChange(callback: (running: boolean) => void): void;
   pause(): void;
   resume(): void;
   /** 停掉，不再调用登记的函数 */
@@ -99,6 +104,7 @@ export function createSceneClock(
 
   const renders: ((time: number) => void)[] = [];
   const starts: (() => void)[] = [];
+  const runChanges: ((running: boolean) => void)[] = [];
 
   let running = false;
   let handle = 0;
@@ -128,6 +134,7 @@ export function createSceneClock(
     } else {
       environment.cancelFrame(handle);
     }
+    for (const callback of runChanges) callback(live);
   };
 
   const stopWatchingViewport = environment.watchViewport(
@@ -168,6 +175,9 @@ export function createSceneClock(
       if (started) callback();
       else starts.push(callback);
     },
+    onRunChange(callback) {
+      runChanges.push(callback);
+    },
     pause() {
       paused = true;
       update();
@@ -183,6 +193,7 @@ export function createSceneClock(
       stopWatchingPage();
       renders.length = 0;
       starts.length = 0;
+      runChanges.length = 0;
     },
   };
 }

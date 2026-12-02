@@ -20,7 +20,11 @@ import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
 import { RING_PLACES } from '../src/products/ads-ring';
-import { DECK_CREATORS, DECK_PLACES } from '../src/products/creators-deck';
+import {
+  DECK_CREATORS,
+  DECK_PLACES,
+  DECK_START,
+} from '../src/products/creators-deck';
 
 // 子页面「我们的产品」「关于我们」的静态版（P-03）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片，
@@ -156,9 +160,32 @@ beforeAll(async () => {
 
 const site = (name: ScreenName) => rendered.get(name)!;
 
-/** 静态帧里画出来的部分：<template> 里的东西（第 3 屏等着进场的四位）不渲染、不下载 */
-const stillFrame = (html: string) =>
-  html.replace(/<template\b[\s\S]*?<\/template>/g, '');
+/**
+ * 静态帧里画出来的部分：<template> 里的东西不渲染、不下载（第 3 屏等着进场的四位，
+ * 和每张卡片里没露着的另一个画面，#78）。<template> 套着 <template>，所以用 DOM 拿掉，不用正则
+ */
+function stillFrame(html: string): string {
+  const document = new Window().document;
+  document.body.innerHTML = html;
+  for (const template of document.querySelectorAll('template')) {
+    template.remove();
+  }
+  return document.body.innerHTML;
+}
+
+/** 某个 <template data-…> 里的 HTML（第一个） */
+function templateContent(html: string, attribute: string): string {
+  const document = new Window().document;
+  document.body.innerHTML = html;
+  return document.querySelector(`template[${attribute}]`)?.innerHTML ?? '';
+}
+
+/** 视频的 <source> 用到的文件名，按出现的顺序 */
+function videoFiles(html: string): string[] {
+  return [...html.matchAll(/<source\b[^>]*?\ssrc="([^"]+)"/g)].map(
+    (match) => decode(match[1]!).split('/').pop()!.split('?')[0]!,
+  );
+}
 
 describe('子页面：每一屏照抄设计稿', () => {
   it('交接包里有这 4 个文件（防止读错路径导致空比空）', () => {
@@ -710,13 +737,49 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
 
   it('后四位达人在 <template> 里：静态帧里不渲染、不下载，场景模块用到时才放进来', () => {
     const html = site('page-products-creators');
-    const template = /<template\b[^>]*>([\s\S]*?)<\/template>/.exec(html)?.[1];
+    const template = templateContent(html, 'data-deck-waiting');
 
-    expect(template).toBeDefined();
-    expect(
-      textRuns(template ?? '').filter((run) => run.startsWith('@')),
-    ).toEqual(DECK_CREATORS.slice(4).map((creator) => creator.handle));
+    expect(template).not.toBe('');
+    expect(textRuns(template).filter((run) => run.startsWith('@'))).toEqual(
+      DECK_CREATORS.slice(4).map((creator) => creator.handle),
+    );
     expect(stillFrame(html)).not.toContain('@milesandroutes');
+  });
+
+  it('每张卡片两个画面（#78）：露着的那个照设计稿，另一个在卡片自己的 <template> 里——位置 3 露着带货作品、藏着平时的内容，别的反过来', () => {
+    const document = new Window().document as unknown as Document;
+    document.body.innerHTML = site('page-products-creators');
+    const deck = document.querySelector('[data-deck]')!;
+    const waiting = deck.querySelector<HTMLTemplateElement>(
+      'template[data-deck-waiting]',
+    )!;
+    const cards = [
+      ...deck.querySelectorAll(':scope > [data-deck-card]'),
+      ...waiting.content.querySelectorAll('[data-deck-card]'),
+    ];
+    const fileOf = (element: Element | null | undefined) =>
+      imageFiles(element?.outerHTML ?? '')[0];
+
+    expect(cards).toHaveLength(8);
+    for (const card of cards) {
+      const creator =
+        DECK_CREATORS[Number(card.getAttribute('data-deck-card'))]!;
+      const shots = card.querySelector('[data-deck-shots]')!;
+      const shown = [...shots.children].filter(
+        (child) => child.tagName !== 'TEMPLATE',
+      );
+      const later = shots.querySelector('template')!.content.firstElementChild;
+      const place = DECK_START[Number(card.getAttribute('data-deck-card'))];
+
+      expect(shown, creator.handle).toHaveLength(1);
+      if (place === 3) {
+        expect(fileOf(shown[0]), creator.handle).toBe(creator.work);
+        expect(fileOf(later), creator.handle).toBe(creator.daily);
+      } else {
+        expect(fileOf(shown[0]), creator.handle).toBe(creator.daily);
+        expect(fileOf(later), creator.handle).toBe(creator.work);
+      }
+    }
   });
 
   it('四个位置的数和步骤、状态，和 design/motion.md 第 3 屏的表一样', () => {
@@ -729,10 +792,12 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
         /^\| ([0-3]) \| ([^|]+) \| ([^（|]+)（[^）]+） \|([^\n]+)$/gm,
       ),
     ];
+    // 「已交稿」和「已确认」同一个绿点（#78）
     const STATUS: Record<string, string> = {
       未知: 'unknown',
       待确认: 'wait',
       已确认: 'ok',
+      已交稿: 'ok',
     };
 
     expect(rows).toHaveLength(4);
@@ -756,16 +821,51 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
     });
   });
 
-  it('八位达人的账号名、画面和出场顺序照 design/copy.md 的表', () => {
+  it('八位达人的账号名、两个画面和出场顺序照 design/copy.md 的表（#78：平时的内容、带货作品）', () => {
     const section = designCopy.slice(
       designCopy.indexOf('### 第 3 屏 · ClinkAI Creators'),
       designCopy.indexOf('## 子页面 · 关于我们'),
     );
-    const rows = [...section.matchAll(/^\| (@[^ |]+) \| `([^`]+)` \|/gm)];
+    // | 账号名 | 前三步：平时的内容 | 收作品：带货作品 | 带货的示例品牌 | 静态帧里在哪一步 |
+    const rows = [
+      ...section.matchAll(/^\| (@[^ |]+) \| `([^`]+)` \| ([^|]+) \|/gm),
+    ];
 
+    expect(rows).toHaveLength(8);
     expect(
-      rows.map(([, handle, image]) => ({ handle, image: `${image}.jpg` })),
+      rows.map(([, handle, daily, work = '']) => {
+        // 带货作品是视频的写成「视频 `creator-dew`，封面 `ugc_dew_video`（…）」
+        const video = /^视频 `([^`]+)`，封面 `([^`]+)`/.exec(work.trim());
+        return video
+          ? {
+              handle,
+              daily: `${daily}.jpg`,
+              work: `${video[2]}.jpg`,
+              video: video[1],
+            }
+          : {
+              handle,
+              daily: `${daily}.jpg`,
+              work: `${/`([^`]+)`/.exec(work)?.[1]}.jpg`,
+            };
+      }),
     ).toEqual(DECK_CREATORS);
+  });
+
+  it('静态帧里每位在哪一步照 design/copy.md 的表', () => {
+    const section = designCopy.slice(
+      designCopy.indexOf('### 第 3 屏 · ClinkAI Creators'),
+      designCopy.indexOf('## 子页面 · 关于我们'),
+    );
+    const steps = [
+      ...section.matchAll(/^\| @[^|]+\|[^|]+\|[^|]+\|[^|]+\| ([^|]+) \|$/gm),
+    ].map(([, step = '']) => step.trim());
+
+    expect(steps).toEqual(
+      DECK_START.map((place) =>
+        place === null ? '不在，等着进场' : DECK_PLACES[place]!.step,
+      ),
+    );
   });
 
   it('这一屏不放数字：除了编号「02」，没有别的数字', () => {
@@ -954,8 +1054,9 @@ describe('子页面：图片走站点统一的图片管线', () => {
 
   it('第 1 屏只有字，下面两屏的图全部延迟加载', () => {
     expect(images(site('page-products'))).toHaveLength(0);
-    // 第 3 屏后四位的图在 <template> 里，也是延迟加载
-    expect(images(productsPage)).toHaveLength(21 + 8);
+    // 第 3 屏八位各两个画面（#78），没露着的和后四位的在 <template> 里，也是延迟加载；
+    // @meili.mornings 的带货作品是视频，算的是垫在下面的封面图
+    expect(images(productsPage)).toHaveLength(21 + 16);
     for (const { img } of images(productsPage)) {
       expect(img).toContain('loading="lazy"');
     }
@@ -967,23 +1068,27 @@ describe('子页面：素材和文案的规则', () => {
     manifest.assets.map((asset) => [asset.file.split('/').pop()!, asset]),
   );
 
+  /** 一屏用到的图和视频（<template> 里的也算） */
+  const mediaOf = (name: ScreenName) =>
+    new Set([...imageFiles(site(name)), ...videoFiles(site(name))]);
+
   it.each(PRODUCT_SCREENS)(
     '%s：每个素材都在图片清单里登记了用在这一屏',
     (name) => {
-      for (const file of new Set(imageFiles(site(name)))) {
+      for (const file of mediaOf(name)) {
         expect(assets.get(file)?.usedIn, `${name} 的 ${file}`).toContain(name);
       }
     },
   );
 
-  it('清单里登记用在这几屏的图，页面上都用到了', () => {
+  it('清单里登记用在这几屏的图和视频，页面上都用到了', () => {
     for (const name of PRODUCT_SCREENS) {
       const listed = manifest.assets
         .filter((asset) => asset.usedIn.includes(name))
         .map((asset) => asset.file.split('/').pop()!)
         .sort();
 
-      expect([...new Set(imageFiles(site(name)))].sort(), name).toEqual(listed);
+      expect([...mediaOf(name)].sort(), name).toEqual(listed);
     }
   });
 
@@ -1008,18 +1113,46 @@ describe('子页面：素材和文案的规则', () => {
 
     expect(cards).toHaveLength(8);
     for (const card of cards) {
-      const asset = assets.get(imageFiles(card)[0] ?? '');
       const handle = textRuns(card).find((run) => run.startsWith('@'));
-
-      expect(asset?.kind).toBe('creator-video-frame');
-      if (asset && 'creatorHandle' in asset) {
-        expect(handle).toBe(asset.creatorHandle);
+      // 两个画面（#78）都是达人画面，登记了账号名的都是这一位
+      const files = imageFiles(card);
+      expect(files, handle).toHaveLength(2);
+      for (const file of files) {
+        const asset = assets.get(file);
+        expect(asset?.kind, `${handle} 的 ${file}`).toBe('creator-video-frame');
+        if (asset && 'creatorHandle' in asset) {
+          expect(handle, file).toBe(asset.creatorHandle);
+        }
       }
     }
   });
 
-  it('产品页没有视频', () => {
-    expect(productsPage).not.toMatch(/<video\b/);
+  it('产品页的静态帧里没有视频；唯一的视频是 @meili.mornings 的带货作品，在她卡片的 <template> 里，静音、不显示控制条、不自己加载、webm 在前（#78）', () => {
+    expect(stillFrame(productsPage)).not.toMatch(/<video\b/);
+    const videos = productsPage.match(/<video\b[\s\S]*?<\/video>/g) ?? [];
+    expect(videos).toHaveLength(1);
+    const [video = ''] = videos;
+    const open = /<video\b[^>]*>/.exec(video)![0];
+
+    expect(open).toMatch(/\smuted\b/);
+    expect(open).toMatch(/\sloop\b/);
+    expect(open).toContain('preload="none"');
+    expect(open).not.toMatch(/\s(controls|autoplay)\b/);
+    // 什么时候播由场景模块办，ExampleVideo 自己的脚本不管它
+    expect(open).not.toContain('data-example-video');
+    expect(videoFiles(video)).toEqual(['creator-dew.webm', 'creator-dew.mp4']);
+    const document = new Window().document;
+    document.body.innerHTML = productsPage;
+    const host = [...document.querySelectorAll('template')].find((template) =>
+      template.content.querySelector('video'),
+    )!;
+    expect(host.hasAttribute('data-deck-later')).toBe(true);
+    expect(
+      host
+        .closest('[data-deck-card]')
+        ?.querySelector('[data-deck-handle]')
+        ?.textContent?.trim(),
+    ).toBe('@meili.mornings');
   });
 
   it.each(['page-products-ads', 'page-products-creators'] as const)(

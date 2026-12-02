@@ -5,8 +5,10 @@
 // 这里只有数和公式，不碰页面：给这一屏自己的时间（毫秒），算出八张卡片各在哪、多大、多灰、写什么字。
 // 页面怎么改在 products-creators-deck.scene.ts。
 //
-// 画面只由时间决定，唯一的例外是图片：轮到谁进场而他的图还没到，这一步位置 0 先空着，
+// 画面只由时间决定，唯一的例外是图片：轮到谁进场而他的图（平时的内容）还没到，这一步位置 0 先空着，
 // 下一步再进来（motion.md「实现上的提醒」）。所以排程还要知道每位达人的图是什么时候到的。
+// 每位达人两个画面（#78，12-02 用户定）：前三步是 TA 平时发的内容（没有产品），走到「收作品」
+// 往上一滑换成带货作品。带货作品只在位置 3 露出来。
 // 账号名是设计侧编的示例；画面里的品牌都是虚构的。这一屏只出现达人画面，不出现任何数字。
 import { cubicBezier, EASE } from '../home/wall-renew-motion';
 
@@ -70,9 +72,10 @@ export const DECK_PLACES: readonly DeckPlace[] = [
     fs: 20,
   },
   {
+    // 「已交稿」和「已确认」同一个绿点（12-02 起，#78：原来最后两步都写「已确认」，看不出作品到没到）
     step: '收作品',
     status: 'ok',
-    statusLabel: '已确认',
+    statusLabel: '已交稿',
     x: 876,
     y: -30,
     w: 524,
@@ -102,17 +105,65 @@ export const DECK_EXIT: DeckPose = {
   bright: 1,
 };
 
-/** 八位达人，按出场顺序（design/copy.md 第 3 屏的表）。画面都是 AI 生成的单张图 */
-export const DECK_CREATORS: readonly { handle: string; image: string }[] = [
-  { handle: '@slowmornings.co', image: 'ugc_dawn.jpg' },
-  { handle: '@kenji.runs', image: 'ugc_halfmile.jpg' },
-  { handle: '@noor.on.the.go', image: 'ugc_pebble.jpg' },
-  { handle: '@trailvolt', image: 'ugc_field.jpg' },
-  { handle: '@milesandroutes', image: 'ugc_acme.jpg' },
-  { handle: '@juno.glow', image: 'ugc2_dew.jpg' },
-  { handle: '@twocats.onesofa', image: 'ugc2_nibbl.jpg' },
-  { handle: '@tidywithtess', image: 'ugc2_nook.jpg' },
+/** 一位达人：账号名和两个画面（#78，12-02 用户定） */
+export interface DeckCreator {
+  handle: string;
+  /** 前三步（找达人、发邀约、跟进确认）：TA 平时发的内容，画面里没有任何产品 */
+  daily: string;
+  /** 第四步「收作品」：带货作品。有视频的，这是视频的封面 */
+  work: string;
+  /** 带货作品是在播的视频：src/assets/video/ 里的文件名，不带扩展名 */
+  video?: string;
+}
+
+/**
+ * 八位达人，按出场顺序（design/copy.md 第 3 屏的八位达人表）。画面都是 AI 生成的单张图，
+ * 只有 @meili.mornings 的带货作品是视频 creator-dew（12-02 起顶替 @noor.on.the.go）
+ */
+export const DECK_CREATORS: readonly DeckCreator[] = [
+  {
+    handle: '@slowmornings.co',
+    daily: 'ugc_daily_slowmornings.jpg',
+    work: 'ugc_dawn.jpg',
+  },
+  {
+    handle: '@meili.mornings',
+    daily: 'ugc_daily_meili.jpg',
+    work: 'ugc_dew_video.jpg',
+    video: 'creator-dew',
+  },
+  {
+    handle: '@kenji.runs',
+    daily: 'ugc_daily_kenji.jpg',
+    work: 'ugc_halfmile.jpg',
+  },
+  {
+    handle: '@trailvolt',
+    daily: 'ugc_daily_trailvolt.jpg',
+    work: 'ugc_field.jpg',
+  },
+  {
+    handle: '@milesandroutes',
+    daily: 'ugc_daily_milesandroutes.jpg',
+    work: 'ugc_acme.jpg',
+  },
+  { handle: '@juno.glow', daily: 'ugc_daily_juno.jpg', work: 'ugc2_dew.jpg' },
+  {
+    handle: '@twocats.onesofa',
+    daily: 'ugc_daily_twocats.jpg',
+    work: 'ugc2_nibbl.jpg',
+  },
+  {
+    handle: '@tidywithtess',
+    daily: 'ugc_daily_tidywithtess.jpg',
+    work: 'ugc2_nook.jpg',
+  },
 ];
+
+/** 带货作品只在这个位置（收作品）露出来 */
+export const DECK_WORK_PLACE = 3;
+/** 走到这个位置（跟进确认）时预取带货作品；@meili.mornings 的视频也是这时开始加载 */
+export const DECK_PREFETCH_PLACE = 2;
 
 /** 开场时（静态帧）每位达人在哪个位置；null 是在屏幕外等着 */
 export const DECK_START: readonly (number | null)[] = [
@@ -150,8 +201,17 @@ export const DECK_TIMING = {
 export const DECK_STEP =
   DECK_TIMING.gap * 4 + DECK_TIMING.move + DECK_TIMING.hold;
 
-/** 卡片里画面的推近：11 秒从 1 倍到 1.08 倍，再原路回来，一直循环；八张的起点各错开 1.7 秒 */
+/**
+ * 卡片里画面的推近：11 秒从 1 倍到 1.08 倍，再原路回来，一直循环；八位的起点各错开 1.7 秒。
+ * 两个画面一起推近，换画面不打断（#78）
+ */
 export const DECK_PUSH = { period: 11000, scale: 1.08, stagger: 1700 } as const;
+
+/**
+ * 换画面（#78）：从位置 2 走向 3、移动到 swapAt（38%）时，和换字同一刻，
+ * 平时的内容往上滑出卡片，带货作品从卡片下沿滑上来，两层一起走 420ms（小样的 .pic transition）
+ */
+export const DECK_SLIDE = { duration: 420 } as const;
 
 /** 卡片是 9:16 的竖屏画面：高是宽的 16/9 */
 export const deckCardHeight = (w: number): number => (w * 16) / 9;
@@ -162,6 +222,25 @@ export const DECK_MOVE_EASE = cubicBezier(0.6, 0, 0.2, 1);
 export const DECK_FADE_EASE = EASE;
 /** 推近：CSS 的 ease-in-out */
 export const DECK_PUSH_EASE = cubicBezier(0.42, 0, 0.58, 1);
+/** 换画面：cubic-bezier(0.3, 0, 0.2, 1)（小样的 .cc .pic） */
+export const DECK_SLIDE_EASE = cubicBezier(0.3, 0, 0.2, 1);
+
+/**
+ * 两个画面各往下错开几成卡片高（百分比，负数是往上）。work 是带货作品滑上来了几成：
+ * 0 时平时的内容在卡片里、带货作品整个在卡片下面；1 时平时的内容整个在卡片上面、带货作品在卡片里
+ */
+export function deckShotOffsets(work: number): {
+  daily: number;
+  work: number;
+} {
+  // 「|| 0」：work 为 0 时算出来是 -0，写成 0
+  return { daily: -work * 100 || 0, work: (1 - work) * 100 };
+}
+
+/** 一个画面错开 offset 成时的 transform；0 是不错开（不写） */
+export function deckShotTransform(offset: number): string {
+  return offset === 0 ? '' : `translateY(${Math.round(offset * 1000) / 1000}%)`;
+}
 
 /** 账号名和「步骤加状态」那一行在卡片里的位置：离左边 max(12, 宽 × 0.055)；位置 3 放在卡片底部 */
 export interface DeckTagBox {
@@ -315,6 +394,13 @@ export interface DeckCardFrame {
   rowOpacity: number;
   /** 画面推近到几倍 */
   push: number;
+  /**
+   * 带货作品滑上来了几成（#78）：0 是平时的内容，1 是带货作品。
+   * 只有从位置 2 走向 3 时在两者之间；在位置 3 和从位置 3 离开的路上是 1，离开以后放回 0
+   */
+  work: number;
+  /** 在哪个位置，或者正往哪个位置走；在屏幕外等着、正在离开是 null。用来定什么时候预取带货作品 */
+  toward: number | null;
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -355,6 +441,8 @@ function waiting(creator: number, time: number): DeckCardFrame {
     words: 0,
     rowOpacity: 1,
     push: deckPush(creator, time),
+    work: 0,
+    toward: null,
   };
 }
 
@@ -367,6 +455,8 @@ function still(place: number, creator: number, time: number): DeckCardFrame {
     words: place,
     rowOpacity: 1,
     push: deckPush(creator, time),
+    work: place === DECK_WORK_PLACE ? 1 : 0,
+    toward: place,
   };
 }
 
@@ -385,7 +475,7 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
   const pose = lerpPose(from, to, DECK_MOVE_EASE(k), DECK_FADE_EASE(k));
 
   if (move.to === 'out') {
-    // 离开：字不换，层级不变，淡出
+    // 离开：字不换，层级不变，淡出。还是带货作品，走完（早就淡没了）不带过渡地放回平时的内容
     return {
       pose,
       opacity: 1 - DECK_FADE_EASE(clamp01(u / fade)),
@@ -394,10 +484,12 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       words: 3,
       rowOpacity: 1,
       push,
+      work: u < duration ? 1 : 0,
+      toward: null,
     };
   }
   if (move.from === null) {
-    // 进来：从左边屏幕外淡入，落到位置 0，字一开始就是位置 0 的
+    // 进来：从左边屏幕外淡入，落到位置 0，字一开始就是位置 0 的；画面是平时的内容
     return {
       pose,
       opacity: DECK_FADE_EASE(clamp01(u / fade)),
@@ -406,6 +498,8 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       words: 0,
       rowOpacity: 1,
       push,
+      work: 0,
+      toward: 0,
     };
   }
   // 往前一个位置：账号名的字号和位置跟着卡片一起变；移动到 38% 时换「步骤加状态」那一行
@@ -421,6 +515,11 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
   } else if (swap >= 0) {
     rowOpacity = 1 - DECK_FADE_EASE(clamp01(swap / swapFade));
   }
+  // 走到「收作品」：和那一行开始换字同一刻，带货作品往上滑进来（#78）。别的步不换画面
+  const work =
+    move.to === DECK_WORK_PLACE
+      ? DECK_SLIDE_EASE(clamp01(swap / DECK_SLIDE.duration))
+      : 0;
   return {
     pose,
     opacity: 1,
@@ -433,6 +532,8 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
     words,
     rowOpacity,
     push,
+    work,
+    toward: move.to,
   };
 }
 

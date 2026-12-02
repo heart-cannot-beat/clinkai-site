@@ -7,9 +7,11 @@
 // 刷过去的格子是从这一屏已有的同一张图复制出来的，只在动效里有，退回静态帧时拿掉。
 // 声音（M-10）：左下角圆点换成全站同一个声音开关；开着时往下滚到句号落定（0.75）响一声「叮」。
 // 视频本身永远不出声（ExampleVideo 一直 muted），这里不碰。
+// 两侧那两格视频（#78）：和中间那条同一刻（0.75）起让它们播，进没进屏幕由 ExampleVideo 自己看；
+// 按了暂停键收回，这两条也停（回到封面图，接着播时从头播）。跟着格子一起往上刷，不另外摆。
 import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
-import { SCENE_CUE_ATTRIBUTE } from '../media/video';
+import { SCENE_CUE_ATTRIBUTE, SCENE_ONLY_ATTRIBUTE } from '../media/video';
 import { defineScene } from '../scenes/define';
 import { mountPauseKey } from '../scenes/pause';
 import {
@@ -41,7 +43,16 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     ...sticky.querySelectorAll<HTMLElement>('[data-feed-column]'),
   ];
   const main = one<HTMLElement>('[data-feed-main]');
-  const video = one<HTMLVideoElement>('video[data-example-video]');
+  // 中间那条。两侧那两格也是 ExampleVideo，排在它前面，所以在主视频的框里找
+  const video = main.querySelector<HTMLVideoElement>(
+    'video[data-example-video]',
+  );
+  if (!video) throw new Error('第 4 屏的画面不全：中间那条没有视频');
+  const sideVideos = [
+    ...sticky.querySelectorAll<HTMLVideoElement>(
+      `video[${SCENE_ONLY_ATTRIBUTE}]`,
+    ),
+  ];
   const period = one<HTMLElement>('[data-feed-period]');
   const sticker = one<HTMLElement>('[data-feed-sticker]');
   const handle = one<HTMLElement>('[data-feed-handle]');
@@ -145,6 +156,13 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     inViewport(sticky),
   );
 
+  // 两侧那两格视频（#78）：句号落定以后、没按暂停时让它们播
+  const cueSides = () => {
+    const on = videoCued(progress) && !clock.paused;
+    for (const side of sideVideos)
+      side.toggleAttribute(SCENE_CUE_ATTRIBUTE, on);
+  };
+
   onProgress((next) => {
     progress = next;
     // 句号落定响一声。要量固定层在不在窗口里（只在开着声音、正好滚过的那一下才量），放在改样式之前
@@ -167,6 +185,7 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
 
     // 中间那条：过了 0.75 从头播，往回滚过 0.75 停下、回到封面图（ExampleVideo 照这个属性办）
     video.toggleAttribute(SCENE_CUE_ATTRIBUTE, videoCued(progress));
+    cueSides();
   });
 
   // 两侧四列一直慢慢往上刷（#68）：按这一屏自己的钟走，只在看得见时走，退回静态帧时运行时会停掉它
@@ -181,11 +200,14 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     decorative: true,
   });
   // 暂停键：会一直动下去，所以要能停（docs/scenes.md「要能停下来」）。一直看得见，在左下角圆点右边
-  // （src/scenes/pause.ts，#70）。只停慢慢刷的那一下，跟着滚动的照常
-  const unmountPause = mountPauseKey(soundDot, clock, {
-    pause: CREATORS_PAUSE_LABEL,
-    resume: CREATORS_RESUME_LABEL,
-  });
+  // （src/scenes/pause.ts，#70）。停慢慢刷的那一下和两侧那两格视频（#78），跟着滚动的照常，
+  // 中间那条照它自己的规则（和 #70 一样）
+  const unmountPause = mountPauseKey(
+    soundDot,
+    clock,
+    { pause: CREATORS_PAUSE_LABEL, resume: CREATORS_RESUME_LABEL },
+    { onChange: cueSides },
+  );
 
   // 退回静态帧：补的格子和暂停键拿掉，样式放回去，视频交还给 ExampleVideo 自己的规则，开关换回圆点
   return () => {
@@ -194,5 +216,6 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     for (const fill of fills) fill.remove();
     for (const element of moving) restore(element);
     video.removeAttribute(SCENE_CUE_ATTRIBUTE);
+    for (const side of sideVideos) side.removeAttribute(SCENE_CUE_ATTRIBUTE);
   };
 });

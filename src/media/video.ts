@@ -24,15 +24,22 @@ export const SCENE_SELECTOR = '[data-scene]';
 export const SCENE_CUE_ATTRIBUTE = 'data-scene-cue';
 
 /**
+ * 只在场景说播的时候播的视频（ExampleVideo 的 play="on-cue"；12-02 起第 4 屏两侧那两格，#78）：
+ * 动效模式下场景给它加了 SCENE_CUE_ATTRIBUTE 才播。静态帧下（手机、微信、减少动态效果）一直是封面图，
+ * 不像中间那条进了视口就播。
+ */
+export const SCENE_ONLY_ATTRIBUTE = 'data-scene-only';
+
+/**
  * 动效模式下，场景里的视频在场景说「播」之前一直等着：显示封面图。
  * GSAP 还没下载完、场景还没建好的那一小会儿也是等着，不会先播起来。
+ * 只在场景说播的时候播的视频，静态帧下也一直等着。
  */
 export function heldByScene(video: Element, root: Element): boolean {
-  return (
-    root.getAttribute(SCENE_MODE_ATTRIBUTE) === 'motion' &&
-    video.closest(SCENE_SELECTOR) !== null &&
-    !video.hasAttribute(SCENE_CUE_ATTRIBUTE)
-  );
+  const motion = root.getAttribute(SCENE_MODE_ATTRIBUTE) === 'motion';
+  const cued = video.hasAttribute(SCENE_CUE_ATTRIBUTE);
+  if (video.hasAttribute(SCENE_ONLY_ATTRIBUTE)) return !(motion && cued);
+  return motion && video.closest(SCENE_SELECTOR) !== null && !cued;
 }
 
 /** 能不能播：开了减少动态效果、在手机上、场景让它等着，都只显示封面图 */

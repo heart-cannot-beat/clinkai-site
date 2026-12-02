@@ -1,9 +1,11 @@
 ---
 // 04 达人 · 一条流。静态帧：design/screens/04-creators.html。
 // 达人素材只出现在这一屏。中间那条是真视频（AI 生成的示例内容，人物和产品都是虚构的），
-// 「示例内容」的标注必须保留。两侧的列是静态图。
+// 「示例内容」的标注必须保留。两侧的列是静态图，12-02 起其中两格是在播的视频（#78）：
+// 唇釉 creator-zhuhong、护肤 creator-dew，和别的格子一样暗、一样糊，是装饰（框对读屏隐藏）。
 // 视频的播放规则和三条退路在 ExampleVideo 里（design/motion.md「04 达人」，说明见 docs/media.md）：
 // 进入视口才加载并从头播，离开就暂停，永远静音；减少动态效果、手机、加载失败时只显示封面图。
+// 两侧那两格（play="on-cue"）只在动效里、场景说播的时候播；静态帧（手机、微信、减少动态效果）里只有封面图。
 // 滚动动效（M-05）在 04-creators.scene.ts，版式和动法的数在 creators-feed.ts。
 // 动效模式下中间那条等场景说了才播（进度过 0.75）。data-feed-* 是给场景模块找东西用的，画面不变。
 import ScreenCorners from '../components/ScreenCorners.astro';
@@ -35,7 +37,17 @@ import Screen from './Screen.astro';
         data-feed-image={frame.file}
         style={`left: ${frame.left}px; top: ${frame.top}px`}
       >
-        <ExampleImage file={frame.file} {...SIDE_SIZE} class="fill" />
+        {frame.video ? (
+          <ExampleVideo
+            name={frame.video}
+            poster={frame.file}
+            {...SIDE_SIZE}
+            decorative
+            play="on-cue"
+          />
+        ) : (
+          <ExampleImage file={frame.file} {...SIDE_SIZE} class="fill" />
+        )}
       </figure>
     ))}
     {/* 中间那一列和主视频一样大：主视频上面和下面的两条 */}

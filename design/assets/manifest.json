@@ -1369,7 +1369,6 @@
    "brand": "Dewlab",
    "category": "护肤精华",
    "usedIn": [
-    "04-creators",
     "page-products-creators"
    ],
    "transparent": false,
@@ -1453,6 +1452,22 @@
    "creatorHandle": "@slowmornings.co"
   },
   {
+   "file": "img/ugc_dew_video.jpg",
+   "width": 768,
+   "height": 1344,
+   "bytes": 122701,
+   "kind": "creator-video-frame",
+   "brand": "Dewlab",
+   "category": "护肤精华",
+   "usedIn": [
+    "04-creators",
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@meili.mornings",
+   "note": "视频 creator-dew 的封面，取自第 3 秒那一帧（用后近景，举着精华）。视频不能播放时显示它"
+  },
+  {
    "file": "img/ugc_field.jpg",
    "width": 720,
    "height": 1280,
@@ -1491,12 +1506,179 @@
    "category": "降噪耳机",
    "usedIn": [
     "01-hero",
+    "04-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@noor.on.the.go",
+   "note": "达人示例视频的封面，取自视频第 3.5 秒那一帧。视频不能播放时显示它。12-02 起产品页第 3 屏不用它了（那一位换成 @meili.mornings）"
+  },
+  {
+   "file": "img/ugc_zhuhong_video.jpg",
+   "width": 768,
+   "height": 1344,
+   "bytes": 153892,
+   "kind": "creator-video-frame",
+   "brand": "ZHUHONG",
+   "category": "唇釉",
+   "usedIn": [
+    "04-creators"
+   ],
+   "transparent": false,
+   "note": "视频 creator-zhuhong 的封面，取自第 2.5 秒那一帧。视频不能播放时显示它"
+  },
+  {
+   "file": "img/ugc_daily_slowmornings.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 212920,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@slowmornings.co",
+   "note": "达人平时发的内容（咖啡），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_dawn。用 OpenAI 图像接口拿 ugc_dawn 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_meili.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 132831,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@meili.mornings",
+   "note": "达人平时发的内容（护肤），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 creator-dew（视频）。用 OpenAI 图像接口拿 creator-dew 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_kenji.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 208561,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@kenji.runs",
+   "note": "达人平时发的内容（跑步），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_halfmile。用 OpenAI 图像接口拿 ugc_halfmile 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_trailvolt.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 192804,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@trailvolt",
+   "note": "达人平时发的内容（露营），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_field。用 OpenAI 图像接口拿 ugc_field 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_milesandroutes.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 176012,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@milesandroutes",
+   "note": "达人平时发的内容（电车自驾），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_acme。用 OpenAI 图像接口拿 ugc_acme 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_juno.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 142895,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@juno.glow",
+   "note": "达人平时发的内容（护肤），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_dew。用 OpenAI 图像接口拿 ugc2_dew 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_twocats.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 184163,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@twocats.onesofa",
+   "note": "达人平时发的内容（养猫），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_nibbl。用 OpenAI 图像接口拿 ugc2_nibbl 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "img/ugc_daily_tidywithtess.jpg",
+   "width": 720,
+   "height": 1280,
+   "bytes": 205761,
+   "kind": "creator-video-frame",
+   "brand": null,
+   "usedIn": [
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@tidywithtess",
+   "note": "达人平时发的内容（居家），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc2_nook。用 OpenAI 图像接口拿 ugc2_nook 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+  },
+  {
+   "file": "video/creator-dew.mp4",
+   "width": 768,
+   "height": 1344,
+   "bytes": 2054855,
+   "kind": "creator-video",
+   "brand": "Dewlab",
+   "category": "护肤精华",
+   "usedIn": [
     "04-creators",
     "page-products-creators"
    ],
    "transparent": false,
-   "creatorHandle": "@noor.on.the.go",
-   "note": "达人示例视频的封面，取自视频第 3.5 秒那一帧。视频不能播放时显示它"
+   "creatorHandle": "@meili.mornings",
+   "durationSeconds": 7.63,
+   "fps": 24,
+   "codec": "H.264",
+   "audio": false,
+   "poster": "img/ugc_dew_video.jpg",
+   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Dewlab 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
+  },
+  {
+   "file": "video/creator-dew.webm",
+   "width": 768,
+   "height": 1344,
+   "bytes": 607281,
+   "kind": "creator-video",
+   "brand": "Dewlab",
+   "category": "护肤精华",
+   "usedIn": [
+    "04-creators",
+    "page-products-creators"
+   ],
+   "transparent": false,
+   "creatorHandle": "@meili.mornings",
+   "durationSeconds": 7.63,
+   "fps": 24,
+   "codec": "VP9",
+   "audio": false,
+   "poster": "img/ugc_dew_video.jpg",
+   "note": "无声轨，没有贴纸（产品页第 3 屏的卡片自己在上面放账号名和步骤）。虚构护肤品牌 Dewlab 的用前用后示例：前 2 秒是用前（疲惫、暗沉、黑眼圈，是有意夸大的），接 1.6 秒同样大小的用后近景，再接她把精华举在脸旁的原画面。用前和用后是两条分别生成的视频剪在一起，光线按白墙调成一致。效果是编的，不代表任何真实产品"
   },
   {
    "file": "video/creator-pebble.mp4",
@@ -1537,6 +1719,44 @@
    "audio": false,
    "poster": "img/ugc_pebble.jpg",
    "note": "无声轨。前 4 秒举着打开的耳机盒、耳朵上没有耳机；第 4 秒切镜头；后 4 秒两只耳机在耳朵上、画面里没有盒子"
+  },
+  {
+   "file": "video/creator-zhuhong.mp4",
+   "width": 768,
+   "height": 1344,
+   "bytes": 1490798,
+   "kind": "creator-video",
+   "brand": "ZHUHONG",
+   "category": "唇釉",
+   "usedIn": [
+    "04-creators"
+   ],
+   "transparent": false,
+   "durationSeconds": 6.58,
+   "fps": 24,
+   "codec": "H.264",
+   "audio": false,
+   "poster": "img/ugc_zhuhong_video.jpg",
+   "note": "无声轨。虚构彩妆品牌 ZHUHONG（朱红）的唇釉示例：达人把合着盖的唇釉举在脸旁微笑。嘴唇颜色是后期逐帧修过的（原片嘴唇偏橘、有白色反光点、嘴角没涂满）。没有贴纸。和 creator-dew 是同一位虚构达人"
+  },
+  {
+   "file": "video/creator-zhuhong.webm",
+   "width": 768,
+   "height": 1344,
+   "bytes": 616447,
+   "kind": "creator-video",
+   "brand": "ZHUHONG",
+   "category": "唇釉",
+   "usedIn": [
+    "04-creators"
+   ],
+   "transparent": false,
+   "durationSeconds": 6.58,
+   "fps": 24,
+   "codec": "VP9",
+   "audio": false,
+   "poster": "img/ugc_zhuhong_video.jpg",
+   "note": "无声轨。虚构彩妆品牌 ZHUHONG（朱红）的唇釉示例：达人把合着盖的唇釉举在脸旁微笑。嘴唇颜色是后期逐帧修过的（原片嘴唇偏橘、有白色反光点、嘴角没涂满）。没有贴纸。和 creator-dew 是同一位虚构达人"
   }
  ]
 }

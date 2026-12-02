@@ -175,22 +175,92 @@ describe('0 → 0.6：五列往上快刷，到 0.6 停在静态帧的位置', ()
   });
 });
 
-describe('补的内容：现有的 9 张达人画面轮流补，不加新图', () => {
+describe('两侧那两格视频（#78，12-02 起）', () => {
+  const videoFrames = SIDE_FRAMES.filter((frame) => frame.video);
   const plan = planFeed();
-  const creatorFrames = manifest.assets
-    .filter((asset) => asset.kind === 'creator-video-frame')
-    .map((asset) => asset.file.split('/').pop()!);
 
-  it('轮流用的 9 张就是图片清单里的 9 张达人画面，也正是这一屏已经用到的那几张', () => {
-    const used = new Set(
-      [...SIDE_FRAMES, ...CENTER_FRAMES, MAIN_FRAME].map((frame) => frame.file),
-    );
-
-    expect([...FEED_IMAGES].sort()).toEqual([...creatorFrames].sort());
-    expect([...used].sort()).toEqual([...FEED_IMAGES].sort());
+  it('左二列（左 150、上 373）是唇釉 creator-zhuhong，右二列最上面那格（左 990、上 -60）是护肤 creator-dew', () => {
+    expect(
+      videoFrames.map(({ column, left, top, video }) => ({
+        column,
+        left,
+        top,
+        video,
+      })),
+    ).toEqual([
+      { column: 1, left: 150, top: 373, video: 'creator-zhuhong' },
+      { column: 3, left: 990, top: -60, video: 'creator-dew' },
+    ]);
   });
 
-  it('每一列补的格子按 9 张的顺序轮下去，同一列挨着的两格不重样', () => {
+  it('设计稿里这两格也是视频：webm 在前、mp4 在后；封面图就是图片清单里登记的那张', () => {
+    for (const frame of videoFrames) {
+      const figure =
+        new RegExp(
+          `<figure[^>]*left: ${frame.left}px; top: ${frame.top}px;[^>]*>[\\s\\S]*?</figure>`,
+        ).exec(design)?.[0] ?? '';
+      const sources = [
+        ...figure.matchAll(/<source src="[^"]*\/([^/"]+)"/g),
+      ].map((match) => match[1]);
+
+      expect(sources).toEqual([`${frame.video}.webm`, `${frame.video}.mp4`]);
+      for (const source of sources) {
+        const asset = manifest.assets.find(
+          (entry) => entry.file === `video/${source}`,
+        );
+        expect(asset?.usedIn).toContain('04-creators');
+        expect(asset && 'poster' in asset ? asset.poster : '').toBe(
+          `img/${frame.file}`,
+        );
+      }
+    }
+  });
+
+  it('每刷一圈，这两列各出现一次自己的视频格：补的格子里没有视频，别的列也没有', () => {
+    for (const column of plan) {
+      const videos = column.frames.filter((slot) =>
+        videoFrames.some((frame) => frame.file === slot.file),
+      );
+      expect(videos, `第 ${column.index} 列`).toHaveLength(
+        [1, 3].includes(column.index) ? 1 : 0,
+      );
+      for (const fill of column.fills) {
+        expect(videoFrames.map((frame) => frame.file)).not.toContain(fill.file);
+      }
+    }
+  });
+});
+
+describe('补的内容：这一屏已有的 8 张静态达人画面轮流补，不加新图', () => {
+  const plan = planFeed();
+
+  it('轮流用的 8 张就是图片清单里登记用在这一屏的达人画面，去掉两格视频的封面；也正是这一屏的静态格子用到的那几张', () => {
+    const listed = manifest.assets
+      .filter(
+        (asset) =>
+          asset.kind === 'creator-video-frame' &&
+          asset.usedIn.includes('04-creators'),
+      )
+      .map((asset) => asset.file.split('/').pop()!);
+    const posters = SIDE_FRAMES.filter((frame) => frame.video).map(
+      (frame) => frame.file,
+    );
+    const stills = new Set(
+      [...SIDE_FRAMES, ...CENTER_FRAMES, MAIN_FRAME]
+        .filter((frame) => !frame.video)
+        .map((frame) => frame.file),
+    );
+
+    expect(FEED_IMAGES).toHaveLength(8);
+    expect([...FEED_IMAGES].sort()).toEqual(
+      listed.filter((file) => !posters.includes(file)).sort(),
+    );
+    expect([...stills].sort()).toEqual([...FEED_IMAGES].sort());
+    // 12-02 起这一屏不用 ugc2_dew 了
+    expect(FEED_IMAGES).not.toContain('ugc2_dew.jpg');
+  });
+
+  it('每一列补的格子按 8 张的顺序轮下去，同一列挨着的两格不重样', () => {
     for (const column of plan) {
       const files = [...column.fills]
         .reverse()

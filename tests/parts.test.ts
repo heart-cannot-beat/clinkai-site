@@ -217,17 +217,23 @@ describe('「示例」标签', () => {
 });
 
 describe('状态小标签', () => {
-  it.each(['ok', 'wait', 'unknown'] as const)('%s', async (status) => {
+  // 「已交稿」和「已确认」同一个绿点（#78）
+  it.each([
+    ['ok', '已交稿'],
+    ['ok', '已确认'],
+    ['wait', '待确认'],
+    ['unknown', '未知'],
+  ] as const)('%s：%s', async (status, label) => {
     const html = await container.renderToString(StatusTag, {
       props: { status },
-      slots: { default: '已确认' },
+      slots: { default: label },
     });
 
     expect(html).toMatch(new RegExp(`class="status-tag ${status}`));
-    expect(text(html)).toBe('已确认');
+    expect(text(html)).toBe(label);
     // 场景模块按位置换状态时改的是这一块里的字（#56）
     expect(html).toMatch(
-      /<span[^>]*data-status-text[^>]*>\s*已确认\s*<\/span>/,
+      new RegExp(`<span[^>]*data-status-text[^>]*>\\s*${label}\\s*</span>`),
     );
   });
 });

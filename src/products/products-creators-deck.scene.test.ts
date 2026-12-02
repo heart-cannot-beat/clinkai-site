@@ -18,7 +18,12 @@ import {
   STICKY_SELECTOR,
 } from '../scenes/runtime';
 import { fakeClockEnvironment } from '../scenes/test-helpers';
-import { DECK_CREATORS, DECK_STEP, DECK_TIMING } from './creators-deck';
+import {
+  DECK_CREATORS,
+  DECK_PLACES,
+  DECK_STEP,
+  DECK_TIMING,
+} from './creators-deck';
 import deckScene from './products-creators-deck.scene';
 import ProductsCreatorsScreen from './ProductsCreatorsScreen.astro';
 
@@ -70,12 +75,16 @@ async function open() {
   const deck = sticky.querySelector<HTMLElement>('[data-deck]')!;
   const card = (creator: number) =>
     deck.querySelector<HTMLElement>(`[data-deck-card="${creator}"]`)!;
+  /** 某位达人平时的内容那张图到了（进场前要等的就是它） */
   const load = async (creator: number) => {
     card(creator)
-      .querySelector('img')!
+      .querySelector('[data-deck-shot="daily"] img')!
       .dispatchEvent(new window.Event('load') as unknown as Event);
     await settle();
   };
+  /** 卡片里的某个画面（放进来了才有） */
+  const shot = (creator: number, kind: 'daily' | 'work') =>
+    card(creator).querySelector<HTMLElement>(`[data-deck-shot="${kind}"]`);
   let clockTime = 0;
 
   return {
@@ -99,15 +108,18 @@ async function open() {
     ],
     /** 某位达人的图到了 */
     load,
+    shot,
+    /** @meili.mornings 带货作品的视频（她走到位置 2 才放进来） */
+    video: () => card(1).querySelector<HTMLVideoElement>('video'),
     /**
-     * 整个进了视口，钟开始走（后四位的卡片这时放进来）；默认马上说后四位的图都到了，
-     * 再推到这一屏自己的时间 time（每帧 10 毫秒，开始后的第一帧不算时间）
+     * 整个进了视口，钟开始走（后四位的卡片、@slowmornings.co 平时的内容这时放进来）；
+     * 默认马上说这几张平时的内容都到了，再推到这一屏自己的时间 time（每帧 10 毫秒，开始后的第一帧不算时间）
      */
     async start(time: number, { loadWaiting = true } = {}) {
       fake.showRatio(1);
       fake.advance(10, 10);
       if (loadWaiting) {
-        for (let creator = 4; creator < 8; creator += 1) await load(creator);
+        for (const creator of [0, 4, 5, 6, 7]) await load(creator);
       }
       fake.advance(time, 10);
       clockTime = time;
@@ -174,13 +186,13 @@ describe('第 3 屏接到骨架上', () => {
 
     page.advanceTo(restingAt(0));
     expect(page.card(0).style.opacity).toBe('0');
-    expect(page.words(1)).toEqual(['@kenji.runs', '收作品', '已确认', 'ok']);
-    expect(page.words(2)).toEqual([
-      '@noor.on.the.go',
-      '跟进确认',
-      '已确认',
+    expect(page.words(1)).toEqual([
+      '@meili.mornings',
+      '收作品',
+      '已交稿',
       'ok',
     ]);
+    expect(page.words(2)).toEqual(['@kenji.runs', '跟进确认', '已确认', 'ok']);
     expect(page.words(3)).toEqual(['@trailvolt', '发邀约', '待确认', 'wait']);
     expect(page.words(4)).toEqual([
       '@milesandroutes',
@@ -214,7 +226,7 @@ describe('第 3 屏接到骨架上', () => {
     expect(page.words(0)).toEqual([
       DECK_CREATORS[0]!.handle,
       '收作品',
-      '已确认',
+      '已交稿',
       'ok',
     ]);
   });
@@ -256,7 +268,7 @@ describe('第 3 屏接到骨架上', () => {
     expect(page.deck.innerHTML).toBe(frozen);
   });
 
-  it('退回静态帧：放进来的四张拿掉，样式、字、说明原样放回', async () => {
+  it('退回静态帧：放进来的四张和放进卡片的另一个画面拿掉，样式、字、说明原样放回', async () => {
     const page = await open();
     await page.start(restingAt(2) - 300);
     await page.toStatic();
@@ -265,5 +277,191 @@ describe('第 3 屏接到骨架上', () => {
     expect(page.deck.getAttribute('aria-label')).toBe(
       CREATORS_DECK_STILL_LABEL,
     );
+  });
+});
+
+describe('每位达人两个画面（#78）', () => {
+  /** 卡片里露着的是哪个画面：没有往上、往下错开的那个 */
+  const showing = (page: Awaited<ReturnType<typeof open>>, creator: number) =>
+    (['daily', 'work'] as const).filter((kind) => {
+      const element = page.shot(creator, kind);
+      return element !== null && !/translateY/.test(element.style.transform);
+    });
+  /** 卡片停在哪个位置（照 transform 里的 x 找） */
+  const placeOf = (page: Awaited<ReturnType<typeof open>>, creator: number) => {
+    const x = Number(
+      /translate\((-?[\d.]+)px/.exec(page.card(creator).style.transform)?.[1],
+    );
+    return DECK_PLACES.findIndex((place) => place.x === x);
+  };
+
+  it('静态帧和开始走之前：每张卡片只有露着的那个画面，另一个在卡片自己的 <template> 里，不在页面上；没有视频', async () => {
+    const page = await open();
+
+    for (let creator = 0; creator < 4; creator += 1) {
+      const card = page.card(creator);
+      expect(card.querySelectorAll('[data-deck-shot]')).toHaveLength(1);
+      expect(card.querySelector('template[data-deck-later]')).not.toBeNull();
+    }
+    expect(showing(page, 0)).toEqual(['work']);
+    for (const creator of [1, 2, 3]) {
+      expect(showing(page, creator)).toEqual(['daily']);
+    }
+    expect(page.sticky.querySelector('video')).toBeNull();
+  });
+
+  it('开始走的时候预取：@meili.mornings 在位置 2，带货作品（视频）放进来开始加载；@slowmornings.co 平时的内容放进来；别人的带货作品还不放', async () => {
+    const page = await open();
+    const load = vi.spyOn(page.window.HTMLMediaElement.prototype, 'load');
+    await page.start(10, { loadWaiting: false });
+
+    const video = page.video()!;
+    expect(video).not.toBeNull();
+    expect(video.preload).toBe('auto');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(page.shot(1, 'work')!.querySelector('img')!.loading).toBe('eager');
+    expect(page.shot(0, 'daily')!.querySelector('img')!.loading).toBe('eager');
+    for (const creator of [2, 3, 4, 5, 6, 7]) {
+      expect(page.shot(creator, 'work'), `第 ${creator} 位`).toBeNull();
+    }
+  });
+
+  it('走到位置 2 时才预取带货作品：@kenji.runs 在第一步开始往位置 2 走的那一刻', async () => {
+    const page = await open();
+    await page.start(first + 2 * gap - 20);
+    expect(page.shot(2, 'work')).toBeNull();
+
+    page.advanceTo(first + 2 * gap + 20);
+    expect(page.shot(2, 'work')!.querySelector('img')!.loading).toBe('eager');
+    expect(showing(page, 2)).toEqual(['daily']);
+  });
+
+  it('任何一步停下来，位置 0、1、2 上露着的都是平时的内容，位置 3 上露着带货作品', async () => {
+    const page = await open();
+    await page.start(10);
+    for (let step = 0; step < 9; step += 1) {
+      page.advanceTo(restingAt(step));
+      const seen = new Set<number>();
+      for (let creator = 0; creator < 8; creator += 1) {
+        if (page.card(creator).style.opacity === '0') continue;
+        const place = placeOf(page, creator);
+        seen.add(place);
+        expect(
+          showing(page, creator),
+          `第 ${step + 1} 步，位置 ${place}`,
+        ).toEqual([place === 3 ? 'work' : 'daily']);
+      }
+      expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+    }
+  });
+
+  it('走到「收作品」：字换成「已交稿」和画面往上滑是同一刻', async () => {
+    const page = await open();
+    // 第一步里 @meili.mornings 从位置 2 走到 3（晚 240ms 开始），移动到 38% 时换
+    const swap = first + gap + DECK_TIMING.swapAt * move;
+    await page.start(swap - 20);
+    expect(page.shot(1, 'work')!.style.transform).toBe('translateY(100%)');
+    expect(page.words(1)[2]).toBe('已确认');
+
+    page.advanceTo(swap + 100);
+    expect(page.shot(1, 'daily')!.style.transform).toMatch(/^translateY\(-/);
+    expect(page.shot(1, 'work')!.style.transform).toMatch(
+      /^translateY\([\d.]+%\)$/,
+    );
+    page.advanceTo(swap + DECK_TIMING.swapAfter + 20);
+    expect(page.words(1)[2]).toBe('已交稿');
+    page.advanceTo(swap + 500);
+    expect(showing(page, 1)).toEqual(['work']);
+  });
+});
+
+describe('@meili.mornings 的护肤视频（#78）', () => {
+  // 第一步里她从位置 2 走到 3：滑上来的那一刻
+  const slideAt = first + gap + DECK_TIMING.swapAt * move;
+
+  async function watch() {
+    const page = await open();
+    const proto = page.window.HTMLMediaElement.prototype;
+    const plays: number[] = [];
+    const play = vi.spyOn(proto, 'play').mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      plays.push(this.currentTime);
+      return Promise.resolve();
+    });
+    const pause = vi.spyOn(proto, 'pause');
+    return { page, play, pause, plays };
+  }
+
+  it('只在滑上来的那一刻从头播；前三步不播；静音', async () => {
+    const { page, play, plays } = await watch();
+    await page.start(slideAt - 30);
+    const video = page.video()!;
+    expect(play).not.toHaveBeenCalled();
+    expect(video.muted).toBe(true);
+
+    video.currentTime = 4;
+    page.advanceTo(slideAt + 30);
+    expect(plays).toEqual([0]);
+    // 真的放起来以后视频才不透明，盖住封面图
+    expect(video.dataset.playing).toBeUndefined();
+    video.dispatchEvent(new page.window.Event('playing') as unknown as Event);
+    expect(video.dataset.playing).toBe('');
+  });
+
+  it('按暂停：视频停在当前画面；再按从停下的地方接着播', async () => {
+    const { page, plays, pause } = await watch();
+    await page.start(slideAt + 1000);
+    const video = page.video()!;
+    video.currentTime = 2.5;
+    const button =
+      page.sticky.querySelector<HTMLButtonElement>('button.pause-key')!;
+
+    button.click();
+    expect(pause).toHaveBeenCalled();
+    expect(video.currentTime).toBe(2.5);
+    button.click();
+    expect(plays).toEqual([0, 2.5]);
+  });
+
+  it('滚走了、页面看不见：视频也停；回来接着播', async () => {
+    const { page, plays, pause } = await watch();
+    await page.start(slideAt + 1000);
+    page.video()!.currentTime = 1.5;
+
+    page.fake.showRatio(0);
+    expect(pause).toHaveBeenCalledTimes(1);
+    page.fake.showRatio(1);
+    expect(plays).toEqual([0, 1.5]);
+
+    page.fake.setPageVisible(false);
+    expect(pause).toHaveBeenCalledTimes(2);
+    page.fake.setPageVisible(true);
+    expect(plays).toEqual([0, 1.5, 1.5]);
+  });
+
+  it('离开屏幕以后停下、回到开头，下一次滑上来之前看到的是封面图', async () => {
+    const { page, pause } = await watch();
+    await page.start(slideAt + 1000);
+    const video = page.video()!;
+    video.dispatchEvent(new page.window.Event('playing') as unknown as Event);
+    video.currentTime = 3;
+
+    // 第二步她从位置 3 往右离开，走完就放回平时的内容
+    page.advanceTo(first + DECK_STEP + move + 30);
+    expect(pause).toHaveBeenCalled();
+    expect(video.currentTime).toBe(0);
+    expect(video.dataset.playing).toBeUndefined();
+  });
+
+  it('退回静态帧：视频停下，拿掉', async () => {
+    const { page, pause } = await watch();
+    await page.start(slideAt + 1000);
+    const video = page.video()!;
+
+    await page.toStatic();
+    expect(pause).toHaveBeenCalled();
+    expect(video.isConnected).toBe(false);
+    expect(page.sticky.querySelector('video')).toBeNull();
   });
 });
