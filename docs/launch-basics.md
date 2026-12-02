@@ -29,6 +29,7 @@ BaseLayout 据此写出：`<title>`、描述、canonical、Open Graph（`og:type
 | 页面                                  | 标题                 | 描述                                                   | 出处                                    |
 | :------------------------------------ | :------------------- | :----------------------------------------------------- | :-------------------------------------- |
 | `/`                                   | `ClinkAI`            | 首屏的中文说明                                         | `design/copy.md`「01 首屏」             |
+| `/services/`                          | `ClinkAI 增长服务`   | copy.md 里给这一页写的描述（就是大标题下面那一句）     | `design/copy.md`「子页面 · 增长服务」   |
 | `/contact/`                           | `ClinkAI 预约沟通`   | 这一页标题下面的介绍                                   | `design/copy.md`「子页面 · 预约沟通」   |
 | `/products/`                          | `ClinkAI 我们的产品` | 这一页大标题下面的那一句                               | `design/copy.md`「子页面 · 我们的产品」 |
 | `/about/`                             | `ClinkAI 关于我们`   | 这一页大标题下面的介绍                                 | `design/copy.md`「子页面 · 关于我们」   |
@@ -56,7 +57,7 @@ node scripts/share-image.mjs
 
 构建时生成，不是手写的文件：`astro build` 写完 `dist/` 之后，`src/seo/integration.ts` 把每个页面的 `<head>` 读一遍，写出 `dist/sitemap.xml` 和 `dist/robots.txt`。本地开发服务器（`npm run dev`）里没有这两个文件，要看就 `npm run build` 之后看 `dist/`，或者 `npx wrangler dev`。
 
-- **站点地图：** 只列会被收录的页面，带完整地址。标了 `noindex` 的页面和 404 页不进。现在是 `/`、`/about/`、`/contact/`、`/privacy/`、`/products/`。
+- **站点地图：** 只列会被收录的页面，带完整地址。标了 `noindex` 的页面和 404 页不进。现在是 `/`、`/about/`、`/contact/`、`/privacy/`、`/products/`、`/services/`。
 - **robots.txt：** 不让抓 `/api/`（表单接口）和标了 `noindex` 的页面（现在是 `/parts/`、`/parts/scene/`、`/media/`），其余放开，最后一行指出站点地图。
 - 页面收不收录只看它自己的 `noindex`，没有另外维护的名单。
 - 被 `robots.txt` 拦住的页面，搜索引擎抓不到页面上的 `noindex` 标记；要是别的网站链接了它，地址本身仍可能出现在搜索结果里（没有内容）。这两页没有任何站内链接指过去，现在两层都留着。

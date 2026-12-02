@@ -3,7 +3,8 @@
 // 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）；手机版等手机稿。
 // 版本墙（W-01）取代了原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
 // 原来的第 5 屏「其余四层」12-02 拿掉了（#76）：它只是把首屏图例里的四句说明再说一遍。屏的编号不重排。
-// 页头的「增长服务」跳到首屏：锚点是这里的 #services，地址在 src/data/site.ts。
+// 页头的「增长服务」原来跳到首屏（#services），12-02 下午起去自己的页面 /services/（#83），
+// 首屏外面那层锚点跟着拿掉了：首屏就在页面最上面，以前复制走的 /#services 落到的地方和 / 一样。
 // 版本墙外面的 #work 原来是页头「作品」的落点，12-02 拿掉了「作品」（#81），没有链接指过来了；
 // 留着是为了以前复制走的 /#work 还能落到版本墙。
 import { HOME_ANCHORS } from '../data/site';
@@ -20,9 +21,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <HomeScale slot="head" />
 
   <main class="home">
-    <div id={HOME_ANCHORS.services}>
-      <HeroScreen />
-    </div>
+    <HeroScreen />
     <div id={HOME_ANCHORS.work}>
       <WallRenewScreen />
     </div>

@@ -1,0 +1,11 @@
+---
+// 增长服务（W-05，#83）。一屏，对应 design/screens/page-services.html 的那一帧，没有动效。
+// 页头的「增长服务」指向这一页，地址在 src/data/site.ts。
+import CanvasLayout from '../layouts/CanvasLayout.astro';
+import { SERVICES_DESCRIPTION, SERVICES_TITLE } from '../data/services';
+import ServicesScreen from '../services/ServicesScreen.astro';
+---
+
+<CanvasLayout title={SERVICES_TITLE} description={SERVICES_DESCRIPTION}>
+  <ServicesScreen />
+</CanvasLayout>

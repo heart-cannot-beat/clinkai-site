@@ -1,0 +1,121 @@
+{
+  "404": {
+    "path": "/404.html",
+    "headerCount": 1,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": null
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "首页": {
+    "path": "/",
+    "headerCount": 4,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": null
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "增长服务": {
+    "path": "/services/",
+    "headerCount": 1,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": "增长服务↗"
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "我们的产品": {
+    "path": "/products/",
+    "headerCount": 3,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": "我们的产品↗"
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "关于我们": {
+    "path": "/about/",
+    "headerCount": 1,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": "关于我们↗"
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "预约沟通": {
+    "path": "/contact/",
+    "headerCount": 1,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": "预约沟通→"
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  },
+  "隐私说明": {
+    "path": "/privacy/",
+    "headerCount": 1,
+    "firstHeader": {
+      "links": [
+        "CLINKAI → /",
+        "增长服务↗ → /services/",
+        "我们的产品↗ → /products/",
+        "关于我们↗ → /about/",
+        "预约沟通→ → /contact/"
+      ],
+      "current": null
+    },
+    "allHeadersSame": true,
+    "clickServicesLandsOn": "/services/",
+    "titleAfterClick": "ClinkAI 增长服务"
+  }
+}

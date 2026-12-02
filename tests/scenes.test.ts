@@ -171,12 +171,6 @@ describe('首页', () => {
     expect(home).toContain(sceneBootScript);
   });
 
-  it('首屏的场景在「增长服务」的锚点里面', () => {
-    expect(home.indexOf('id="services"')).toBeLessThan(
-      home.indexOf('data-scene="01-hero"'),
-    );
-  });
-
   it('版本墙接入了场景 02-wall-renew（W-01），外层 1.5 个屏高，按时间自己播', () => {
     expect(home).toMatch(
       /data-scene="02-wall-renew" data-scene-clock style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,

@@ -114,6 +114,9 @@ export const SCREENS: Screen[] = [
     },
   ]),
 
+  // 增长服务（W-05，#83）：一屏，只有字
+  canvas('page-services', '/services/', 0.002), // 没有图片
+
   // 预约沟通。这一页不是用 Screen.astro 画的，视口 1440×900 时整页就是设计稿的那一帧
   {
     name: 'page-contact',

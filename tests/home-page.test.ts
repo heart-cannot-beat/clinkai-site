@@ -179,17 +179,15 @@ describe('首页：屏的顺序和结构', () => {
     expect(order).toEqual(NAMES);
   });
 
-  it('页头的「增长服务」到首屏：带着首页的地址，锚点在首页上只有一个', () => {
+  it('页头的「增长服务」去自己的页面 /services/（W-05，#83），首页上不再有 #services 锚点', () => {
     const href = (key: NavKey) =>
       NAV_ITEMS.find((item) => item.key === key)?.href;
 
-    // 带着首页的地址：在子页面上点也能到首屏
-    expect(href('services')).toBe('/#services');
-    expect(site('01-hero')).toContain('href="/#services"');
-    expect(page.match(/\sid="services"/g)).toHaveLength(1);
-    expect(page.indexOf('id="services"')).toBeLessThan(
-      page.indexOf('data-screen="01-hero"'),
-    );
+    expect(href('services')).toBe('/services/');
+    expect(site('01-hero')).toContain('href="/services/"');
+    // 首屏就在页面最上面，以前复制走的 /#services 落到的地方和 / 一样，锚点不用留
+    expect(page).not.toMatch(/\sid="services"/);
+    expect(page).not.toMatch(/href="[^"]*#services"/);
   });
 
   it('页头没有「作品」了（#81），版本墙外面的 #work 锚点留着，没有链接指过来', () => {
@@ -205,9 +203,6 @@ describe('首页：屏的顺序和结构', () => {
 
     expect(page.match(/\sid="work"/g)).toHaveLength(1);
     // 包着版本墙：在首屏和版本墙之间
-    expect(position('id="services"')).toBeLessThan(
-      position('data-screen="01-hero"'),
-    );
     expect(position('id="work"')).toBeGreaterThan(
       position('data-screen="01-hero"'),
     );

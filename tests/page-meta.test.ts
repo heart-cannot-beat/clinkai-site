@@ -66,6 +66,7 @@ describe('每个页面的标题、描述和分享卡片', () => {
     expect([...pages.keys()]).toEqual(
       expect.arrayContaining([
         'index.html',
+        'services/index.html',
         'contact/index.html',
         'privacy/index.html',
         '404.html',
@@ -110,6 +111,7 @@ describe('每个页面的标题、描述和分享卡片', () => {
   it('会被收录的页面：canonical 和 og:url 是它自己在正式域名下的地址', () => {
     for (const [file, path] of [
       ['index.html', '/'],
+      ['services/index.html', '/services/'],
       ['contact/index.html', '/contact/'],
       ['privacy/index.html', '/privacy/'],
     ] as const) {
