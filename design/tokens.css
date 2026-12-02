@@ -100,3 +100,32 @@
   letter-spacing: -0.025em;
   white-space: nowrap;
 }
+
+/* ---------- 手机（窗口 767 以下，12-02 加，见 screens-mobile/） ----------
+   颜色、字体、圆角、层级和上面一样，只有版式和字号换一套。按 390 宽的画面给的数；
+   比 390 窄或宽的手机，边距和字号不变，内容跟着宽度排（大标题见 README「手机版」那一节）。 */
+:root {
+  --m-page-margin: 20px;          /* 左右边距；版本墙的胶囊页头是 12px */
+  --m-header-top: 14px;           /* 页头离顶；页头高 44 */
+  --m-text-logo: 20px;            /* 标志；版本墙胶囊里是 19px */
+  --m-text-label: 12px;           /* 示例说明、计数块的小字、编号 */
+  --m-text-nav: 13px;             /* 「预约沟通」胶囊、小节标签、图例、表单标签 */
+  --m-text-small: 14px;           /* 结尾的产品名、关于我们六层的说明 */
+  --m-text-body: 15px;            /* 列表的说明、首屏副标题 */
+  --m-text-lead: 16px;            /* 子页面标题下面那一句、表单输入框（不能小于 16，iPhone 会放大） */
+  --m-text-intro: 24px;           /* 结尾「两个 AI 工具」那两行 */
+  --m-menu-item: 32px;            /* 展开的菜单里的三行导航 */
+  --m-layer-name: 26px;           /* 关于我们六层的中文名 */
+  --m-display-row: 40px;          /* 产品页第 1 屏、增长服务的两行名字，字距 -0.035em */
+  --m-display-hero: 64px;         /* 首屏三行大字，字距 -0.025em */
+  --m-display-counter: 64px;      /* 版本墙计数块的数字 */
+  --m-display-product: 72px;      /* 产品页第 2 屏「ClinkAI Ads」，字距 -0.04em */
+  --m-display-page: 88px;         /* 我们的产品、增长服务、关于我们、预约沟通的标题，行高 0.9，字距 -0.04em；句号 51px */
+  --m-display-ending: 90px;       /* 结尾两行，行高 0.84，字距 -0.05em；句号 56px */
+  --m-display-product-stack: 92px;/* 产品页第 3 屏「ClinkAI / Creators」，行高 0.88，字距 -0.045em */
+  --m-dot-hero: 110px;            /* 达人屏压在视频右下角的纸色句号 */
+  --m-field-height: 48px;         /* 输入框、下拉 */
+  --m-chip-height: 44px;          /* 多选胶囊 */
+  --m-button-height: 52px;        /* 结尾两个按钮、提交按钮；菜单里的「预约沟通」是 56 */
+  --m-stack-scale: 0.6;           /* 首屏那一摞相对桌面的缩放 */
+}

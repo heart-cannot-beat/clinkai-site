@@ -1,0 +1,256 @@
+{
+ "note": "手机上的版本墙（390 宽，12-02 加）。沿用 tiles.json / rounds.json 里 40 格中的 27 格：index 和那两份文件一一对应，每格的比例、底色、字和图片的裁法都不变，只是换了位置、等比缩小（缩放倍数 = 这里的 width ÷ tiles.json 里的 width，格子里的内容整体按这个倍数缩）。所以三轮每格放什么，照旧读 tiles.json（第 1 轮）和 rounds.json（第 2、3 轮）。坐标是 390×844 画面上的像素，墙比屏幕大，左右和上下都有格子在屏幕外。",
+ "canvas": {
+  "width": 390,
+  "height": 844
+ },
+ "slots": [
+  {
+   "index": 10,
+   "left": -26.5,
+   "top": -60,
+   "width": 108.5,
+   "height": 135.33
+  },
+  {
+   "index": 11,
+   "left": -26.5,
+   "top": 78.33,
+   "width": 108.5,
+   "height": 56.58
+  },
+  {
+   "index": 3,
+   "left": -26.5,
+   "top": 137.92,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 12,
+   "left": -26.5,
+   "top": 276.54,
+   "width": 52.75,
+   "height": 93.91
+  },
+  {
+   "index": 13,
+   "left": 29.25,
+   "top": 276.54,
+   "width": 52.75,
+   "height": 93.91
+  },
+  {
+   "index": 2,
+   "left": -26.5,
+   "top": 373.45,
+   "width": 108.5,
+   "height": 108.5
+  },
+  {
+   "index": 25,
+   "left": -26.5,
+   "top": 484.95,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 39,
+   "left": -26.5,
+   "top": 623.57,
+   "width": 108.5,
+   "height": 193.07
+  },
+  {
+   "index": 38,
+   "left": 308,
+   "top": -52,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 37,
+   "left": 308,
+   "top": 86.62,
+   "width": 108.5,
+   "height": 108.5
+  },
+  {
+   "index": 36,
+   "left": 308,
+   "top": 198.12,
+   "width": 108.5,
+   "height": 193.07
+  },
+  {
+   "index": 26,
+   "left": 308,
+   "top": 394.19,
+   "width": 108.5,
+   "height": 135.84
+  },
+  {
+   "index": 35,
+   "left": 308,
+   "top": 533.03,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 30,
+   "left": 308.0,
+   "top": 671.65,
+   "width": 52.75,
+   "height": 93.85
+  },
+  {
+   "index": 31,
+   "left": 363.75,
+   "top": 671.65,
+   "width": 52.75,
+   "height": 93.85
+  },
+  {
+   "index": 33,
+   "left": 308,
+   "top": 768.5,
+   "width": 108.5,
+   "height": 56.72
+  },
+  {
+   "index": 32,
+   "left": 308,
+   "top": 828.22,
+   "width": 108.5,
+   "height": 56.72
+  },
+  {
+   "index": 9,
+   "left": 85,
+   "top": -26,
+   "width": 220,
+   "height": 115.37
+  },
+  {
+   "index": 0,
+   "left": 85,
+   "top": 92.37,
+   "width": 220,
+   "height": 114.97
+  },
+  {
+   "index": 15,
+   "left": 85,
+   "top": 210.34,
+   "width": 220,
+   "height": 220.0
+  },
+  {
+   "index": 34,
+   "left": 85,
+   "top": 433.34,
+   "width": 220,
+   "height": 114.87
+  },
+  {
+   "index": 24,
+   "left": 85,
+   "top": 551.21,
+   "width": 220,
+   "height": 114.95
+  },
+  {
+   "index": 23,
+   "left": 85,
+   "top": 669,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 22,
+   "left": 85,
+   "top": 807.62,
+   "width": 108.5,
+   "height": 135.62
+  },
+  {
+   "index": 28,
+   "left": 196.5,
+   "top": 669,
+   "width": 108.5,
+   "height": 108.5
+  },
+  {
+   "index": 29,
+   "left": 196.5,
+   "top": 780.5,
+   "width": 108.5,
+   "height": 56.72
+  },
+  {
+   "index": 21,
+   "left": 196.5,
+   "top": 840.22,
+   "width": 108.5,
+   "height": 135.62
+  }
+ ],
+ "unusedSlots": [
+  1,
+  4,
+  5,
+  6,
+  7,
+  8,
+  14,
+  16,
+  17,
+  18,
+  19,
+  20,
+  27
+ ],
+ "winners": {
+  "1": 34,
+  "2": 0,
+  "3": 24
+ },
+ "lift": {
+  "transformOrigin": "50% 50%",
+  "translate": [
+   0,
+   0
+  ],
+  "scale": 1.12,
+  "note": "三轮的赢家（第 34、0、24 格）都在中间那一条，宽 220。抬起来就是原地放大，不挪位置，不分轮。投影 0 24px 56px rgba(0,0,0,0.6)"
+ },
+ "badge": {
+  "text": "胜出",
+  "inset": {
+   "right": 10,
+   "top": 10
+  },
+  "onLightBackground": {
+   "1": false,
+   "2": true,
+   "3": false
+  },
+  "note": "放在抬起来以后那一格的右上角里面，离右边、上边各 10px；字号 13px。onLightBackground 为 true 的那一轮用墨色底、米色字，和桌面一样"
+ },
+ "counter": {
+  "left": 0,
+  "top": 740,
+  "width": 296,
+  "height": 104,
+  "note": "计数块：数字 64px，说明 12px，见 screens-mobile/02-wall-renew.html。暂停键放进计数块右上角"
+ },
+ "wave": {
+  "note": "翻面从当轮赢家的中心往外传，先后按格子中心到赢家中心的距离排；时长、间隔照 rounds.json 的 timingMs，不用改。墙在手机上不需要「屏幕不是 16:10 时额外放大」那一条：墙的格子本来就铺出屏幕"
+ },
+ "stillFrame": {
+  "file": "../screens-mobile/02-wall-renew.html",
+  "near": 260,
+  "far": 345,
+  "rule": "和桌面同一个规则，只是距离按手机上的像素：第 1 轮赢家抬着；格子中心离赢家中心 260 以内的已经是第 2 轮；260 到 345 的停在翻的中途；更远的还是第 1 轮，压暗。轮数是 2"
+ }
+}
