@@ -112,7 +112,7 @@ async function open() {
     /** @meili.mornings 带货作品的视频（她走到位置 2 才放进来） */
     video: () => card(1).querySelector<HTMLVideoElement>('video'),
     /**
-     * 整个进了视口，钟开始走（后四位的卡片、@slowmornings.co 平时的内容这时放进来）；
+     * 整个进了视口，钟开始走（后四位的卡片、@slowpour.sunday 平时的内容这时放进来）；
      * 默认马上说这几张平时的内容都到了，再推到这一屏自己的时间 time（每帧 10 毫秒，开始后的第一帧不算时间）
      */
     async start(time: number, { loadWaiting = true } = {}) {
@@ -193,9 +193,14 @@ describe('第 3 屏接到骨架上', () => {
       'ok',
     ]);
     expect(page.words(2)).toEqual(['@kenji.runs', '跟进确认', '已确认', 'ok']);
-    expect(page.words(3)).toEqual(['@trailvolt', '发邀约', '待确认', 'wait']);
+    expect(page.words(3)).toEqual([
+      '@campfire.amps',
+      '发邀约',
+      '待确认',
+      'wait',
+    ]);
     expect(page.words(4)).toEqual([
-      '@milesandroutes',
+      '@chargedmiles.co',
       '找达人',
       '未知',
       'unknown',
@@ -310,7 +315,7 @@ describe('每位达人两个画面（#78）', () => {
     expect(page.sticky.querySelector('video')).toBeNull();
   });
 
-  it('开始走的时候预取：@meili.mornings 在位置 2，带货作品（视频）放进来开始加载；@slowmornings.co 平时的内容放进来；别人的带货作品还不放', async () => {
+  it('开始走的时候预取：@meili.mornings 在位置 2，带货作品（视频）放进来开始加载；@slowpour.sunday 平时的内容放进来；别人的带货作品还不放', async () => {
     const page = await open();
     const load = vi.spyOn(page.window.HTMLMediaElement.prototype, 'load');
     await page.start(10, { loadWaiting: false });

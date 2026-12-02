@@ -292,7 +292,7 @@ export const RING_PRODUCTS: readonly RingProduct[] = [
     tag: { left: 126, top: TAG_TOP },
   },
   {
-    brand: 'Dewlab',
+    brand: 'Fernwell',
     back: [
       left({
         left: -194,

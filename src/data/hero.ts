@@ -26,7 +26,7 @@ export const HERO_STRATEGY_TAGS = [
  */
 export const HERO_BRANDS = [
   { name: 'HALFMILE', color: '#E8542F' },
-  { name: 'DEWLAB', color: '#7FA58B' },
+  { name: 'FERNWELL', color: '#7FA58B' },
   { name: 'NIBBL', color: '#8E9C7A' },
   { name: 'DAWNROAST', color: '#C9653E' },
   { name: 'PEBBLESOUND', color: '#2346C8' },
@@ -38,7 +38,7 @@ export const HERO_BRANDS = [
 /** 04 达人那块板轮流出现的四位达人（账号名是设计侧编的）。第一位的画面就是静态帧里那张 */
 export const HERO_CREATORS = [
   {
-    handle: '@slowmornings.co',
+    handle: '@slowpour.sunday',
     frame: 'ugc_dawn.jpg',
     avatar: 'avatar_dawn.jpg',
   },
@@ -53,7 +53,7 @@ export const HERO_CREATORS = [
     avatar: 'avatar_halfmile.jpg',
   },
   {
-    handle: '@milesandroutes',
+    handle: '@chargedmiles.co',
     frame: 'ugc_acme.jpg',
     avatar: 'avatar_acme.jpg',
   },

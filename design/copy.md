@@ -59,15 +59,15 @@
 六句和关于我们页一字不差。12-02 用户定（#74）：六句改短，03、04 原来首屏和关于我们页各写一句，统一成一句。
 
 - 01 策略那块板上依次冒出来的五个标签：定位、人群、渠道、节奏、市场
-- 02 品牌那块板每 2 秒换一个品牌，名字和底色一起换（虚构品牌，底色照小样）：HALFMILE `#E8542F`、DEWLAB `#7FA58B`、NIBBL `#8E9C7A`、DAWNROAST `#C9653E`、PEBBLESOUND `#2346C8`、FIELDCELL `#5F6B3F`、NOOKBOT `#2A2A28`、ACME CHARGE `#F26A1B`
+- 02 品牌那块板每 2 秒换一个品牌，名字和底色一起换（虚构品牌，底色照小样）：HALFMILE `#E8542F`、FERNWELL `#7FA58B`、NIBBL `#8E9C7A`、DAWNROAST `#C9653E`、PEBBLESOUND `#2346C8`、FIELDCELL `#5F6B3F`、NOOKBOT `#2A2A28`、ACME CHARGE `#F26A1B`
 - 04 达人那块板轮流出现的四位达人（账号名是设计侧编的，和产品页第 3 屏同一批）：
 
 | 账号名 | 画面 | 头像 |
 |---|---|---|
-| @slowmornings.co | `ugc_dawn` | `avatar_dawn` |
+| @slowpour.sunday | `ugc_dawn` | `avatar_dawn` |
 | @noor.on.the.go | `ugc_pebble` | `avatar_pebble` |
 | @kenji.runs | `ugc2_halfmile` | `avatar_halfmile` |
-| @milesandroutes | `ugc_acme` | `avatar_acme` |
+| @chargedmiles.co | `ugc_acme` | `avatar_acme` |
 
 - 03 广告那块板轮流出现的图：`acme_moon`、`pebble_trumpet`、`halfmile_dandelion`、`dawn_alarm`
 - 05 内容那块板四宫格里的图：`dew_dots`、`nibbl_tv`、`field_deer`、`dawn_sun`
@@ -198,7 +198,7 @@
 | Fieldcell | 户外电源 | `field_deer` | `field_ooh`、`field_knoll` | FIELDCELL |
 | Halfmile（正中间，最大） | 跑鞋 | 橙底加跑鞋抠图 `halfmile_cut_shoe` | `halfmile_dandelion`、`halfmile_puddle` | Land softer. |
 | Acme Charge | 家用新能源车充电枪 | `acme_moon` | `acme_ooh`、`acme_road` | ACME CHARGE |
-| Dewlab | 护肤精华 | `dew_ooh` | `dew_dots`、`dew_shelf` | （不加，图里自带） |
+| Fernwell | 护肤精华 | `dew_ooh` | `dew_dots`、`dew_shelf` | （不加，图里自带） |
 | Nibbl | 宠物喂食器 | `nibbl_away` | `nibbl_tv`、棚拍产品图 `nibbl_packshot`（11-30 加） | NIBBL |
 
 三张图里自带英文标题，是画在图里的，不用另外排字：`acme_ooh`（Charge anywhere the road goes.）、`dew_ooh`（Three drops. That's the routine.）、`field_ooh`（Quiet enough for the neighbours.）。
@@ -232,14 +232,14 @@
 
 | 账号名 | 前三步：平时的内容 | 收作品：带货作品 | 带货的示例品牌 | 静态帧里在哪一步 |
 |---|---|---|---|---|
-| @slowmornings.co | `ugc_daily_slowmornings` | `ugc_dawn` | Dawnroast 咖啡豆 | 收作品 |
-| @meili.mornings | `ugc_daily_meili` | 视频 `creator-dew`，封面 `ugc_dew_video`（12-02 起顶替 @noor.on.the.go） | Dewlab 护肤精华 | 跟进确认 |
+| @slowpour.sunday | `ugc_daily_slowpour` | `ugc_dawn` | Dawnroast 咖啡豆 | 收作品 |
+| @meili.mornings | `ugc_daily_meili` | 视频 `creator-dew`，封面 `ugc_dew_video`（12-02 起顶替 @noor.on.the.go） | Fernwell 护肤精华 | 跟进确认 |
 | @kenji.runs | `ugc_daily_kenji` | `ugc_halfmile` | Halfmile 跑鞋 | 发邀约 |
-| @trailvolt | `ugc_daily_trailvolt` | `ugc_field` | Fieldcell 户外电源 | 找达人 |
-| @milesandroutes | `ugc_daily_milesandroutes` | `ugc_acme` | Acme Charge 充电枪 | 不在，等着进场 |
-| @juno.glow | `ugc_daily_juno` | `ugc2_dew` | Dewlab 护肤精华 | 不在，等着进场 |
+| @campfire.amps | `ugc_daily_campfire` | `ugc_field` | Fieldcell 户外电源 | 找达人 |
+| @chargedmiles.co | `ugc_daily_chargedmiles` | `ugc_acme` | Acme Charge 充电枪 | 不在，等着进场 |
+| @three.drops.daily | `ugc_daily_threedrops` | `ugc2_dew` | Fernwell 护肤精华 | 不在，等着进场 |
 | @twocats.onesofa | `ugc_daily_twocats` | `ugc2_nibbl` | Nibbl 宠物喂食器 | 不在，等着进场 |
-| @tidywithtess | `ugc_daily_tidywithtess` | `ugc2_nook` | Nookbot 扫地机器人 | 不在，等着进场 |
+| @sweptandsorted | `ugc_daily_swept` | `ugc2_nook` | Nookbot 扫地机器人 | 不在，等着进场 |
 
 无障碍说明（整屏的卡片是一张带说明的图，里面的图 alt 都留空）：
 - 动效版：示例：几条达人画面大小不一、互相压着。每隔几秒每位达人往前走一步：找达人、发邀约、跟进确认、收作品，走得越远的卡片越大越亮。还在谈的时候卡片里是达人平时发的内容，走到收作品时换成带货作品；收到作品的那位离开，新的一位从最左边进来

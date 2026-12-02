@@ -167,7 +167,7 @@ describe('第 2 屏自己转', () => {
     expect(turner.turned).toBe(7);
     expect(order.map((i) => RING_PRODUCTS[i!]!.brand)).toEqual([
       'Acme Charge',
-      'Dewlab',
+      'Fernwell',
       'Nibbl',
       'Nookbot',
       'Dawnroast',

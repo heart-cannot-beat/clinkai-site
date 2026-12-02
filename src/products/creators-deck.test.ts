@@ -185,10 +185,10 @@ describe('第 3 屏每个人往前走一步', () => {
   it('开头 1800ms 是静态帧：前四位在位置 3、2、1、0，后四位藏着', () => {
     const frames = deckFrame(allReady, first - 1);
     expect(placesAt(frames)).toEqual([
-      '@trailvolt',
+      '@campfire.amps',
       '@kenji.runs',
       '@meili.mornings',
-      '@slowmornings.co',
+      '@slowpour.sunday',
     ]);
     expect(frames.slice(4).every((frame) => frame.opacity === 0)).toBe(true);
   });
@@ -271,7 +271,7 @@ describe('第 3 屏每个人往前走一步', () => {
   });
 
   it('轮到谁进场而他的图还没到：这一步位置 0 先空着，下一步再进来（顺序不变）', () => {
-    // 第 5 位（@milesandroutes）的图到得很晚：第 1 步进不来，第 2 步进来
+    // 第 5 位（@chargedmiles.co）的图到得很晚：第 1 步进不来，第 2 步进来
     const late = 4;
     const ready: (number | undefined)[] = DECK_CREATORS.map(() => -Infinity);
     ready[late] = undefined;
@@ -280,20 +280,20 @@ describe('第 3 屏每个人往前走一步', () => {
     const afterFirst = placesAt(deckFrame(schedule, restingAt(0)));
     expect(afterFirst).toEqual([
       null,
-      '@trailvolt',
+      '@campfire.amps',
       '@kenji.runs',
       '@meili.mornings',
     ]);
     ready[late] = restingAt(0);
     const afterSecond = placesAt(deckFrame(schedule, restingAt(1)));
     expect(afterSecond).toEqual([
-      '@milesandroutes',
+      '@chargedmiles.co',
       null,
-      '@trailvolt',
+      '@campfire.amps',
       '@kenji.runs',
     ]);
     const afterThird = placesAt(deckFrame(schedule, restingAt(2)));
-    expect(afterThird[0]).toBe('@juno.glow');
+    expect(afterThird[0]).toBe('@three.drops.daily');
   });
 
   it('同一个时刻画出来一样：倒着问、跳着问都一样', () => {
@@ -392,7 +392,7 @@ describe('每位达人两个画面（#78）', () => {
     );
     expect(meili(slide + DECK_SLIDE.duration)).toBe(1);
     expect(meili(first + gap + move)).toBe(1);
-    // 同一步里 @kenji.runs 从 1 走到 2、@trailvolt 从 0 走到 1：一直是平时的内容
+    // 同一步里 @kenji.runs 从 1 走到 2、@campfire.amps 从 0 走到 1：一直是平时的内容
     for (const u of [0, 400, 600, 900, move]) {
       const frames = deckFrame(allReady, first + 2 * gap + u);
       expect(frames[2]!.work).toBe(0);
@@ -401,7 +401,7 @@ describe('每位达人两个画面（#78）', () => {
   });
 
   it('离开以后在屏幕外放回平时的内容：离开的路上还是带货作品（淡出），走完就放回去，不带过渡', () => {
-    // 第一步里 @slowmornings.co 从位置 3 离开
+    // 第一步里 @slowpour.sunday 从位置 3 离开
     const leave = (u: number) => deckFrame(allReady, first + u)[0]!;
     expect(leave(100).work).toBe(1);
     expect(leave(move - 1).work).toBe(1);
