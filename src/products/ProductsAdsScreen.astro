@@ -9,8 +9,8 @@
 //
 // 动效（#56）：场景 products-ads，一个屏高，按时间自己播、不绑滚动进度（Scene 的 clock）：
 // 每 3.2 秒自己转一格，也可以用手拖、点旁边的产品、按键盘上的「上一个产品」「下一个产品」。
-// 动法在 products-ads.scene.ts 和 ads-ring-motion.ts。手机、微信内置浏览器、「减少动态效果」、
-// 没开脚本时不播、不能用手转，就是这里写的这一帧；data-* 是给场景模块找东西用的，不影响画面。
+// 动法在 products-ads.scene.ts 和 ads-ring-motion.ts（手机上同一个场景，换手机那一圈）。微信内置浏览器、
+// 「减少动态效果」、768 以上的平板、没开脚本时不播、不能用手转，就是这里写的这一帧；data-* 是给场景模块找东西用的，不影响画面。
 //
 // 手机（767 以下，P-02）另有一份：design/screens-mobile/page-products-ads.html。同样七叠、同样两层，
 // 位置是桌面那张表整体缩到 0.723 倍、中心在 (195, 430)（ads-ring.ts 的 ringPhonePose），不加模糊；
@@ -79,7 +79,7 @@ const phoneStacks = stacks.map((stack, index) => {
 const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是模拟的。';
 ---
 
-<Scene name="products-ads" length={1} clock phone="still">
+<Scene name="products-ads" length={1} clock>
   <Screen name="page-products-ads" background="ink" text="paper">
     <SiteHeader tone="paper" current="products" decorative />
 
@@ -265,9 +265,15 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
     height: 844px;
   }
 
-  /* 静态帧里屏幕外的那几叠先藏着，图不下载；动效接手时再放出来 */
+  /* 静态帧里屏幕外的那几叠先藏着，图不下载；场景建好、转起来以后才放出来 */
   .p-ring [data-ring-offstage] {
     display: none;
+  }
+
+  :global(:root[data-scene-mode='motion'] [data-scene-ready])
+    .p-ring
+    [data-ring-offstage] {
+    display: block;
   }
 
   .p-dots {

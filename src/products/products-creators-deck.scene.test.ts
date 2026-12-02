@@ -10,7 +10,7 @@ import {
   PRODUCTS_PAUSE_LABEL,
   PRODUCTS_RESUME_LABEL,
 } from '../data/products';
-import type { SceneMode } from '../scenes/mode';
+import type { SceneLayout, SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
   SCENE_READY_ATTRIBUTE,
@@ -20,9 +20,11 @@ import {
 import { fakeClockEnvironment } from '../scenes/test-helpers';
 import {
   DECK_CREATORS,
+  DECK_PHONE_PLACES,
   DECK_PLACES,
   DECK_STEP,
   DECK_TIMING,
+  deckPhoneTagBox,
 } from './creators-deck';
 import deckScene from './products-creators-deck.scene';
 import ProductsCreatorsScreen from './ProductsCreatorsScreen.astro';
@@ -40,14 +42,21 @@ beforeAll(async () => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function open() {
-  const window = new Window({ width: 1440, height: 900 });
+/** 手机上整页一个的角落部件（暂停键要的那几样） */
+const PHONE_CORNERS =
+  '<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>';
+
+async function open({ layout = 'desktop' }: { layout?: SceneLayout } = {}) {
+  const phone = layout === 'phone';
+  const window = phone
+    ? new Window({ width: 390, height: 844 })
+    : new Window({ width: 1440, height: 900 });
   // 假浏览器不下载图：当它们都还没下载完，测试用 load() 说哪位的图到了
   Object.defineProperty(window.HTMLImageElement.prototype, 'complete', {
     get: () => false,
   });
   const document = window.document as unknown as Document;
-  document.body.innerHTML = html;
+  document.body.innerHTML = phone ? html + PHONE_CORNERS : html;
   const scene = document.querySelector<HTMLElement>(SCENE_SELECTOR)!;
   const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
   const stillSticky = sticky.innerHTML;
@@ -63,6 +72,7 @@ async function open() {
       ['products-creators-deck', async () => ({ default: deckScene })],
     ]),
     readMode: () => mode,
+    readLayout: () => layout,
     watchMode: (onChange) => {
       notify = onChange;
     },
@@ -72,7 +82,9 @@ async function open() {
   });
   await runtime.apply();
 
-  const deck = sticky.querySelector<HTMLElement>('[data-deck]')!;
+  const deck = sticky.querySelector<HTMLElement>(
+    phone ? '[data-phone-deck]' : '[data-deck]',
+  )!;
   const card = (creator: number) =>
     deck.querySelector<HTMLElement>(`[data-deck-card="${creator}"]`)!;
   /** 某位达人平时的内容那张图到了（进场前要等的就是它） */
@@ -89,6 +101,7 @@ async function open() {
 
   return {
     window,
+    document,
     scene,
     sticky,
     stillSticky,
@@ -469,5 +482,63 @@ describe('@meili.mornings 的护肤视频（#78）', () => {
     expect(pause).toHaveBeenCalled();
     expect(video.isConnected).toBe(false);
     expect(page.sticky.querySelector('video')).toBeNull();
+  });
+});
+
+describe('手机（P-02）：同一个场景，换手机那一份卡片和四个位置', () => {
+  it('用的是手机那一份卡片，桌面那一份不动；暂停键在整页一个的圆点旁边', async () => {
+    const page = await open({ layout: 'phone' });
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.deck.getAttribute('aria-label')).toBe(CREATORS_DECK_LIVE_LABEL);
+    expect(
+      page.sticky.querySelector('[data-deck]')!.getAttribute('aria-label'),
+    ).toBe(CREATORS_DECK_STILL_LABEL);
+    expect(
+      page.document
+        .querySelector('[data-phone-keys] .pause-key')!
+        .getAttribute('aria-label'),
+    ).toBe(PRODUCTS_PAUSE_LABEL);
+  });
+
+  it('走一步以后每位都在手机上的下一个位置：位置、宽、字号照 DECK_PHONE_PLACES，「步骤加状态」那一行的字号跟着变', async () => {
+    const page = await open({ layout: 'phone' });
+    await page.start(restingAt(0));
+
+    // 开场在位置 0、1、2 的三位往前走了一格；位置 3 的离开，新的一位进到位置 0
+    for (const [creator, place] of [
+      [3, 1],
+      [2, 2],
+      [1, 3],
+    ] as const) {
+      const card = page.card(creator);
+      const expected = DECK_PHONE_PLACES[place]!;
+      expect(card.style.width, `第 ${creator} 位`).toBe(`${expected.w}px`);
+      expect(card.style.transform).toBe(
+        `translate(${expected.x}px,${expected.y}px) rotate(${expected.turn}deg)`,
+      );
+      const tag = deckPhoneTagBox(place);
+      expect(
+        card.querySelector<HTMLElement>('[data-deck-handle]')!.style.fontSize,
+      ).toBe(`${tag.fontSize}px`);
+      expect(
+        card.querySelector<HTMLElement>('[data-deck-row]')!.style.fontSize,
+      ).toBe(`${expected.stepFs}px`);
+      expect(page.words(creator)[1]).toBe(DECK_PLACES[place]!.step);
+    }
+  });
+
+  it('退回静态帧：手机那一份卡片原样放回，暂停键拿掉', async () => {
+    const page = await open({ layout: 'phone' });
+    await page.start(restingAt(1));
+
+    await page.toStatic();
+
+    const still = page.document.createElement('div');
+    still.innerHTML = page.stillSticky;
+    const now = page.document.createElement('div');
+    now.innerHTML = page.sticky.innerHTML;
+    expect(now.isEqualNode(still)).toBe(true);
+    expect(page.document.querySelectorAll('.pause-key')).toHaveLength(0);
   });
 });

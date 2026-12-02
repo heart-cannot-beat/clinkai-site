@@ -13,14 +13,19 @@
 // - @meili.mornings 的带货作品是视频 creator-dew：走到位置 2 时开始加载；滑上来的那一刻从头播；
 //   离开以后停下、回到开头；这一屏的钟停住（暂停、看不见、页面不可见）时也停，接着走时从停下的地方接着播。
 // - 暂停：左下角圆点右边一直看得见的暂停键（#70）。
+//
+// 手机上（P-02，design/motion.md「手机版 · 产品页第 3 屏」）照桌面每 5410ms 走一步，只换四个位置：
+// 用的是手机那一份卡片（[data-phone-deck]），位置、进场、离开、字的位置按 creators-deck.ts 的 DECK_PHONE 算，
+// 「步骤加状态」那一行的字号跟着位置变；暂停键在整页一个的圆点旁边。
 import { CREATORS_DECK_LIVE_LABEL } from '../data/products';
 import { defineClockScene } from '../scenes/define';
 import {
   createDeckSchedule,
   DECK_CREATORS,
+  DECK_DESKTOP,
+  DECK_PHONE,
   DECK_PLACES,
   DECK_PREFETCH_PLACE,
-  deckCardStyle,
   deckFrame,
   deckShotOffsets,
   deckShotTransform,
@@ -108,9 +113,13 @@ function partsOf(card: HTMLElement): CardParts {
   };
 }
 
-export default defineClockScene(({ sticky, clock }) => {
+export default defineClockScene(({ sticky, clock, layout }) => {
+  const phone = layout === 'phone';
+  const geometry = phone ? DECK_PHONE : DECK_DESKTOP;
   const deck = need(
-    sticky.querySelector<HTMLElement>('[data-deck]'),
+    sticky.querySelector<HTMLElement>(
+      phone ? '[data-phone-deck]' : '[data-deck]',
+    ),
     '达人卡片那一块',
   );
   const template = need(
@@ -230,7 +239,7 @@ export default defineClockScene(({ sticky, clock }) => {
 
   // ---- 写到页面上 ----
   clock.onFrame((time) => {
-    deckFrame(schedule, time).forEach((frame, index) => {
+    deckFrame(schedule, time, geometry).forEach((frame, index) => {
       const part = parts[index]!;
       // 走到位置 2 时预取带货作品（钟开始走之前不预取：开场时 @meili.mornings 已经在位置 2）
       if (
@@ -240,7 +249,7 @@ export default defineClockScene(({ sticky, clock }) => {
       ) {
         addLater(part);
       }
-      const style = deckCardStyle(frame.pose);
+      const style = geometry.cardStyle(frame.pose);
       part.card.set('width', style.width);
       part.card.set('height', style.height);
       part.card.set('transform', style.transform);
@@ -253,6 +262,9 @@ export default defineClockScene(({ sticky, clock }) => {
       part.tag.set('left', `${round(frame.tag.left, 2)}px`);
       part.tag.set('top', `${round(frame.tag.top, 2)}px`);
       part.handle.set('font-size', `${round(frame.tag.fontSize, 2)}px`);
+      if (frame.tag.stepSize !== undefined) {
+        part.row.set('font-size', `${round(frame.tag.stepSize, 2)}px`);
+      }
       part.row.set(
         'opacity',
         frame.rowOpacity >= 1 ? '' : String(round(frame.rowOpacity)),
@@ -281,7 +293,13 @@ export default defineClockScene(({ sticky, clock }) => {
   deck.setAttribute('aria-label', CREATORS_DECK_LIVE_LABEL);
 
   // ---- 暂停按钮 ----
-  const unmountControls = mountScreenControls(sticky, clock);
+  const unmountControls = mountScreenControls(
+    sticky,
+    clock,
+    [],
+    undefined,
+    layout,
+  );
 
   // 退回静态帧：放进来的四张和放进卡片的另一个画面拿掉，视频停下，静态帧那四张的样式、字放回去
   return () => {

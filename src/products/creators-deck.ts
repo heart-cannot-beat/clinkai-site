@@ -251,6 +251,8 @@ export interface DeckTagBox {
   left: number;
   top: number;
   fontSize: number;
+  /** 「步骤加状态」那一行的字号：手机上跟着位置变（P-02），桌面上不写（导航字号） */
+  stepSize?: number;
 }
 
 export function deckTagBox(place: number): DeckTagBox {
@@ -421,8 +423,24 @@ function lerpPose(a: DeckPose, b: DeckPose, move: number, fade: number) {
   };
 }
 
-const poseOf = (place: number): DeckPose => {
-  const { x, y, w, turn, grey, bright } = DECK_PLACES[place]!;
+/**
+ * 一套位置：桌面（1440 的画布）或手机（390 宽，P-02）。四个位置、进场和离开的样子、字的位置、卡片外框的写法
+ */
+export interface DeckGeometry {
+  places: readonly DeckPlace[];
+  enter: DeckPose;
+  exit: DeckPose;
+  tagBox(place: number): DeckTagBox;
+  cardStyle(pose: DeckPose): {
+    width: string;
+    height: string;
+    transform: string;
+    filter: string;
+  };
+}
+
+const poseOf = (geometry: DeckGeometry, place: number): DeckPose => {
+  const { x, y, w, turn, grey, bright } = geometry.places[place]!;
   return { x, y, w, turn, grey, bright };
 };
 
@@ -436,12 +454,16 @@ export function deckPush(creator: number, time: number): number {
   return 1 + (scale - 1) * DECK_PUSH_EASE(directed);
 }
 
-function waiting(creator: number, time: number): DeckCardFrame {
+function waiting(
+  geometry: DeckGeometry,
+  creator: number,
+  time: number,
+): DeckCardFrame {
   return {
-    pose: DECK_ENTER,
+    pose: geometry.enter,
     opacity: 0,
     z: 0,
-    tag: deckTagBox(0),
+    tag: geometry.tagBox(0),
     words: 0,
     rowOpacity: 1,
     push: deckPush(creator, time),
@@ -450,12 +472,17 @@ function waiting(creator: number, time: number): DeckCardFrame {
   };
 }
 
-function still(place: number, creator: number, time: number): DeckCardFrame {
+function still(
+  geometry: DeckGeometry,
+  place: number,
+  creator: number,
+  time: number,
+): DeckCardFrame {
   return {
-    pose: poseOf(place),
+    pose: poseOf(geometry, place),
     opacity: 1,
     z: place + 1,
-    tag: deckTagBox(place),
+    tag: geometry.tagBox(place),
     words: place,
     rowOpacity: 1,
     push: deckPush(creator, time),
@@ -464,18 +491,23 @@ function still(place: number, creator: number, time: number): DeckCardFrame {
   };
 }
 
-function moving(move: DeckMove, time: number): DeckCardFrame {
+function moving(
+  geometry: DeckGeometry,
+  move: DeckMove,
+  time: number,
+): DeckCardFrame {
   const { move: duration, fade, swapAt, swapFade, swapAfter } = DECK_TIMING;
   const u = time - move.start;
   const push = deckPush(move.creator, time);
   if (u < 0) {
     return move.from === null
-      ? waiting(move.creator, time)
-      : still(move.from, move.creator, time);
+      ? waiting(geometry, move.creator, time)
+      : still(geometry, move.from, move.creator, time);
   }
   const k = clamp01(u / duration);
-  const from = move.from === null ? DECK_ENTER : poseOf(move.from);
-  const to = move.to === 'out' ? DECK_EXIT : poseOf(move.to);
+  const from =
+    move.from === null ? geometry.enter : poseOf(geometry, move.from);
+  const to = move.to === 'out' ? geometry.exit : poseOf(geometry, move.to);
   const pose = lerpPose(from, to, DECK_MOVE_EASE(k), DECK_FADE_EASE(k));
 
   if (move.to === 'out') {
@@ -484,7 +516,7 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       pose,
       opacity: 1 - DECK_FADE_EASE(clamp01(u / fade)),
       z: 4,
-      tag: deckTagBox(3),
+      tag: geometry.tagBox(3),
       words: 3,
       rowOpacity: 1,
       push,
@@ -498,7 +530,7 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       pose,
       opacity: DECK_FADE_EASE(clamp01(u / fade)),
       z: 1,
-      tag: deckTagBox(0),
+      tag: geometry.tagBox(0),
       words: 0,
       rowOpacity: 1,
       push,
@@ -507,8 +539,8 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
     };
   }
   // 往前一个位置：账号名的字号和位置跟着卡片一起变；移动到 38% 时换「步骤加状态」那一行
-  const a = deckTagBox(move.from);
-  const b = deckTagBox(move.to);
+  const a = geometry.tagBox(move.from);
+  const b = geometry.tagBox(move.to);
   const t = DECK_MOVE_EASE(k);
   const swap = u - swapAt * duration;
   let words = move.from;
@@ -532,6 +564,9 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       left: lerp(a.left, b.left, t),
       top: lerp(a.top, b.top, t),
       fontSize: lerp(a.fontSize, b.fontSize, t),
+      ...(a.stepSize === undefined || b.stepSize === undefined
+        ? {}
+        : { stepSize: lerp(a.stepSize, b.stepSize, t) }),
     },
     words,
     rowOpacity,
@@ -541,24 +576,30 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
   };
 }
 
-/** 这一屏自己的时间 time 时，八张卡片各是什么样（下标是达人的出场顺序） */
+/**
+ * 这一屏自己的时间 time 时，八张卡片各是什么样（下标是达人的出场顺序）。
+ * geometry 是按哪一套位置（默认桌面；手机是 DECK_PHONE），走法和时间两边一样
+ */
 export function deckFrame(
   schedule: DeckSchedule,
   time: number,
+  geometry: DeckGeometry = DECK_DESKTOP,
 ): DeckCardFrame[] {
   if (time < DECK_TIMING.first) {
     return DECK_START.map((place, creator) =>
-      place === null ? waiting(creator, time) : still(place, creator, time),
+      place === null
+        ? waiting(geometry, creator, time)
+        : still(geometry, place, creator, time),
     );
   }
   const index = Math.floor((time - DECK_TIMING.first) / DECK_STEP);
   const step = schedule.step(index, time);
   return step.before.map((place, creator) => {
     const move = step.moves.find((m) => m.creator === creator);
-    if (move) return moving(move, time);
+    if (move) return moving(geometry, move, time);
     return place === null
-      ? waiting(creator, time)
-      : still(place, creator, time);
+      ? waiting(geometry, creator, time)
+      : still(geometry, place, creator, time);
   });
 }
 
@@ -652,7 +693,7 @@ const DECK_PHONE_TAG_EDGES = [7, 8, 10, 13] as const;
 export const DECK_PHONE_WORK_TAG_BOTTOM = 74;
 
 export function deckPhoneTagBox(place: number): DeckTagBox {
-  const { w, fs } = DECK_PHONE_PLACES[place]!;
+  const { w, fs, stepFs } = DECK_PHONE_PLACES[place]!;
   const edge = DECK_PHONE_TAG_EDGES[place]!;
   return {
     left: edge,
@@ -661,6 +702,7 @@ export function deckPhoneTagBox(place: number): DeckTagBox {
         ? Math.round(deckCardHeight(w) - DECK_PHONE_WORK_TAG_BOTTOM)
         : edge,
     fontSize: fs,
+    stepSize: stepFs,
   };
 }
 
@@ -677,3 +719,21 @@ export function deckPhoneCardStyle(pose: DeckPose): {
     height: `${Math.round(deckCardHeight(pose.w) * 10) / 10}px`,
   };
 }
+
+/** 桌面那一套位置（1440 的画布） */
+export const DECK_DESKTOP: DeckGeometry = {
+  places: DECK_PLACES,
+  enter: DECK_ENTER,
+  exit: DECK_EXIT,
+  tagBox: deckTagBox,
+  cardStyle: deckCardStyle,
+};
+
+/** 手机那一套位置（390 宽，P-02） */
+export const DECK_PHONE: DeckGeometry = {
+  places: DECK_PHONE_PLACES,
+  enter: DECK_PHONE_ENTER,
+  exit: DECK_PHONE_EXIT,
+  tagBox: deckPhoneTagBox,
+  cardStyle: deckPhoneCardStyle,
+};

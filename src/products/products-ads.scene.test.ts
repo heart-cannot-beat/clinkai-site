@@ -8,11 +8,12 @@ import {
   ADS_NEXT_LABEL,
   ADS_PREVIOUS_LABEL,
   ADS_RING_LIVE_LABEL,
+  ADS_RING_PHONE_LABEL,
   ADS_RING_STILL_LABEL,
   PRODUCTS_PAUSE_LABEL,
   PRODUCTS_RESUME_LABEL,
 } from '../data/products';
-import type { SceneMode } from '../scenes/mode';
+import type { SceneLayout, SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
   SCENE_READY_ATTRIBUTE,
@@ -20,7 +21,7 @@ import {
   STICKY_SELECTOR,
 } from '../scenes/runtime';
 import { fakeClockEnvironment } from '../scenes/test-helpers';
-import { RING_PRODUCTS } from './ads-ring';
+import { RING_PHONE, RING_PRODUCTS } from './ads-ring';
 import { RING_DRAG_STEP, RING_TIMING } from './ads-ring-motion';
 import adsScene from './products-ads.scene';
 import ProductsAdsScreen from './ProductsAdsScreen.astro';
@@ -38,8 +39,15 @@ beforeAll(async () => {
   html = await container.renderToString(ProductsAdsScreen);
 });
 
-async function open() {
-  const window = new Window({ width: 1440, height: 900 });
+/** 手机上整页一个的角落部件（PhoneCorners.astro 里暂停键要的那几样） */
+const PHONE_CORNERS =
+  '<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>';
+
+async function open({ layout = 'desktop' }: { layout?: SceneLayout } = {}) {
+  const phone = layout === 'phone';
+  const window = phone
+    ? new Window({ width: 390, height: 844 })
+    : new Window({ width: 1440, height: 900 });
   // 暂停时用手转，场景模块自己要动画帧：换成测试手动推的
   const frames = new Map<number, (now: number) => void>();
   let frameId = 0;
@@ -55,7 +63,7 @@ async function open() {
     },
   });
   const document = window.document as unknown as Document;
-  document.body.innerHTML = html;
+  document.body.innerHTML = phone ? html + PHONE_CORNERS : html;
   const scene = document.querySelector<HTMLElement>(SCENE_SELECTOR)!;
   const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
   const stillSticky = sticky.innerHTML;
@@ -69,6 +77,7 @@ async function open() {
     scenes: [scene],
     loaders: new Map([['products-ads', async () => ({ default: adsScene })]]),
     readMode: () => mode,
+    readLayout: () => layout,
     watchMode: (onChange) => {
       notify = onChange;
     },
@@ -78,7 +87,10 @@ async function open() {
   });
   await runtime.apply();
 
-  const ring = sticky.querySelector<HTMLElement>('[data-ring]')!;
+  const ring = sticky.querySelector<HTMLElement>(
+    phone ? '[data-phone-ring]' : '[data-ring]',
+  )!;
+  const middleX = phone ? '195.0' : '720.0';
   const stacks = [...ring.querySelectorAll<HTMLElement>('[data-ring-stack]')];
   const backStacks = stacks.slice(0, 7);
   const frontStacks = stacks.slice(7);
@@ -113,11 +125,12 @@ async function open() {
     fake,
     loadGsap,
     report,
-    /** 正中间（x = 720）的是哪个产品 */
+    /** 正中间（桌面 x = 720，手机 x = 195）的是哪个产品 */
     middle: () =>
       frontStacks.findIndex((stack) =>
-        stack.style.transform.startsWith('translate(720.0px'),
+        stack.style.transform.startsWith(`translate(${middleX}px`),
       ),
+    document,
     /** 按名称找按钮：有字的按字，暂停键（#70）按 aria-label */
     button: (label: string) =>
       [...sticky.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -341,5 +354,109 @@ describe('第 2 屏接到骨架上', () => {
     expect(page.sticky.querySelectorAll('button')).toHaveLength(
       page.stillSticky.match(/<button\b/g)?.length ?? 0,
     );
+  });
+});
+
+describe('手机（P-02）：同一个场景，换手机那一圈', () => {
+  it('用的是手机那一圈：说明是手机那一句；暂停键在整页一个的圆点旁边；场景建好（屏幕外那四叠由样式放出来）', async () => {
+    const page = await open({ layout: 'phone' });
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.loadGsap).not.toHaveBeenCalled();
+    expect(page.ring.getAttribute('aria-label')).toBe(ADS_RING_PHONE_LABEL);
+    expect(page.scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(true);
+    const pause = page.button(PRODUCTS_PAUSE_LABEL);
+    expect(pause).toBeUndefined();
+    const corner = page.document.querySelector<HTMLButtonElement>(
+      '[data-phone-keys] .pause-key',
+    )!;
+    expect(corner.getAttribute('aria-label')).toBe(PRODUCTS_PAUSE_LABEL);
+    // 桌面那一圈不动
+    expect(
+      page.sticky.querySelector('[data-ring]')!.getAttribute('aria-label'),
+    ).toBe(ADS_RING_STILL_LABEL);
+  });
+
+  it('位置照手机那张表：中间在 195、缩到 0.723 倍，看得见的三叠没有模糊；转一格以后 Acme Charge 到中间', async () => {
+    const page = await open({ layout: 'phone' });
+    page.start(first - 20);
+
+    expect(page.middle()).toBe(HALFMILE);
+    expect(page.frontStacks[HALFMILE]!.style.transform).toBe(
+      'translate(195.0px,430px) scale(0.7230)',
+    );
+    for (const stack of page.frontStacks) {
+      expect(stack.style.filter).not.toContain('blur');
+    }
+
+    page.advanceTo(first + move + 20);
+    expect(page.middle()).toBe(ACME);
+  });
+
+  it('七个小圆点跟着中间那个产品换：转的时候不动，中间那叠亮起来的那一刻换', async () => {
+    const page = await open({ layout: 'phone' });
+    const dots = () =>
+      [...page.sticky.querySelectorAll('[data-ring-dots] > *')].map((dot) =>
+        dot.classList.contains('on'),
+      );
+    const on = (index: number) => RING_PRODUCTS.map((_, i) => i === index);
+
+    page.start(first + move / 2);
+    expect(dots()).toEqual(on(HALFMILE));
+
+    page.advanceTo(first + move + 20);
+    expect(dots()).toEqual(on(ACME));
+  });
+
+  it('手每移 215px 转一格：往左拖 215px，松手落在下一个产品上', async () => {
+    const page = await open({ layout: 'phone' });
+    page.start(100);
+    const box = {
+      left: 0,
+      top: 0,
+      width: 390,
+      height: 844,
+      right: 390,
+      bottom: 844,
+      x: 0,
+      y: 0,
+    };
+    page.ring.getBoundingClientRect = () => box as DOMRect;
+
+    page.pointer('pointerdown', page.frontStacks[HALFMILE]!, 300, 400, 0);
+    page.pointer('pointermove', page.window, 300 - 20, 400, 100);
+    page.pointer(
+      'pointermove',
+      page.window,
+      300 - 20 - RING_PHONE.dragStep,
+      400,
+      2000,
+    );
+    page.pointer(
+      'pointerup',
+      page.window,
+      300 - 20 - RING_PHONE.dragStep,
+      400,
+      2001,
+    );
+    page.advanceTo(100 + 1000);
+
+    expect(page.middle()).toBe(ACME);
+  });
+
+  it('退回静态帧：样式、说明、藏着的四叠、小圆点都原样放回，暂停键拿掉', async () => {
+    const page = await open({ layout: 'phone' });
+    page.start(first + 2 * PERIOD + move + 20);
+
+    await page.toStatic();
+
+    // 比的是 DOM 树，不管属性的先后：happy-dom 在最后一条内联样式去掉时把 style 属性也删了，
+    // 放回去时排到最后（浏览器里会留下 style=""，顺序不变）
+    const still = page.document.createElement('div');
+    still.innerHTML = page.stillSticky;
+    const now = page.document.createElement('div');
+    now.innerHTML = page.sticky.innerHTML;
+    expect(now.isEqualNode(still)).toBe(true);
+    expect(page.document.querySelectorAll('.pause-key')).toHaveLength(0);
   });
 });
