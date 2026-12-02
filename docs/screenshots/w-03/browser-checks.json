@@ -1,0 +1,427 @@
+{
+  "home": {
+    "sceneMode": "motion",
+    "atProgressHalf": [
+      {
+        "name": "creator-zhuhong",
+        "cued": false,
+        "paused": true,
+        "playing": false,
+        "t": 0,
+        "visible": 1,
+        "muted": true,
+        "controls": false,
+        "opacity": "0.3",
+        "filter": "blur(7px) grayscale(0.4)"
+      },
+      {
+        "name": "creator-dew",
+        "cued": false,
+        "paused": true,
+        "playing": false,
+        "t": 0,
+        "visible": 0.81,
+        "muted": true,
+        "controls": false,
+        "opacity": "0.3",
+        "filter": "blur(7px) grayscale(0.4)"
+      }
+    ],
+    "videoRequestsBeforeCue": {
+      "zhuhong": 0,
+      "dew": 0
+    },
+    "videoRequestsAfterCue": {
+      "zhuhong": ["creator-zhuhong.CX97wyS9.webm"],
+      "dew": ["creator-dew.DzjOVhqi.webm"]
+    },
+    "drift24s": {
+      "sampleEvery": "0.5s",
+      "first": {
+        "at": 0,
+        "videos": [
+          {
+            "name": "creator-zhuhong",
+            "cued": true,
+            "paused": false,
+            "playing": true,
+            "t": 1.2,
+            "visible": 1,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          },
+          {
+            "name": "creator-dew",
+            "cued": true,
+            "paused": false,
+            "playing": true,
+            "t": 1.2,
+            "visible": 0.62,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          }
+        ]
+      },
+      "last": {
+        "at": 23.5,
+        "videos": [
+          {
+            "name": "creator-zhuhong",
+            "cued": true,
+            "paused": true,
+            "playing": true,
+            "t": 5.53,
+            "visible": 0.19,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          },
+          {
+            "name": "creator-dew",
+            "cued": true,
+            "paused": true,
+            "playing": true,
+            "t": 3.81,
+            "visible": 0,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          }
+        ]
+      },
+      "playingWhenAtLeastHalfVisible": true,
+      "pausedWhenLessThanHalfVisible": true,
+      "visibleRange": [
+        [0.19, 1],
+        [0, 0.62]
+      ]
+    },
+    "pauseKey": {
+      "beforePause": [
+        {
+          "name": "creator-zhuhong",
+          "cued": true,
+          "paused": false,
+          "playing": true,
+          "t": 2.59,
+          "visible": 1,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        },
+        {
+          "name": "creator-dew",
+          "cued": true,
+          "paused": false,
+          "playing": true,
+          "t": 2.6,
+          "visible": 0.67,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        }
+      ],
+      "afterPause": {
+        "sides": [
+          {
+            "name": "creator-zhuhong",
+            "cued": false,
+            "paused": true,
+            "playing": false,
+            "t": 2.59,
+            "visible": 1,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          },
+          {
+            "name": "creator-dew",
+            "cued": false,
+            "paused": true,
+            "playing": false,
+            "t": 2.6,
+            "visible": 0.67,
+            "muted": true,
+            "controls": false,
+            "opacity": "0.3",
+            "filter": "blur(7px) grayscale(0.4)"
+          }
+        ],
+        "center": {
+          "paused": false,
+          "t": 3.4
+        }
+      },
+      "oneSecondLater": [
+        {
+          "name": "creator-zhuhong",
+          "cued": false,
+          "paused": true,
+          "playing": false,
+          "t": 2.59,
+          "visible": 1,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        },
+        {
+          "name": "creator-dew",
+          "cued": false,
+          "paused": true,
+          "playing": false,
+          "t": 2.6,
+          "visible": 0.67,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        }
+      ],
+      "afterResume": [
+        {
+          "name": "creator-zhuhong",
+          "cued": true,
+          "paused": false,
+          "playing": true,
+          "t": 1.2,
+          "visible": 1,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        },
+        {
+          "name": "creator-dew",
+          "cued": true,
+          "paused": false,
+          "playing": true,
+          "t": 1.2,
+          "visible": 0.62,
+          "muted": true,
+          "controls": false,
+          "opacity": "0.3",
+          "filter": "blur(7px) grayscale(0.4)"
+        }
+      ]
+    },
+    "scrolledToTop": [
+      {
+        "name": "creator-zhuhong",
+        "cued": false,
+        "paused": true,
+        "playing": false,
+        "t": 5.53,
+        "visible": 0,
+        "muted": true,
+        "controls": false,
+        "opacity": "0.3",
+        "filter": "blur(7px) grayscale(0.4)"
+      },
+      {
+        "name": "creator-dew",
+        "cued": false,
+        "paused": true,
+        "playing": false,
+        "t": 3.81,
+        "visible": 0,
+        "muted": true,
+        "controls": false,
+        "opacity": "0.3",
+        "filter": "blur(7px) grayscale(0.4)"
+      }
+    ]
+  },
+  "products": {
+    "beforeScrolling": {
+      "dewRequests": 0,
+      "videoInDom": 0,
+      "dailyBackFour": [0, 0, 0, 0]
+    },
+    "requestsAfter": {
+      "dew": ["creator-dew.DzjOVhqi.webm", "creator-dew.DzjOVhqi.webm"],
+      "dailyBackFour": [true, true, true, true]
+    },
+    "framesSampled": 1537,
+    "cardFramesChecked": 6034,
+    "productVisibleAtFindInviteFollowUp": 0,
+    "violations": [],
+    "slides": [
+      {
+        "creator": 1,
+        "slideStartMs": 3091,
+        "rowFadeStartMs": 3091,
+        "statusAfter": "已交稿",
+        "slideDoneMs": 417
+      },
+      {
+        "creator": 2,
+        "slideStartMs": 11041,
+        "rowFadeStartMs": 11041,
+        "statusAfter": "已交稿",
+        "slideDoneMs": 416
+      },
+      {
+        "creator": 3,
+        "slideStartMs": 16441,
+        "rowFadeStartMs": 16441,
+        "statusAfter": "已交稿",
+        "slideDoneMs": 416
+      },
+      {
+        "creator": 4,
+        "slideStartMs": 21857,
+        "rowFadeStartMs": 21857,
+        "statusAfter": "已交稿",
+        "slideDoneMs": 417
+      }
+    ],
+    "meiliVideo": {
+      "framesWithVideoElement": 1534,
+      "framesPlayingWhileWorkLayerHidden": 0,
+      "firstPlayFrame": {
+        "ms": 3091,
+        "step": "跟进确认",
+        "work": 99.917,
+        "t": 0.0167
+      },
+      "firstSlideFrameMs": 3091,
+      "whenSheLeft": {
+        "ms": 11507,
+        "opacity": 0,
+        "video": {
+          "paused": true,
+          "t": 0,
+          "playing": false
+        }
+      },
+      "beforePause": {
+        "paused": false,
+        "t": 1.91
+      },
+      "pausedAfter1500ms": {
+        "paused": true,
+        "t": 1.91
+      },
+      "pausedOneSecondLater": {
+        "paused": true,
+        "t": 1.91
+      },
+      "resumed700msLater": {
+        "paused": false,
+        "t": 2.61
+      },
+      "final": {
+        "k": 1,
+        "x": -250,
+        "opacity": 0,
+        "step": "找达人",
+        "status": "未知",
+        "row": 1,
+        "daily": 0,
+        "work": 100,
+        "video": {
+          "paused": true,
+          "t": 0,
+          "playing": false
+        }
+      }
+    }
+  },
+  "reducedMotion": {
+    "home": {
+      "mode": "static",
+      "sides": [
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        },
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        }
+      ]
+    },
+    "products": {
+      "mode": "static",
+      "videosInDom": 0,
+      "steps": [
+        "找达人 未知",
+        "发邀约 待确认",
+        "跟进确认 已确认",
+        "收作品 已交稿"
+      ]
+    },
+    "gsapRequests": 0,
+    "sideVideoRequests": 0
+  },
+  "phone": {
+    "home": {
+      "mode": "static",
+      "sides": [
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        },
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        }
+      ]
+    },
+    "products": {
+      "mode": "static",
+      "videosInDom": 0,
+      "steps": [
+        "找达人 未知",
+        "发邀约 待确认",
+        "跟进确认 已确认",
+        "收作品 已交稿"
+      ]
+    },
+    "gsapRequests": 0,
+    "sideVideoRequests": 0
+  },
+  "wechatDesktop": {
+    "home": {
+      "mode": "static",
+      "sides": [
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        },
+        {
+          "paused": true,
+          "playing": false,
+          "cued": false
+        }
+      ]
+    },
+    "products": {
+      "mode": "static",
+      "videosInDom": 0,
+      "steps": [
+        "找达人 未知",
+        "发邀约 待确认",
+        "跟进确认 已确认",
+        "收作品 已交稿"
+      ]
+    },
+    "gsapRequests": 0,
+    "sideVideoRequests": 0
+  }
+}
