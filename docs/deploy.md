@@ -2,10 +2,10 @@
 
 站点托管在 Cloudflare Workers 静态资源上，配置在仓库根目录的 `wrangler.jsonc`。部署由 Cloudflare 的 Git 集成 **Workers Builds** 完成：
 
-| 什么时候                      | Cloudflare 做什么                            | 地址                                                     |
-| :---------------------------- | :------------------------------------------- | :------------------------------------------------------- |
-| 合并（push）到 `main`         | `npm run build`，然后 `npx wrangler deploy`  | `https://clinkai-site.<账号子域名>.workers.dev`          |
-| 其他分支的 push（含 PR 分支） | `npm run build`，然后 `npx wrangler preview` | `https://<预览名>-clinkai-site.<账号子域名>.workers.dev` |
+| 什么时候                      | Cloudflare 做什么                            | 地址                                                                          |
+| :---------------------------- | :------------------------------------------- | :---------------------------------------------------------------------------- |
+| 合并（push）到 `main`         | `npm run build`，然后 `npx wrangler deploy`  | `https://clinkai.app`（另有 `https://clinkai-site.<账号子域名>.workers.dev`） |
+| 其他分支的 push（含 PR 分支） | `npm run build`，然后 `npx wrangler preview` | `https://<预览名>-clinkai-site.<账号子域名>.workers.dev`                      |
 
 预览名默认取自分支名（`/` 换成 `-`，例如 `claude/issue-3-contact-api` → `claude-issue-3-contact-api`）。之后每次 push，同一个预览地址会更新。
 
@@ -13,7 +13,28 @@
 
 `wrangler preview` 要求 `wrangler.jsonc` 里有 `previews` 块（可以为空），删掉它 PR 预览就会构建失败。预览不继承生产的绑定和密钥，预览要用的绑定写在这个块里。
 
-**现在只挂在 workers.dev 子域名上。** 把 `clinkai.app` 指到这个 Worker 是单独的 L-01，用户点头之前不在 `wrangler.jsonc` 里加 `routes`，也不在后台绑自定义域名。`tests/wrangler-config.test.ts` 会拦住不小心加上的路由。
+**正式域名是 `clinkai.app`**（L-01，#90 起），说明见下面「正式域名」。改绑哪些域名之前先问（`CLAUDE.md` 规则 8）。`tests/wrangler-config.test.ts` 盯着 `routes` 只有这两个域名。
+
+## 正式域名
+
+`wrangler.jsonc` 的 `routes` 用 Workers 的自定义域名（Custom Domain）绑了 `clinkai.app` 和 `www.clinkai.app`。`main` 上的部署（`wrangler deploy`）会把它们写到 Worker 上，Cloudflare 自动建好解析记录和证书，不用手动加 DNS。前提是这两个域名在这个 Worker 所在的 Cloudflare 账号里，而且没有别的解析记录占着。PR 预览（`wrangler preview`）不碰域名。
+
+workers.dev 地址继续开着，PR 预览地址要用它。页面里的 canonical、站点地图和分享卡片都写 `https://clinkai.app`（`src/seo/site.ts`），所以从 workers.dev 打开也不会被当成另一个站。
+
+### www 跳到 clinkai.app（后台手动做一次）
+
+`www.clinkai.app` 也绑在 Worker 上，所以它的解析记录是 Cloudflare 自动建的。跳转要在后台加一条 Redirect Rule：它在 Worker 之前执行，加上以后 www 的请求直接 301 到 `clinkai.app`；加之前，www 显示的是同样的站。这是账号设置，由账号的主人来做（或者主人登录后让 agent 照着做）：
+
+1. Cloudflare 后台 → 进 `clinkai.app` 这个域名 → **Rules** → **Redirect Rules** → 新建（有「Redirect from WWW to root」模板的话直接用模板）。
+2. 条件：**Hostname** 等于 `www.clinkai.app`。
+3. 动作：**Dynamic** 跳转，表达式 `concat("https://clinkai.app", http.request.uri.path)`，状态码 **301**，勾上 **Preserve query string**。
+4. 保存后验证：`curl -sI https://www.clinkai.app/products/?a=1` 应该返回 `301`，`location` 是 `https://clinkai.app/products/?a=1`。
+
+### 部署失败时
+
+- **找不到域名 / 域名不在这个账号**：`wrangler deploy` 报错，线上保持上一个版本。把域名移到这个账号，或者先从 `routes` 里拿掉。
+- **权限不够**：Workers Builds 用的 API Token 要能改这个域名下的 Workers 路由和自定义域名。不够的话在 Worker → **Settings** → **Build** 里给它换一个权限够的 Token（账号设置，主人来做）。
+- **已经有解析记录占着**：自定义域名不会覆盖已有的 DNS 记录。先在 DNS 里删掉 `clinkai.app` 或 `www` 上的旧记录。
 
 账号 ID、API Token 都不进仓库，也不需要放进 GitHub secrets：Workers Builds 用的 Token 存在 Cloudflare 那边。
 
@@ -63,7 +84,7 @@ Workers Builds 只要 `main` 有 push 就部署，不看 GitHub Actions 的结�
 ### 5. 验证
 
 1. 在任意一个开着的 PR 分支上 push 一次（空提交也行），PR 上的 `Workers Builds: clinkai-site` 检查应该通过。Cloudflare 的评论会被自动删掉，预览地址去后台的 **Deployments** 里找；打开应该是空白首页。
-2. 合并到 `main` 后，Cloudflare 后台这个 Worker 的 **Deployments** 里会出现新的部署，`https://clinkai-site.<账号子域名>.workers.dev` 更新。
+2. 合并到 `main` 后，Cloudflare 后台这个 Worker 的 **Deployments** 里会出现新的部署，`https://clinkai.app` 和 `https://clinkai-site.<账号子域名>.workers.dev` 一起更新。
 
 ## 本地
 

@@ -8,9 +8,9 @@
 
 `src/seo/site.ts` 的 `SITE_URL`。分享卡片、canonical、站点地图和 `robots.txt` 里的完整地址都从它拼，别处不写域名。
 
-- 现在是 `https://clinkai.app`（`CLAUDE.md` 里定的正式域名）。域名还没切（L-01）；切的时候域名有变，只改这一行。
+- 现在是 `https://clinkai.app`（`CLAUDE.md` 里定的正式域名），L-01（#90）起这个域名指到网站的 Worker，`www.clinkai.app` 跳到它（见 [docs/deploy.md](deploy.md)「正式域名」）。域名要改的话，改这一行，同时改 `wrangler.jsonc` 的 `routes`。
 - **不要写 workers.dev 地址。** 账号子域名是个人信息（`CLAUDE.md`「公开仓库」）。构建时会检查每个页面的 `<head>`，出现 `workers.dev` 就失败。
-- 域名切过去之前，线上（workers.dev）页面里的 canonical 和分享图地址指向的是还没生效的正式域名：分享图的地址要等域名生效才打得开。
+- workers.dev 地址还开着（PR 预览要用），打开它看到的页面和正式域名一样，canonical 和分享图都指向 `https://clinkai.app`。
 
 ## 每个页面的标题、描述和分享卡片
 

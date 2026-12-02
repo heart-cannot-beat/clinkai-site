@@ -4,7 +4,8 @@
 
 /**
  * 站点的正式地址，不带末尾的斜杠。
- * 正式域名还没切（L-01）：先写 CLAUDE.md 里定的 clinkai.app，域名改了只改这一行。
+ * 正式域名 clinkai.app，L-01（#90）起指到这个 Worker。域名要改的话，改这一行，
+ * 同时改 wrangler.jsonc 的 routes（tests/wrangler-config.test.ts 会对照两边）。
  * 不要写 workers.dev 地址：账号子域名是个人信息（CLAUDE.md「公开仓库」），构建时会检查。
  */
 export const SITE_URL = 'https://clinkai.app';
