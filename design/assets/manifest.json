@@ -1558,7 +1558,7 @@
    "file": "img/ugc_daily_kenji.jpg",
    "width": 720,
    "height": 1280,
-   "bytes": 208561,
+   "bytes": 189254,
    "kind": "creator-video-frame",
    "brand": null,
    "usedIn": [
@@ -1566,7 +1566,7 @@
    ],
    "transparent": false,
    "creatorHandle": "@kenji.runs",
-   "note": "达人平时发的内容（跑步），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_halfmile。用 OpenAI 图像接口拿 ugc_halfmile 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）"
+   "note": "达人平时发的内容（跑步），不是带货：画面里没有任何产品。产品页第 3 屏前三步（找达人、发邀约、跟进确认）显示它，走到收作品换成带货作品 ugc_halfmile。用 OpenAI 图像接口拿 ugc_halfmile 那张带货画面做参考改的：同一个虚构人物、同一个地方，把产品拿掉（12-02）。同一天又拿掉了耳朵上的白色耳机和手腕上的黑色手表，别的不变（#80）"
   },
   {
    "file": "img/ugc_daily_campfire.jpg",
