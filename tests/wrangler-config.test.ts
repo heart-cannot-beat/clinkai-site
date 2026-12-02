@@ -6,6 +6,7 @@ import {
   REQUIRED_CONFIG,
   RETRY_AFTER_SECONDS,
 } from '../src/worker/contact/handler';
+import { SITE_URL } from '../src/seo/site';
 
 // 用 wrangler 自己的读取器解析 wrangler.jsonc：字段写错、格式不对，这里就会报错。
 // 路径相对仓库根目录（npm run test 在根目录跑 Vitest）。
@@ -17,10 +18,20 @@ describe('wrangler.jsonc', () => {
     expect(config.assets?.directory).toBe(outDir);
   });
 
-  it('先只挂在 workers.dev 上，不绑任何自定义域名（切 clinkai.app 是 L-01）', () => {
+  it('只绑 clinkai.app 和 www.clinkai.app 两个自定义域名（L-01，#90），workers.dev 照开给预览用', () => {
     expect(config.workers_dev).toBe(true);
     expect(config.route).toBeUndefined();
-    expect(config.routes).toBeUndefined();
+    expect(config.routes).toEqual([
+      { pattern: 'clinkai.app', custom_domain: true },
+      { pattern: 'www.clinkai.app', custom_domain: true },
+    ]);
+  });
+
+  it('绑的域名和站点的正式地址一致', () => {
+    const host = new URL(SITE_URL).hostname;
+    const routes: (string | { pattern: string })[] = config.routes ?? [];
+    const patterns = routes.map((r) => (typeof r === 'string' ? r : r.pattern));
+    expect(patterns).toContain(host);
   });
 
   it('有 previews 块：PR 预览跑的 `wrangler preview` 没有它会直接失败', () => {

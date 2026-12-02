@@ -20,7 +20,14 @@
     // 找不到的路径返回最近的 404.html（以后加了 404 页就会自动用上），状态码 404
     "not_found_handling": "404-page",
   },
-  // 先只挂在 workers.dev 子域名上。切 clinkai.app 是 L-01，用户点头前不加 routes。
+  // 正式域名（L-01，#90，用户 12-02 点头）：clinkai.app 和 www.clinkai.app 用 Workers 自定义域名绑上，
+  // 部署时 Cloudflare 自动建解析记录和证书。www 跳到 clinkai.app 靠后台的 Redirect Rule，见 docs/deploy.md。
+  // 域名要在这个 Worker 所在的 Cloudflare 账号里；改这里之前先问（CLAUDE.md 规则 8）。
+  "routes": [
+    { "pattern": "clinkai.app", "custom_domain": true },
+    { "pattern": "www.clinkai.app", "custom_domain": true },
+  ],
+  // workers.dev 继续开着：PR 预览地址要用它。
   "workers_dev": true,
   // PR 预览地址（<预览名>-clinkai-site.<子域名>.workers.dev）。要明确写 true：
   // 不写时 `wrangler deploy` 不会去改 Worker 上现有的开关，而 `wrangler preview` 从来不改它。
