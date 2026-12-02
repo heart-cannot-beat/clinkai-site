@@ -12,7 +12,7 @@ import {
 } from 'vitest';
 import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
-import { SCENE_CUE_ATTRIBUTE } from '../media/video';
+import { SCENE_CUE_ATTRIBUTE, SCENE_ONLY_ATTRIBUTE } from '../media/video';
 import type { SceneMode } from '../scenes/mode';
 import {
   createSceneRuntime,
@@ -109,7 +109,13 @@ async function open() {
     sticker: find('[data-feed-sticker]'),
     handle: find('[data-feed-handle]'),
     shade: find('[data-feed-shade]'),
-    video: find('video[data-example-video]'),
+    video: find('[data-feed-main] video[data-example-video]'),
+    /** 两侧那两格视频（#78） */
+    sideVideos: () => [
+      ...sticky.querySelectorAll<HTMLVideoElement>(
+        `video[${SCENE_ONLY_ATTRIBUTE}]`,
+      ),
+    ],
     fills: () => [...sticky.querySelectorAll<HTMLElement>('[data-feed-fill]')],
     column: (index: number) => [
       ...sticky.querySelectorAll<HTMLElement>(`[data-feed-column="${index}"]`),
@@ -290,7 +296,9 @@ describe('跟着进度走', () => {
     for (const extra of withoutFills.querySelectorAll('[data-feed-fill]')) {
       extra.remove();
     }
-    withoutFills.querySelector('video')!.removeAttribute(SCENE_CUE_ATTRIBUTE);
+    for (const video of withoutFills.querySelectorAll('video')) {
+      video.removeAttribute(SCENE_CUE_ATTRIBUTE);
+    }
 
     expect(withoutSoundToggle(withoutFills)).toBe(page.stillSticky);
   });
@@ -397,6 +405,89 @@ describe('两侧四列一直慢慢往上刷（#68）', () => {
     expect(button.getAttribute('aria-label')).toBe(CREATORS_PAUSE_LABEL);
     page.clock.advance(1000);
     expect(sideStatics(page).map(shift)).not.toEqual(at);
+  });
+});
+
+describe('两侧那两格视频（#78）', () => {
+  const cued = (video: HTMLVideoElement) =>
+    video.hasAttribute(SCENE_CUE_ATTRIBUTE);
+
+  it('两格：唇釉在左二列、护肤在右二列；框和别的格子一样（同样暗、同样糊），对读屏隐藏', async () => {
+    const page = await open();
+    const videos = page.sideVideos();
+
+    expect(videos).toHaveLength(2);
+    expect(
+      videos.map(
+        (video) =>
+          /creator-[a-z]+/.exec(video.querySelector('source')!.src)?.[0],
+      ),
+    ).toEqual(['creator-zhuhong', 'creator-dew']);
+    for (const video of videos) {
+      const figure = video.closest('figure')!;
+      expect(figure.className).toBe(
+        page.column(0).find((element) => !element.querySelector('video'))!
+          .className,
+      );
+      expect(figure.getAttribute('aria-hidden')).toBe('true');
+      expect(video.hasAttribute('aria-label')).toBe(false);
+    }
+    expect(page.sideVideos()).not.toContain(page.video);
+  });
+
+  it('快刷那一段和句号落下的时候不让它们播（显示封面图）；句号落定（0.75）以后和中间那条一起让它们播，往回滚收回', async () => {
+    const page = await open();
+
+    for (const progress of [0, 0.3, 0.6, 0.7, 0.749]) {
+      page.scrub(progress);
+      expect(page.sideVideos().map(cued), `进度 ${progress}`).toEqual([
+        false,
+        false,
+      ]);
+    }
+    page.scrub(0.75);
+    expect(page.sideVideos().map(cued)).toEqual([true, true]);
+    expect(cued(page.video as HTMLVideoElement)).toBe(true);
+    page.scrub(1);
+    expect(page.sideVideos().map(cued)).toEqual([true, true]);
+    page.scrub(0.5);
+    expect(page.sideVideos().map(cued)).toEqual([false, false]);
+  });
+
+  it('按暂停：这两格也停（收回）；再按又让它们播。中间那条照它自己的规则', async () => {
+    const page = await open();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    page.clock.advance(500);
+    const button = page.pause()!;
+
+    button.click();
+    expect(page.sideVideos().map(cued)).toEqual([false, false]);
+    expect(cued(page.video as HTMLVideoElement)).toBe(true);
+    // 暂停时往回滚再滚下来，也还是停着
+    page.scrub(0.5);
+    page.scrub(1);
+    expect(page.sideVideos().map(cued)).toEqual([false, false]);
+
+    button.click();
+    expect(page.sideVideos().map(cued)).toEqual([true, true]);
+  });
+
+  it('跟着格子一起往上刷：视频格就是静态帧那一格，往上补的格子里没有视频', async () => {
+    const page = await open();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    page.clock.advance(3000);
+
+    for (const video of page.sideVideos()) {
+      expect(video.closest('figure')!.style.transform).toMatch(
+        /^translate3d\(0, -[\d.]+px, 0\) scaleY/,
+      );
+      expect(video.closest('[data-feed-fill]')).toBeNull();
+    }
+    for (const fill of page.fills()) {
+      expect(fill.querySelector('video')).toBeNull();
+    }
   });
 });
 

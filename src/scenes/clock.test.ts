@@ -144,6 +144,40 @@ describe('钟：固定层六成进了视口时开始走', () => {
     expect(clock.running).toBe(true);
   });
 
+  it('onRunChange：走、停换了的时候通知（#78，产品页第 3 屏的视频跟着停、接着播）；没变不通知，停掉时通知一次「停」', () => {
+    const { fake, clock } = clockOn();
+    const changes: boolean[] = [];
+    clock.onRunChange((running) => changes.push(running));
+
+    fake.showRatio(0.3);
+    expect(changes).toEqual([]);
+    fake.showRatio(0.6);
+    fake.showRatio(1);
+    expect(changes).toEqual([true]);
+    clock.pause();
+    clock.pause();
+    expect(changes).toEqual([true, false]);
+    clock.resume();
+    fake.setPageVisible(false);
+    fake.setPageVisible(true);
+    fake.showRatio(0);
+    expect(changes).toEqual([true, false, true, false, true, false]);
+    fake.showRatio(1);
+    clock.destroy();
+    expect(changes).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    fake.showRatio(1);
+    expect(changes).toHaveLength(8);
+  });
+
   it('没开始就按了暂停：露出六成时算开始了，但不走', () => {
     const { fake, clock } = clockOn();
     clock.pause();

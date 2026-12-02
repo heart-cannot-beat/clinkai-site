@@ -1,7 +1,8 @@
 ---
 // 状态小标签，产品页第 3 屏的达人卡片上用（#56 改成这个样子）：步骤名后面跟一个深色半透明的小胶囊，
-// 里面是一个色点加状态。已确认（绿）、待确认（黄）、未知（灰），色点的颜色见 tokens.css 的 --status-*-on-dark。
-// 文字放进 slot，照抄 design/copy.md（「已确认」「待确认」「未知」）；字号跟着外面走。
+// 里面是一个色点加状态。已交稿、已确认（绿，同一个 ok）、待确认（黄）、未知（灰），
+// 色点的颜色见 tokens.css 的 --status-*-on-dark。
+// 文字放进 slot，照抄 design/copy.md（「已交稿」「已确认」「待确认」「未知」）；字号跟着外面走。
 // 第 3 屏的场景模块会按位置换状态：改类名（ok、wait、unknown）和 data-status-text 里的字。
 interface Props {
   status: 'ok' | 'wait' | 'unknown';

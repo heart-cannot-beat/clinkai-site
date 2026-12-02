@@ -2,18 +2,25 @@
 // 再按时间走一遍：几点走第一步、每步多久、八位按什么顺序轮流、字跟着位置换、图没到时位置 0 空着。
 import { describe, expect, it } from 'vitest';
 import prototype from '../../design/motion/products-prototype/index.html?raw';
+import { cubicBezier } from '../home/wall-renew-motion';
 import {
   createDeckSchedule,
   DECK_CREATORS,
   DECK_ENTER,
   DECK_EXIT,
   DECK_PLACES,
+  DECK_PREFETCH_PLACE,
   DECK_PUSH,
+  DECK_SLIDE,
+  DECK_SLIDE_EASE,
   DECK_START,
   DECK_STEP,
   DECK_TIMING,
+  DECK_WORK_PLACE,
   deckFrame,
   deckPush,
+  deckShotOffsets,
+  deckShotTransform,
   deckTagBox,
   type DeckCardFrame,
 } from './creators-deck';
@@ -123,25 +130,45 @@ describe('第 3 屏的数照小样', () => {
     expect(css).toContain('transform 1.15s cubic-bezier(.6,0,.2,1)');
   });
 
-  it('八位达人的画面和账号名，按出场顺序；推近 11 秒、1.08 倍，起点各错开 1.7 秒', () => {
+  it('八位达人的两个画面和账号名，按出场顺序（#78）；两个画面一起推近 11 秒、1.08 倍，起点各错开 1.7 秒', () => {
     const cards = [
       ...prototype.matchAll(
-        /data-k="(\d)"><img src="[^"]*\/([^/"]+)" alt="" style="animation-delay: (-?[\d.]+)s">[\s\S]*?<span class="h" lang="en">([^<]+)</g,
+        /data-k="(\d)"><div class="pics" style="animation-delay: (-?[\d.]+)s"><img class="pic daily" src="[^"]*\/([^/"]+)" alt="">(?:<img class="pic work" src="[^"]*\/([^/"]+)" alt="">|<video class="pic work"[^>]*poster="[^"]*\/([^/"]+)"><source src="[^"]*\/([^/"]+)\.webm")[\s\S]*?<span class="h" lang="en">([^<]+)</g,
       ),
     ];
-    expect(cards.map(([, , image, , handle]) => ({ handle, image }))).toEqual(
-      DECK_CREATORS,
-    );
-    cards.forEach(([, k, , delay]) => {
+    expect(
+      cards.map(([, , , daily, work, poster, video, handle]) => ({
+        handle,
+        daily,
+        work: work ?? poster,
+        ...(video ? { video } : {}),
+      })),
+    ).toEqual(DECK_CREATORS);
+    cards.forEach(([, k, delay]) => {
       expect(Number(delay)).toBeCloseTo(
         (-Number(k) * DECK_PUSH.stagger) / 1000,
         6,
       );
     });
     expect(css).toContain(
-      `animation:push ${DECK_PUSH.period / 1000}s ease-in-out infinite alternate`,
+      `.cc .pics{position:absolute;inset:0;animation:push ${DECK_PUSH.period / 1000}s ease-in-out infinite alternate}`,
     );
     expect(css).toContain(`to{transform:scale(${DECK_PUSH.scale})}`);
+  });
+
+  it('换画面（#78）：移动到 38% 时和换字同一刻往上滑，420ms，cubic-bezier(0.3, 0, 0.2, 1)；走到位置 2 时预取', () => {
+    expect(css).toContain(
+      `transition:transform .${DECK_SLIDE.duration / 10}s cubic-bezier(.3,0,.2,1)`,
+    );
+    expect(DECK_SLIDE_EASE(0.5)).toBeCloseTo(cubicBezier(0.3, 0, 0.2, 1)(0.5));
+    expect(css).toContain('.cc .pic.work{transform:translateY(100%)}');
+    expect(css).toContain('.cc.done .pic.daily{transform:translateY(-100%)}');
+    expect(creators).toContain(
+      `if(to===${DECK_WORK_PLACE})setTimeout(()=>finish(c),MOVE*${String(DECK_TIMING.swapAt).replace('0.', '.')})`,
+    );
+    expect(creators).toContain(
+      `if(to===${DECK_PREFETCH_PLACE}&&vid(c))vid(c).preload='auto'`,
+    );
   });
 
   it('账号名那一块离卡片左边 max(12, 宽 × 0.055)；位置 3 放在卡片底部（照静态帧）', () => {
@@ -159,11 +186,29 @@ describe('第 3 屏每个人往前走一步', () => {
     const frames = deckFrame(allReady, first - 1);
     expect(placesAt(frames)).toEqual([
       '@trailvolt',
-      '@noor.on.the.go',
       '@kenji.runs',
+      '@meili.mornings',
       '@slowmornings.co',
     ]);
     expect(frames.slice(4).every((frame) => frame.opacity === 0)).toBe(true);
+  });
+
+  it('@meili.mornings 顶替 @noor.on.the.go，排第 2 位；开场约 3 秒内就走到「收作品」，带货作品是视频', () => {
+    const meili = DECK_CREATORS.findIndex(
+      (creator) => creator.handle === '@meili.mornings',
+    );
+    expect(meili).toBe(1);
+    expect(DECK_CREATORS.map((creator) => creator.handle)).not.toContain(
+      '@noor.on.the.go',
+    );
+    expect(DECK_CREATORS.filter((creator) => creator.video)).toEqual([
+      DECK_CREATORS[meili],
+    ]);
+    // 第一步里第二个动：晚 240ms 开始，移动到 38% 时滑上来
+    const slideAt = first + gap + DECK_TIMING.swapAt * move;
+    expect(slideAt).toBeLessThan(3000);
+    expect(deckFrame(allReady, slideAt - 1)[meili]!.work).toBe(0);
+    expect(deckFrame(allReady, slideAt + 1)[meili]!.work).toBeGreaterThan(0);
   });
 
   it('约 1.8 秒后走第一步：走得最远的先动，后面的每隔 240ms 跟上一个，最后等着的那位从左边进来', () => {
@@ -195,7 +240,7 @@ describe('第 3 屏每个人往前走一步', () => {
   });
 
   it('步骤和状态的字跟着位置换：移动到 38% 时那一行淡出、换字、再淡入', () => {
-    // 第一步里第 2 位（@kenji.runs）从位置 2 走到 3，晚 240ms 开始
+    // 第一步里第 2 位（@meili.mornings）从位置 2 走到 3，晚 240ms 开始
     const start = first + gap;
     const at = (u: number) => deckFrame(allReady, start + u)[1]!;
     expect(at(400)).toMatchObject({ words: 2, rowOpacity: 1 });
@@ -236,8 +281,8 @@ describe('第 3 屏每个人往前走一步', () => {
     expect(afterFirst).toEqual([
       null,
       '@trailvolt',
-      '@noor.on.the.go',
       '@kenji.runs',
+      '@meili.mornings',
     ]);
     ready[late] = restingAt(0);
     const afterSecond = placesAt(deckFrame(schedule, restingAt(1)));
@@ -245,7 +290,7 @@ describe('第 3 屏每个人往前走一步', () => {
       '@milesandroutes',
       null,
       '@trailvolt',
-      '@noor.on.the.go',
+      '@kenji.runs',
     ]);
     const afterThird = placesAt(deckFrame(schedule, restingAt(2)));
     expect(afterThird[0]).toBe('@juno.glow');
@@ -271,5 +316,127 @@ describe('第 3 屏每个人往前走一步', () => {
     expect(deckPush(0, 16500)).toBeCloseTo(1.04, 6);
     expect(deckPush(0, 22000)).toBeCloseTo(1, 6);
     expect(deckPush(1, 0)).toBeCloseTo(deckPush(0, 1700), 9);
+  });
+});
+
+describe('状态：「收作品」写「已交稿」（#78）', () => {
+  it('位置 3 的状态是「已交稿」，位置 2 是「已确认」，两个都是绿点', () => {
+    expect([DECK_PLACES[2]!.statusLabel, DECK_PLACES[2]!.status]).toEqual([
+      '已确认',
+      'ok',
+    ]);
+    expect([DECK_PLACES[3]!.statusLabel, DECK_PLACES[3]!.status]).toEqual([
+      '已交稿',
+      'ok',
+    ]);
+    expect(DECK_PLACES.map((place) => place.statusLabel)).toEqual([
+      '未知',
+      '待确认',
+      '已确认',
+      '已交稿',
+    ]);
+  });
+
+  it('换成「已交稿」和带货作品往上滑是同一刻：移动到 38% 时', () => {
+    // 第一步里 @meili.mornings 从位置 2 走到 3
+    const swap = first + gap + DECK_TIMING.swapAt * move;
+    const at = (u: number) => deckFrame(allReady, swap + u)[1]!;
+    expect(at(-1)).toMatchObject({ words: 2, rowOpacity: 1, work: 0 });
+    // 那一行开始淡出的同一刻，画面开始往上滑
+    expect(at(1).rowOpacity).toBeLessThan(1);
+    expect(at(1).work).toBeGreaterThan(0);
+    // 淡完换字的时候「已交稿」出来，画面还在滑
+    expect(at(DECK_TIMING.swapAfter).words).toBe(3);
+  });
+});
+
+describe('每位达人两个画面（#78）', () => {
+  /** 两圈多：每 10ms 看一次 */
+  const times = Array.from(
+    { length: Math.ceil((first + 17 * DECK_STEP) / 10) },
+    (_, i) => i * 10,
+  );
+
+  it('位置 0、1、2 上的卡片露出来的是平时的内容，带货作品只在位置 3 露出来；任何时刻都是', () => {
+    for (const time of times) {
+      deckFrame(allReady, time).forEach((frame, creator) => {
+        const label = `${time}ms，${DECK_CREATORS[creator]!.handle}`;
+        // 在位置 0、1、2，或者正往这几个位置走：一点带货作品都没露
+        if (frame.toward !== null && frame.toward < DECK_WORK_PLACE) {
+          expect(frame.work, label).toBe(0);
+        }
+        // 露出带货作品的：在位置 3、正往位置 3 走，或者正从位置 3 离开（字还是「收作品」）
+        if (frame.work > 0) {
+          expect(
+            frame.toward === DECK_WORK_PLACE ||
+              (frame.toward === null && frame.words === DECK_WORK_PLACE),
+            label,
+          ).toBe(true);
+        }
+        // 停在位置 3 上的，带货作品整个露着
+        if (frame.opacity === 1 && frame.pose.x === DECK_PLACES[3]!.x) {
+          expect(frame.work, label).toBe(1);
+        }
+      });
+    }
+  });
+
+  it('只在从位置 2 走向 3 时换：移动到 38% 开始往上滑，420ms 滑完；别的步不换', () => {
+    // 第一步里 @meili.mornings 从 2 走到 3（晚 240ms 开始）
+    const slide = first + gap + DECK_TIMING.swapAt * move;
+    const meili = (time: number) => deckFrame(allReady, time)[1]!.work;
+    expect(meili(slide)).toBe(0);
+    expect(meili(slide + DECK_SLIDE.duration / 2)).toBeCloseTo(
+      DECK_SLIDE_EASE(0.5),
+      9,
+    );
+    expect(meili(slide + DECK_SLIDE.duration)).toBe(1);
+    expect(meili(first + gap + move)).toBe(1);
+    // 同一步里 @kenji.runs 从 1 走到 2、@trailvolt 从 0 走到 1：一直是平时的内容
+    for (const u of [0, 400, 600, 900, move]) {
+      const frames = deckFrame(allReady, first + 2 * gap + u);
+      expect(frames[2]!.work).toBe(0);
+      expect(frames[3]!.work).toBe(0);
+    }
+  });
+
+  it('离开以后在屏幕外放回平时的内容：离开的路上还是带货作品（淡出），走完就放回去，不带过渡', () => {
+    // 第一步里 @slowmornings.co 从位置 3 离开
+    const leave = (u: number) => deckFrame(allReady, first + u)[0]!;
+    expect(leave(100).work).toBe(1);
+    expect(leave(move - 1).work).toBe(1);
+    expect(leave(move - 1).opacity).toBe(0);
+    expect(leave(move).work).toBe(0);
+    expect(leave(move).opacity).toBe(0);
+    // 下一圈从左边进来时是平时的内容
+    expect(deckFrame(allReady, restingAt(4))[0]!.work).toBe(0);
+  });
+
+  it('什么时候预取带货作品：开场时 @meili.mornings 已经在位置 2；别人开始往位置 2 走的那一刻', () => {
+    const start = deckFrame(allReady, 0);
+    expect(start.map((frame) => frame.toward)).toEqual([
+      3,
+      2,
+      1,
+      0,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    // 第一步里 @kenji.runs 第三个动（晚 480ms）
+    expect(deckFrame(allReady, first + 2 * gap - 1)[2]!.toward).toBe(1);
+    expect(deckFrame(allReady, first + 2 * gap)[2]!.toward).toBe(
+      DECK_PREFETCH_PLACE,
+    );
+  });
+
+  it('两个画面各往下错开几成：0 时平时的内容在卡片里、带货作品在下面；1 时平时的内容在上面、带货作品在卡片里', () => {
+    expect(deckShotOffsets(0)).toEqual({ daily: 0, work: 100 });
+    expect(deckShotOffsets(1)).toEqual({ daily: -100, work: 0 });
+    expect(deckShotOffsets(0.25)).toEqual({ daily: -25, work: 75 });
+    expect(deckShotTransform(0)).toBe('');
+    expect(deckShotTransform(100)).toBe('translateY(100%)');
+    expect(deckShotTransform(-33.33333)).toBe('translateY(-33.333%)');
   });
 });

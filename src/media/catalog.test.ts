@@ -44,9 +44,9 @@ describe('示例素材：站点自己的一份和交接包一致', () => {
     );
   });
 
-  it('现在有 104 张图和 2 个视频在用', () => {
-    expect(inUse.filter((file) => file.startsWith('img/'))).toHaveLength(104);
-    expect(inUse.filter((file) => file.startsWith('video/'))).toHaveLength(2);
+  it('现在有 114 张图和 6 个视频文件在用（12-02 加了 10 张图、2 条视频，#78）', () => {
+    expect(inUse.filter((file) => file.startsWith('img/'))).toHaveLength(114);
+    expect(inUse.filter((file) => file.startsWith('video/'))).toHaveLength(6);
   });
 
   it.each(unused)('%s 没有任何一屏在用（usedIn 为空），不进站点', (file) => {

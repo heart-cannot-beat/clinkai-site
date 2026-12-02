@@ -1,0 +1,59 @@
+---
+// 达人卡片里的一个画面（#78）：平时的内容，或者带货作品。铺满卡片，alt 留空
+// （整屏的卡片由外层的 role="img" 统一说明）。
+// 带货作品是视频的（@meili.mornings）：封面图垫在下面，上面是视频，什么时候加载、播、停都由
+// 第 3 屏的场景模块办（ExampleVideo 的 play="by-scene"）。
+// 画面往上、往下错开多少写在 transform 里（creators-deck.ts 的 deckShotTransform）；
+// data-deck-shot 是给场景模块找它用的，值是 daily 或 work。
+import ExampleImage from '../media/ExampleImage.astro';
+import ExampleVideo from '../media/ExampleVideo.astro';
+
+interface Props {
+  kind: 'daily' | 'work';
+  /** src/assets/img/ 里的文件名；有视频时是视频的封面 */
+  file: string;
+  /** src/assets/video/ 里的文件名，不带扩展名 */
+  video?: string | undefined;
+  /** 图按这个大小要（卡片最大时的大小） */
+  width: number;
+  height: number;
+  /** 错开多少（deckShotTransform 算的）；空的是不错开 */
+  transform: string;
+}
+
+const { kind, file, video, width, height, transform } = Astro.props;
+---
+
+<div
+  class="shot"
+  style={transform ? `transform: ${transform}` : undefined}
+  data-deck-shot={kind}
+>
+  {video ? (
+    <ExampleVideo
+      name={video}
+      poster={file}
+      width={width}
+      height={height}
+      decorative
+      play="by-scene"
+    />
+  ) : (
+    <ExampleImage file={file} width={width} height={height} class="fill" />
+  )}
+</div>
+
+<style>
+  .shot {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

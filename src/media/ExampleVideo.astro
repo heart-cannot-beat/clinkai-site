@@ -5,26 +5,49 @@
 // - 退路：系统开了「减少动态效果」、手机上、视频加载失败或浏览器不让自动播放，
 //   都不播，只显示垫在下面的封面图（同样大小的 <img>，走图片管线）。
 // - 放在滚动场景里、动效开着时，什么时候播由场景说了算（video.ts 的 SCENE_CUE_ATTRIBUTE）。
+// - play="on-cue"（第 4 屏两侧那两格，#78）：只在动效模式下、场景说播的时候播，静态帧里一直是封面图。
+// - play="by-scene"（产品页第 3 屏 @meili.mornings 的带货作品，#78）：这里的脚本不管它，
+//   什么时候加载、播、停都由场景模块自己办；开始播放以后场景给它记上 data-playing。
 // 视频真正开始播放之前是透明的，所以没播的时候看到的总是封面图。
 // 组件铺满所在的框（position: absolute; inset: 0），框由所在的屏负责。
 import { exampleVideoUrl } from './catalog';
 import ExampleImage from './ExampleImage.astro';
 
-interface Props {
+interface Common {
   /** src/assets/video/ 里的文件名，不带扩展名，例如 creator-pebble。webm 和 mp4 都要有 */
   name: string;
   /** 封面图：src/assets/img/ 里的文件名，例如 ugc_pebble.jpg */
   poster: string;
+  /** 框在 1440 宽画布上的大小（像素），封面图按它挑尺寸 */
+  width: number;
+  height: number;
+  /**
+   * 什么时候播：in-view（默认）进了视口就播；on-cue 还要场景说播；by-scene 全由场景模块办。
+   * 规则在 video.ts
+   */
+  play?: 'in-view' | 'on-cue' | 'by-scene';
+}
+
+/** 有自己说明的视频（04 屏中间那条） */
+interface Described extends Common {
+  decorative?: false;
   /** 封面图的说明，照 design/copy.md */
   posterAlt: string;
   /** 视频的说明（aria-label），照 design/copy.md */
   label: string;
-  /** 框在 1440 宽画布上的大小（像素），封面图按它挑尺寸 */
-  width: number;
-  height: number;
 }
 
-const { name, poster, posterAlt, label, width, height } = Astro.props;
+/** 装饰：外面的框已经对读屏隐藏或统一说明了，封面图 alt 留空，视频不带说明 */
+interface Decorative extends Common {
+  decorative: true;
+}
+
+type Props = Described | Decorative;
+
+const props = Astro.props;
+const { name, poster, width, height, play = 'in-view' } = props;
+const posterAlt = props.decorative ? '' : props.posterAlt;
+const label = props.decorative ? undefined : props.label;
 ---
 
 <ExampleImage
@@ -36,7 +59,9 @@ const { name, poster, posterAlt, label, width, height } = Astro.props;
 />
 <video
   class="example-video-fill example-video"
-  data-example-video
+  data-example-video={play === 'by-scene' ? undefined : ''}
+  data-scene-only={play === 'on-cue' ? '' : undefined}
+  data-scene-video={play === 'by-scene' ? '' : undefined}
   muted
   loop
   playsinline

@@ -1,8 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
-import mp4 from '../assets/video/creator-pebble.mp4?inline';
-import webm from '../assets/video/creator-pebble.webm?inline';
 import { SCENE_MODE_ATTRIBUTE } from '../scenes/mode';
 import { SCENE_SELECTOR as RUNTIME_SCENE_SELECTOR } from '../scenes/runtime';
 import ExampleVideo from './ExampleVideo.astro';
@@ -11,9 +9,26 @@ import {
   createPlayback,
   heldByScene,
   SCENE_CUE_ATTRIBUTE,
+  SCENE_ONLY_ATTRIBUTE,
   SCENE_SELECTOR,
   visibleEnough,
 } from './video';
+
+// 站点上的每条示例视频（12-02 起三条：creator-pebble、creator-zhuhong、creator-dew，#78），读成 base64
+const videoFiles = import.meta.glob<string>('../assets/video/*', {
+  query: '?inline',
+  import: 'default',
+  eager: true,
+});
+const VIDEO_NAMES = [
+  ...new Set(
+    Object.keys(videoFiles).map((path) =>
+      path.replace('../assets/video/', '').replace(/\.(mp4|webm)$/, ''),
+    ),
+  ),
+].sort();
+const videoFile = (name: string, ext: 'mp4' | 'webm') =>
+  videoFiles[`../assets/video/${name}.${ext}`]!;
 
 // 文件内容读成「每个字节一个字符」的字符串，方便按字节找容器里的标记
 function bytes(dataUrl: string): string {
@@ -47,22 +62,40 @@ function webmTracks(file: string): { types: number[]; codecs: string[] } {
 }
 
 describe('示例视频的文件：只有画面，没有声轨', () => {
-  it('mp4：有一条画面轨道，没有声音轨道', () => {
-    const handlers = mp4Handlers(bytes(mp4));
+  it('三条视频，每条都有 webm 和 mp4', () => {
+    expect(VIDEO_NAMES).toEqual([
+      'creator-dew',
+      'creator-pebble',
+      'creator-zhuhong',
+    ]);
+    for (const name of VIDEO_NAMES) {
+      expect(videoFile(name, 'mp4'), name).toBeDefined();
+      expect(videoFile(name, 'webm'), name).toBeDefined();
+    }
+  });
+
+  it.each(VIDEO_NAMES)('%s.mp4：有一条画面轨道，没有声音轨道', (name) => {
+    const handlers = mp4Handlers(bytes(videoFile(name, 'mp4')));
 
     expect(handlers).toContain('vide');
     expect(handlers).not.toContain('soun');
   });
 
-  it('mp4：索引在数据前面，下载到一点就能开始播', () => {
-    const file = bytes(mp4);
+  it.each(VIDEO_NAMES)(
+    '%s.mp4：索引在数据前面，下载到一点就能开始播',
+    (name) => {
+      const file = bytes(videoFile(name, 'mp4'));
 
-    expect(file.indexOf('moov')).toBeGreaterThan(0);
-    expect(file.indexOf('moov')).toBeLessThan(file.indexOf('mdat'));
-  });
+      expect(file.indexOf('moov')).toBeGreaterThan(0);
+      expect(file.indexOf('moov')).toBeLessThan(file.indexOf('mdat'));
+    },
+  );
 
-  it('webm：只有一条 VP9 画面轨道', () => {
-    expect(webmTracks(bytes(webm))).toEqual({ types: [1], codecs: ['V_VP9'] });
+  it.each(VIDEO_NAMES)('%s.webm：只有一条 VP9 画面轨道', (name) => {
+    expect(webmTracks(bytes(videoFile(name, 'webm')))).toEqual({
+      types: [1],
+      codecs: ['V_VP9'],
+    });
   });
 });
 
@@ -110,6 +143,68 @@ describe('ExampleVideo 组件', () => {
     expect(poster).toContain(`alt="${props.posterAlt}"`);
     expect(poster).toContain('loading="lazy"');
     expect(poster).toContain('class="example-video-fill"');
+  });
+
+  it('默认进了视口就播：组件里的脚本管它', async () => {
+    const video = /<video [^>]*>/.exec(await render())?.[0] ?? '';
+
+    expect(video).toMatch(/ data-example-video[ >=]/);
+    expect(video).not.toContain(SCENE_ONLY_ATTRIBUTE);
+    expect(video).not.toContain('data-scene-video');
+  });
+
+  // #78：第 4 屏两侧那两格、产品页第 3 屏 @meili.mornings 的带货作品
+  const quiet = {
+    name: 'creator-dew',
+    poster: 'ugc_dew_video.jpg',
+    width: 300,
+    height: 533,
+    decorative: true,
+  } as const;
+
+  async function renderWith(
+    extra: Record<string, unknown> = {},
+  ): Promise<string> {
+    const container = await AstroContainer.create();
+    return container.renderToString(ExampleVideo, {
+      props: { ...quiet, ...extra },
+    });
+  }
+
+  it('装饰用的（decorative）：封面图 alt 留空，视频不带说明；照样静音、不显示控制条、webm 在前', async () => {
+    const html = await renderWith();
+    const video = /<video [^>]*>/.exec(html)?.[0] ?? '';
+    const poster = html.slice(0, html.indexOf('<video'));
+
+    expect(poster).toMatch(/<img [^>]*\salt(?:=""|[\s>])/);
+    expect(video).not.toContain('aria-label');
+    expect(video).toMatch(/ muted[ >]/);
+    expect(video).toContain('preload="none"');
+    expect(video).not.toMatch(/ (controls|autoplay)[ >=]/);
+    expect(
+      [...html.matchAll(/<source src="[^"]*" type="(video\/\w+)"/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(['video/webm', 'video/mp4']);
+  });
+
+  it('play="on-cue"：组件里的脚本照样管它，但只在场景说播的时候播', async () => {
+    const video = /<video [^>]*>/.exec(
+      await renderWith({ play: 'on-cue' }),
+    )?.[0];
+
+    expect(video).toMatch(/ data-example-video[ >=]/);
+    expect(video).toMatch(new RegExp(` ${SCENE_ONLY_ATTRIBUTE}[ >=]`));
+  });
+
+  it('play="by-scene"：组件里的脚本不管它（没有 data-example-video），场景模块找 data-scene-video', async () => {
+    const video =
+      /<video [^>]*>/.exec(await renderWith({ play: 'by-scene' }))?.[0] ?? '';
+
+    expect(video).not.toContain('data-example-video');
+    expect(video).not.toContain(SCENE_ONLY_ATTRIBUTE);
+    expect(video).toMatch(/ data-scene-video[ >=]/);
+    expect(video).toContain('preload="none"');
   });
 });
 
@@ -176,6 +271,18 @@ describe('放在滚动场景里的视频', () => {
     ] as const) {
       const { root, video } = page(mode, inScene);
       expect(heldByScene(video, root), `${mode} ${inScene}`).toBe(false);
+    }
+  });
+
+  it('只在场景说播的时候播的（#78 第 4 屏两侧那两格）：只有动效模式下、场景说播了才播；静态帧里一直是封面图', () => {
+    for (const mode of ['static', null, 'motion'] as const) {
+      const { root, video } = page(mode, true);
+      video.setAttribute(SCENE_ONLY_ATTRIBUTE, '');
+      expect(heldByScene(video, root), `${mode}，没说播`).toBe(true);
+      video.setAttribute(SCENE_CUE_ATTRIBUTE, '');
+      expect(heldByScene(video, root), `${mode}，说播了`).toBe(
+        mode !== 'motion',
+      );
     }
   });
 });

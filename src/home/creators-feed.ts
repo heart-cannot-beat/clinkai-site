@@ -19,22 +19,42 @@ export interface FeedFrame {
   column: number;
   left: number;
   top: number;
-  /** src/assets/img/ 里的文件名 */
+  /** src/assets/img/ 里的文件名。在播的视频格是它的封面 */
   file: string;
+  /**
+   * 在播的视频格（#78，12-02 起）：src/assets/video/ 里的文件名，不带扩展名。
+   * 和别的格子一样暗、一样糊；只在动效里、句号落定以后、格子在屏幕里时播（creators-feed 的 videoCued）
+   */
+  video?: string;
 }
 
-/** 两侧的四列：暗的、糊的，上下伸到画布外面。顺序就是页面上的顺序（照设计稿） */
+/**
+ * 两侧的四列：暗的、糊的，上下伸到画布外面。顺序就是页面上的顺序（照设计稿）。
+ * 12-02 起左二列、右二列各有一格是在播的视频（#78）：唇釉 creator-zhuhong、护肤 creator-dew
+ */
 export const SIDE_FRAMES: readonly FeedFrame[] = [
   { column: 0, left: -210, top: 80, file: 'ugc_acme.jpg' },
-  { column: 0, left: -210, top: 633, file: 'ugc2_dew.jpg' },
+  { column: 0, left: -210, top: 633, file: 'ugc2_nibbl.jpg' },
   { column: 1, left: 150, top: -180, file: 'ugc2_halfmile.jpg' },
-  { column: 1, left: 150, top: 373, file: 'ugc2_nibbl.jpg' },
+  {
+    column: 1,
+    left: 150,
+    top: 373,
+    file: 'ugc_zhuhong_video.jpg',
+    video: 'creator-zhuhong',
+  },
   { column: 1, left: 150, top: 926, file: 'ugc2_nook.jpg' },
-  { column: 3, left: 990, top: -60, file: 'ugc_field.jpg' },
+  {
+    column: 3,
+    left: 990,
+    top: -60,
+    file: 'ugc_dew_video.jpg',
+    video: 'creator-dew',
+  },
   { column: 3, left: 990, top: 493, file: 'ugc_dawn.jpg' },
   { column: 4, left: 1350, top: -250, file: 'ugc_halfmile.jpg' },
   { column: 4, left: 1350, top: 303, file: 'ugc_acme.jpg' },
-  { column: 4, left: 1350, top: 856, file: 'ugc2_dew.jpg' },
+  { column: 4, left: 1350, top: 856, file: 'ugc_field.jpg' },
 ];
 
 /** 中间那一列和主视频一样大：主视频上面和下面的两条 */
@@ -52,11 +72,12 @@ export const MAIN_FRAME: FeedFrame = {
 };
 
 /**
- * 刷过去的内容用这 9 张轮流补：就是这一屏已经用到的 9 张达人画面，不加新图（11-29 定）。
+ * 刷过去的内容用这 8 张轮流补：就是这一屏已经用到的静态达人画面，不加新图（11-29 定）。
+ * 12-02 起（#78）这一屏不用 ugc2_dew 了，从 9 张变成 8 张；两格视频不拿来补，
+ * 所以每一列刷一圈，视频格只出现一次。
  */
 export const FEED_IMAGES = [
   'ugc_acme.jpg',
-  'ugc2_dew.jpg',
   'ugc2_halfmile.jpg',
   'ugc2_nibbl.jpg',
   'ugc2_nook.jpg',
@@ -104,10 +125,11 @@ export const FEED_TRAVEL = [2.75, 3.5, 4, 3.25, 2.5] as const;
 
 /**
  * 每一列最上面那条再往上补几格，补的图从 FEED_IMAGES 的第几张接着轮（实现时定的）。
- * 错开的目的：同一列挨着的两格不重样；进度 0 时一屏里看得见的十格只有一张重复；
- * ugc_pebble（中间那条的封面）只补一次，放在最右边那列，不放进中间那列。
+ * 错开的目的：同一列挨着的两格不重样；ugc_pebble（中间那条的封面）只补一次，放在最右边那列，
+ * 不放进中间那列。12-02 起只剩 8 张（#78）：进度 0 时看得见的 12 格里至少有 4 张重复，
+ * 这一组就是 4 张，而且相邻两列看得见的格子没有同一张图。
  */
-const FILL_FROM = [5, 1, 3, 0, 8] as const;
+const FILL_FROM = [4, 0, 3, 0, 7] as const;
 
 /**
  * 两侧四列一直慢慢往上刷（#68，用户 12-01 定：「改成一直刷」）：每秒往上走多少像素（画布上的），从左往右。
@@ -258,7 +280,10 @@ export function overlayOpacity(
   return 1 - (1 - shown) ** 2;
 }
 
-/** 中间那条这时该不该播 */
+/**
+ * 中间那条这时该不该播。两侧那两格视频（#78）也用这一刻：快刷那一段（0 → 0.6）显示封面图，
+ * 「句号落下以后开始播」取句号落定（0.75），和中间那条同时（实现时定的）
+ */
 export function videoCued(progress: number): boolean {
   return progress >= CREATORS_TIMING.videoCue;
 }

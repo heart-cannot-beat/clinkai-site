@@ -365,7 +365,8 @@ describe('首页：素材和文案的规则', () => {
         (file) => assets.get(file)?.kind === 'creator-video',
       );
 
-      expect(videos, name).toHaveLength(name === '04-creators' ? 2 : 0);
+      // 04 屏三条视频（中间那条，12-02 起两侧还有两格，#78），各有 webm 和 mp4
+      expect(videos, name).toHaveLength(name === '04-creators' ? 6 : 0);
       if (name !== '04-creators') expect(site(name)).not.toMatch(/<video\b/);
     }
   });
@@ -387,10 +388,16 @@ describe('首页：素材和文案的规则', () => {
   });
 });
 
+/** 04 屏的每条视频（<video>…</video>），按出现的顺序 */
+const creatorVideos = () =>
+  [...site('04-creators').matchAll(/<video\b[^>]*>[\s\S]*?<\/video>/g)].map(
+    (match) => match[0],
+  );
+
 // 播放规则和三条退路是 ExampleVideo 的事（src/media/video.test.ts）；这里只查 04 屏用对了
 describe('04 屏中间的视频', () => {
   const video = () =>
-    /<video\b[^>]*>[\s\S]*?<\/video>/.exec(site('04-creators'))?.[0] ?? '';
+    creatorVideos().find((tag) => tag.includes('creator-pebble')) ?? '';
   const openTag = () => /<video\b[^>]*>/.exec(video())?.[0] ?? '';
 
   it('静音、循环、内联播放，不显示控制条', () => {
@@ -418,11 +425,76 @@ describe('04 屏中间的视频', () => {
   it('下面垫着封面图：视频不显示时看到的就是它', () => {
     const html = site('04-creators');
     const cover = html.indexOf('alt="示例达人视频的封面');
+    const start = html.indexOf(video());
 
     expect(cover).toBeGreaterThan(-1);
-    expect(cover).toBeLessThan(html.indexOf('<video'));
-    expect(mediaFiles(html.slice(0, html.indexOf('<video'))).at(-1)).toBe(
-      'ugc_pebble.jpg',
-    );
+    expect(cover).toBeLessThan(start);
+    expect(mediaFiles(html.slice(0, start)).at(-1)).toBe('ugc_pebble.jpg');
   });
+
+  it('有自己的说明，进了视口就播（不是只等场景说播的那种）', () => {
+    expect(openTag()).toMatch(/\saria-label="示例达人视频/);
+    expect(openTag()).not.toContain('data-scene-only');
+  });
+});
+
+describe('04 屏两侧那两格视频（#78）', () => {
+  const sides = () =>
+    creatorVideos().filter((tag) => !tag.includes('creator-pebble'));
+  /** 包着这条视频的 <figure>…</figure> */
+  const figureOf = (video: string) => {
+    const html = site('04-creators');
+    const at = html.indexOf(video);
+    const start = html.lastIndexOf('<figure', at);
+    return html.slice(
+      start,
+      html.indexOf('</figure>', at) + '</figure>'.length,
+    );
+  };
+
+  it('两格：先唇釉 creator-zhuhong，再护肤 creator-dew', () => {
+    expect(
+      sides().map((tag) => /creator-[a-z]+(?=[^"]*\.webm)/.exec(tag)?.[0]),
+    ).toEqual(['creator-zhuhong', 'creator-dew']);
+  });
+
+  it.each([0, 1])(
+    '第 %i 格：静音、循环、内联播放，不显示控制条，进入视口前不加载，不靠 autoplay，webm 在前',
+    (index) => {
+      const video = sides()[index]!;
+      const open = /<video\b[^>]*>/.exec(video)![0];
+      const sources = [...video.matchAll(/<source\b[^>]*>/g)].map(
+        (match) => match[0],
+      );
+
+      expect(open).toMatch(/\smuted\b/);
+      expect(open).toMatch(/\sloop\b/);
+      expect(open).toMatch(/\splaysinline\b/);
+      expect(open).not.toMatch(/\scontrols\b/);
+      expect(open).toContain('preload="none"');
+      expect(open).not.toMatch(/\sautoplay\b/);
+      expect(sources[0]).toMatch(/\.webm"[^>]*type="video\/webm"/);
+      expect(sources[1]).toMatch(/\.mp4"[^>]*type="video\/mp4"/);
+    },
+  );
+
+  it.each([0, 1])(
+    '第 %i 格：只在场景说播的时候播；是装饰（框对读屏隐藏，视频不带说明，封面 alt 留空），封面图垫在下面',
+    (index) => {
+      const video = sides()[index]!;
+      const open = /<video\b[^>]*>/.exec(video)![0];
+      const figure = figureOf(video);
+      const before = figure.slice(0, figure.indexOf('<video'));
+
+      expect(open).toContain('data-scene-only');
+      expect(open).not.toContain('aria-label');
+      expect(figure).toMatch(/^<figure[^>]*aria-hidden="true"/);
+      expect(figure).toMatch(/^<figure[^>]*class="frame side/);
+      expect(mediaFiles(before)).toEqual([
+        index === 0 ? 'ugc_zhuhong_video.jpg' : 'ugc_dew_video.jpg',
+      ]);
+      expect(before).toMatch(/<img\b[^>]*\salt[\s=>]/);
+      expect(descriptions(figure)).toEqual([]);
+    },
+  );
 });
