@@ -10,7 +10,7 @@
 - 「增长服务」：`page-services`（W-05，#83）。
 - 「预约沟通」：`page-contact`。
 
-手机（P-02，#95）另是一组，Playwright 的 `phone` 项目（390×844、手指操作）：站点的每一屏、每一页和 `design/screens-mobile/` 里的那一帧比（首页 4 屏、产品页 3 屏、增长服务、关于我们、预约沟通、展开的菜单，共 11 帧），见下面「手机」。同一个项目里另有两条不截图的：`phone-widths.spec.ts`（360、390、430 宽下没有横向滚动条、大标题不出界）和 `phone-copies.spec.ts`（每屏藏起来的那一份不下载图片和视频、读屏只看得到一个一级标题，手机和桌面各走一遍）。
+手机（P-02，#95）另是一组，Playwright 的 `phone` 项目（390×844、手指操作）：站点的每一屏、每一页和 `design/screens-mobile/` 里的那一帧比（首页 4 屏、产品页 3 屏、增长服务、关于我们、预约沟通、展开的菜单，共 11 帧），见下面「手机」。同一个项目里另有三条不截图的：`phone-widths.spec.ts`（360、390、430 宽下没有横向滚动条、大标题不出界）、`phone-copies.spec.ts`（每屏藏起来的那一份不下载图片和视频、读屏只看得到一个一级标题，手机和桌面各走一遍）和 `phone-mode.spec.ts`（767、768 两边，平板、微信、「减少动态效果」各是动效还是静态帧，请不请求 GSAP）。
 
 另有一条不截图的：`clicks.spec.ts` 关掉「减少动态效果」，走首页的滚动场景，每个场景拨到几个进度点，查看得见的链接和按钮是不是都点得到（没被叠在上面的层盖住，#51）。按时间自己播的版本墙不看进度，滚到它以后等到进场中、选出一张、翻新中这几个时刻再查。它和截图对比一起跑，终端那张表里它那一行的数字是「—」。
 
@@ -27,20 +27,22 @@ npm run test:visual               # 先构建，再比
 
 ## 文件
 
-| 路径                                | 内容                                                                   |
-| :---------------------------------- | :--------------------------------------------------------------------- |
-| `playwright.config.ts`              | 视口 1440×900、1 倍屏、开着「减少动态效果」、文字用灰度抗锯齿          |
-| `tests/visual/screens.ts`           | 比哪些屏，阈值是多少                                                   |
-| `tests/visual/screens.spec.ts`      | 每一屏一条测试                                                         |
-| `tests/visual/clicks.spec.ts`       | 动效模式下首页的链接和按钮点得到（不截图）                             |
-| `tests/visual/phone.ts`             | 手机比哪些帧，阈值是多少                                               |
-| `tests/visual/phone.spec.ts`        | 手机每一帧一条测试                                                     |
-| `tests/visual/phone-widths.spec.ts` | 手机 360、390、430 宽下每一页没有横向滚动条、大标题不出界（不截图）    |
-| `tests/visual/routes.ts`            | 浏览器的请求全部从磁盘上答：站点、设计稿、字体；视频不给；站外地址拦掉 |
-| `tests/visual/capture.ts`           | 截图前的准备，和截图本身                                               |
-| `tests/visual/compare.ts`           | 两张图逐像素比，出差异图。单元测试在 `compare.test.ts`，归 Vitest 跑   |
-| `tests/visual/reporter.ts`          | 把各屏的数字汇成表                                                     |
-| `.github/workflows/ci.yml`          | `visual` 这个 job                                                      |
+| 路径                                | 内容                                                                                               |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `playwright.config.ts`              | 视口 1440×900、1 倍屏、开着「减少动态效果」、文字用灰度抗锯齿                                      |
+| `tests/visual/screens.ts`           | 比哪些屏，阈值是多少                                                                               |
+| `tests/visual/screens.spec.ts`      | 每一屏一条测试                                                                                     |
+| `tests/visual/clicks.spec.ts`       | 动效模式下首页的链接和按钮点得到（不截图）                                                         |
+| `tests/visual/phone.ts`             | 手机比哪些帧，阈值是多少                                                                           |
+| `tests/visual/phone.spec.ts`        | 手机每一帧一条测试                                                                                 |
+| `tests/visual/phone-widths.spec.ts` | 手机 360、390、430 宽下每一页没有横向滚动条、大标题不出界（不截图）                                |
+| `tests/visual/phone-copies.spec.ts` | 每屏的两份里藏起来的那一份不下载、读屏不念两遍（不截图）                                           |
+| `tests/visual/phone-mode.spec.ts`   | 767、768 两边，768 以上的手指设备、微信、「减少动态效果」：动效还是静态帧、请不请求 GSAP（不截图） |
+| `tests/visual/routes.ts`            | 浏览器的请求全部从磁盘上答：站点、设计稿、字体；视频不给；站外地址拦掉                             |
+| `tests/visual/capture.ts`           | 截图前的准备，和截图本身                                                                           |
+| `tests/visual/compare.ts`           | 两张图逐像素比，出差异图。单元测试在 `compare.test.ts`，归 Vitest 跑                               |
+| `tests/visual/reporter.ts`          | 把各屏的数字汇成表                                                                                 |
+| `.github/workflows/ci.yml`          | `visual` 这个 job                                                                                  |
 
 ## 基准图是什么
 

@@ -444,6 +444,20 @@ describe('手机（P-02）：同一个场景，换手机那一圈', () => {
     expect(page.middle()).toBe(ACME);
   });
 
+  it('竖着滑：一圈不动，交给页面滚动（样式里是 touch-action: pan-y）', async () => {
+    const page = await open({ layout: 'phone' });
+    page.start(100);
+    const card = page.frontStacks[HALFMILE]!.querySelector('.ring-card')!;
+    page.pointer('pointerdown', card, 200, 400, 0);
+    page.pointer('pointermove', page.window, 203, 440, 10);
+    page.pointer('pointermove', page.window, 120, 520, 20);
+    page.pointer('pointerup', page.window, 120, 520, 30);
+
+    expect(page.ring.classList.contains('dragging')).toBe(false);
+    page.advanceTo(1000);
+    expect(page.middle()).toBe(HALFMILE);
+  });
+
   it('退回静态帧：样式、说明、藏着的四叠、小圆点都原样放回，暂停键拿掉', async () => {
     const page = await open({ layout: 'phone' });
     page.start(first + 2 * PERIOD + move + 20);

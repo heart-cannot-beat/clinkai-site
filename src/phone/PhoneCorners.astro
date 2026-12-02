@@ -132,25 +132,18 @@ const contacts = menuContactRows(CONTACT_TODO);
 </div>
 
 <script>
-  import { MENU_BUTTON_LABELS, MENU_DIALOG_LABEL } from '../data/menu';
-  import { PHONE_LAYOUT_QUERY, REDUCED_MOTION_QUERY } from '../scenes/mode';
-  import { connectPhoneCorners, PHONE_CORNERS_SELECTOR } from './corners';
-  import { createMenu } from './menu';
-
-  const shell = document.querySelector<HTMLElement>(PHONE_CORNERS_SELECTOR);
-  const sheet = shell?.querySelector<HTMLElement>('[data-menu-sheet]');
-  const button = shell?.querySelector<HTMLButtonElement>('[data-menu-button]');
-  if (shell && sheet && button) {
-    connectPhoneCorners(shell);
-    createMenu(
-      { shell, sheet, button },
-      {
-        labels: { ...MENU_BUTTON_LABELS, dialog: MENU_DIALOG_LABEL },
-        phone: window.matchMedia(PHONE_LAYOUT_QUERY),
-        reducedMotion: window.matchMedia(REDUCED_MOTION_QUERY),
-      },
-    );
-  }
+  // 只在手机上（767 以下）才加载角落部件和菜单的代码（start.ts）：768 以上这一块不显示，
+  // 桌面上除了这一小段什么都不下载、不跑。窗口从桌面拉窄到手机时再加载。
+  // 这里的媒体查询就是 src/scenes/mode.ts 的 PHONE_LAYOUT_QUERY（写成字面量，免得桌面上多下载一个文件；
+  // tests/phone-menu.test.ts 会比对）
+  const phone = window.matchMedia('(max-width: 767px)');
+  const start = () => {
+    if (!phone.matches) return;
+    phone.removeEventListener?.('change', start);
+    void import('./start').then(({ startPhoneCorners }) => startPhoneCorners());
+  };
+  start();
+  phone.addEventListener?.('change', start);
 </script>
 
 <style>

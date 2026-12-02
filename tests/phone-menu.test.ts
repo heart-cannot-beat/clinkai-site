@@ -12,6 +12,8 @@ import {
   menuContactRows,
 } from '../src/data/menu';
 import { NAV_ITEMS } from '../src/data/site';
+import { PHONE_LAYOUT_QUERY } from '../src/scenes/mode';
+import phoneCornersSource from '../src/phone/PhoneCorners.astro?raw';
 import NotFoundPage from '../src/pages/404.astro';
 import AboutPage from '../src/pages/about.astro';
 import ContactPage from '../src/pages/contact.astro';
@@ -162,5 +164,14 @@ describe('每个正式页面都有、只有一个', () => {
   it('部件陈列、示例图片这类开发用的页面没有', () => {
     expect(page('parts')).not.toContain('data-phone-corners');
     expect(page('media')).not.toContain('data-phone-corners');
+  });
+});
+
+describe('桌面上不加载', () => {
+  it('角落部件的脚本只在手机上加载代码：媒体查询和 src/scenes/mode.ts 的 PHONE_LAYOUT_QUERY 一样', () => {
+    expect(phoneCornersSource).toContain(
+      `window.matchMedia('${PHONE_LAYOUT_QUERY}')`,
+    );
+    expect(phoneCornersSource).toContain("import('./start')");
   });
 });
