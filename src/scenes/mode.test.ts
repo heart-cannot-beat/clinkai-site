@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { sceneBootScript } from './boot';
 import {
+  PHONE_LAYOUT_QUERY,
+  resolveSceneLayout,
   resolveSceneMode,
   SCENE_COVER_PROPERTY,
   SCENE_MODE_ATTRIBUTE,
   SCENE_SCALE_PROPERTY,
   STATIC_QUERY,
+  type SceneLayout,
   type SceneMode,
 } from './mode';
 import {
@@ -30,24 +33,56 @@ const runtimeMode = (device: FakeDevice) =>
 const bootMode = (device: FakeDevice) =>
   runBootScript(device).root.getAttribute(SCENE_MODE_ATTRIBUTE);
 
-const CASES: [string, FakeDevice, SceneMode][] = [
-  ['桌面浏览器', DESKTOP, 'motion'],
-  ['桌面，窗口正好 768 宽', { ...DESKTOP, width: 768 }, 'motion'],
+// 排法：767 以下是手机（design/README.md「手机上的通用规则」第 1 条）
+const layout = (device: FakeDevice) =>
+  resolveSceneLayout(matchesQuery(PHONE_LAYOUT_QUERY, device));
+
+// design/motion.md「通用规则」12-02 改过的两条：767 以下按「手机版」动；768 以上的手指设备、
+// 微信（不管多宽）、「减少动态效果」显示静态帧
+const CASES: [string, FakeDevice, SceneMode, SceneLayout][] = [
+  ['桌面浏览器', DESKTOP, 'motion', 'desktop'],
+  ['桌面，窗口正好 768 宽', { ...DESKTOP, width: 768 }, 'motion', 'desktop'],
   [
     '桌面，系统开了「减少动态效果」',
     { ...DESKTOP, reducedMotion: true },
     'static',
+    'desktop',
   ],
-  ['桌面，窗口拉窄到 767', { ...DESKTOP, width: 767 }, 'static'],
-  ['手机竖屏', PHONE, 'static'],
-  ['手机横屏', { ...PHONE, width: 844, height: 390 }, 'static'],
-  ['平板', TABLET, 'static'],
+  [
+    '桌面，窗口拉窄到 767：按手机动',
+    { ...DESKTOP, width: 767 },
+    'motion',
+    'phone',
+  ],
+  ['手机竖屏：按手机动', PHONE, 'motion', 'phone'],
+  ['360 宽的手机', { ...PHONE, width: 360, height: 780 }, 'motion', 'phone'],
+  [
+    '手机竖屏，系统开了「减少动态效果」',
+    { ...PHONE, reducedMotion: true },
+    'static',
+    'phone',
+  ],
+  [
+    '手机横屏（844 宽，手指操作）：桌面的画布、静态帧',
+    { ...PHONE, width: 844, height: 390 },
+    'static',
+    'desktop',
+  ],
+  ['767 宽的手指设备：按手机动', { ...PHONE, width: 767 }, 'motion', 'phone'],
+  ['768 宽的手指设备：静态帧', { ...PHONE, width: 768 }, 'static', 'desktop'],
+  ['平板', TABLET, 'static', 'desktop'],
   [
     '电脑上的微信内置浏览器',
     { ...DESKTOP, userAgent: WECHAT_WINDOWS },
     'static',
+    'desktop',
   ],
-  ['手机上的微信内置浏览器', { ...PHONE, userAgent: WECHAT_IPHONE }, 'static'],
+  [
+    '手机上的微信内置浏览器',
+    { ...PHONE, userAgent: WECHAT_IPHONE },
+    'static',
+    'phone',
+  ],
 ];
 
 describe('退路：什么时候显示静态帧', () => {
@@ -57,6 +92,10 @@ describe('退路：什么时候显示静态帧', () => {
 
   it.each(CASES)('内联脚本和运行时判断一致：%s', (_name, device, expected) => {
     expect(bootMode(device)).toBe(expected);
+  });
+
+  it.each(CASES)('排法：%s', (_name, device, _mode, expected) => {
+    expect(layout(device)).toBe(expected);
   });
 });
 

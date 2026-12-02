@@ -5,6 +5,7 @@
 // 标题下面一段中文、角落部件。
 // 数值照「关于我们」的稿子（design/screens/page-about.html），只用 tokens.css 现有的变量。
 import ScreenCorners from '../components/ScreenCorners.astro';
+import type { PhoneCurrent } from '../phone/PhoneCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import BaseLayout from './BaseLayout.astro';
 
@@ -18,6 +19,8 @@ interface Props {
   period?: boolean;
   /** 标题下面的那段话 */
   lead: string;
+  /** 当前页：手机上展开的菜单里对应的那一项加 aria-current（隐私说明页） */
+  current?: PhoneCurrent;
 }
 
 const {
@@ -27,12 +30,18 @@ const {
   heading,
   period = true,
   lead,
+  current,
 } = Astro.props;
 // 右栏有内容（默认插槽）时分两栏，没有时只有左栏
 const wide = Astro.slots.has('default');
 ---
 
-<BaseLayout title={title} description={description} noindex={noindex}>
+<BaseLayout
+  title={title}
+  description={description}
+  noindex={noindex}
+  menu={{ current }}
+>
   <div class="text-page">
     <SiteHeader />
     <main class:list={['text-main', wide && 'two-columns']}>

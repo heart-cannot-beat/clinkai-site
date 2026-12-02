@@ -122,6 +122,8 @@ function matchesFeature(feature: string, device: FakeDevice): boolean {
   }
   const maxWidth = /^\(max-width: (\d+)px\)$/.exec(feature);
   if (maxWidth) return device.width <= Number(maxWidth[1]);
+  const minWidth = /^\(min-width: (\d+)px\)$/.exec(feature);
+  if (minWidth) return device.width >= Number(minWidth[1]);
   throw new Error(`假设备不认识这条媒体查询：${feature}`);
 }
 

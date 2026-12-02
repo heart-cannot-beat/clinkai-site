@@ -1,0 +1,434 @@
+---
+// 手机上（767 以下）整页一个的角落部件和展开的菜单（P-02）。
+// - 左下角圆点、右下角菜单按钮固定在屏幕角落，离边 20（design/README.md「手机上的通用规则」第 3 条）。
+//   深色屏上圆点换成纸色；正在播的屏露在屏幕上时圆点右边有暂停键（src/phone/corners.ts）。
+// - 菜单按钮打开展开的菜单（D-12）：画面 design/screens-mobile/menu.html，文字 src/data/menu.ts，
+//   开关、焦点、Esc、锁住页面滚动照 design/motion.md「手机版 · 展开的菜单」（src/phone/menu.ts）。
+// 768 以上整块不显示（桌面每屏有自己的角落部件，桌面的菜单这一单不接）。
+// 放在 <body> 的最后（BaseLayout 的 menu）：菜单打开时页面别的部分加 inert。
+import { CONTACT_TODO } from '../data/contact';
+import {
+  MENU_BUTTON_LABELS,
+  MENU_CTA,
+  MENU_NAV_LABEL,
+  MENU_PRIVACY,
+  MENU_ROW_ARROW,
+  MENU_ROWS,
+  menuContactRows,
+} from '../data/menu';
+import { HOME_HREF, LOGO_LABEL, LOGO_TEXT, type NavKey } from '../data/site';
+
+export type PhoneCurrent = NavKey | 'contact' | 'privacy';
+
+interface Props {
+  /** 当前所在的页面：菜单里那一行加下划线（aria-current="page"） */
+  current?: PhoneCurrent;
+}
+
+const { current } = Astro.props;
+const pageCurrent = (key: PhoneCurrent) =>
+  current === key ? 'page' : undefined;
+const contacts = menuContactRows(CONTACT_TODO);
+---
+
+<div class="phone-corners" data-phone-corners data-tone="ink">
+  <div class="menu-sheet" id="site-menu" data-menu-sheet hidden>
+    <div class="menu-page">
+      <div class="menu-head">
+        <a class="menu-logo" href={HOME_HREF} aria-label={LOGO_LABEL}>
+          <span>{LOGO_TEXT}</span>
+          <span class="menu-logo-dot" aria-hidden="true"></span>
+        </a>
+      </div>
+      <nav class="menu-nav" aria-label={MENU_NAV_LABEL}>
+        <ul class="menu-rows">
+          {MENU_ROWS.map((row, index) => (
+            <li class="menu-row" style={`--i: ${index}`}>
+              <a
+                class="menu-link"
+                href={row.href}
+                aria-current={pageCurrent(row.key)}
+                data-menu-first={index === 0 ? '' : undefined}
+              >
+                <span class="menu-no">{row.no}</span>
+                <span class="menu-label">{row.label}</span>
+                <span class="menu-arrow" aria-hidden="true">
+                  {MENU_ROW_ARROW}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a
+          class="menu-cta"
+          href={MENU_CTA.href}
+          aria-current={pageCurrent('contact')}
+          style={`--i: ${MENU_ROWS.length}`}
+        >
+          {MENU_CTA.label}
+          <span aria-hidden="true">{MENU_CTA.arrow}</span>
+        </a>
+      </nav>
+      {contacts.length > 0 && (
+        <dl class="menu-contacts">
+          {contacts.map((row) => (
+            <div class="menu-contact">
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <a
+        class="menu-privacy"
+        href={MENU_PRIVACY.href}
+        aria-current={pageCurrent('privacy')}
+      >
+        {MENU_PRIVACY.label}
+      </a>
+    </div>
+  </div>
+
+  {/* 圆点：静态时就是一个点；动效开着、这一页有会响的屏时，场景把它换成声音开关（src/phone/corners.ts） */}
+  <span class="phone-dot" aria-hidden="true" data-phone-dot></span>
+  {/* 暂停键放这里，哪一屏在圆点底下就露出哪一屏的 */}
+  <div class="phone-keys" data-phone-keys></div>
+
+  <button
+    type="button"
+    class="phone-menu-button"
+    aria-label={MENU_BUTTON_LABELS.open}
+    aria-expanded="false"
+    aria-controls="site-menu"
+    data-menu-button
+  >
+    <svg
+      class="icon-open"
+      width="18"
+      height="12"
+      viewBox="0 0 18 12"
+      aria-hidden="true"
+    >
+      <path
+        d="M0 1h18M0 6h18M0 11h18"
+        stroke="currentColor"
+        stroke-width="1.4"
+      ></path>
+    </svg>
+    <svg
+      class="icon-close"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+    >
+      <path
+        d="M2 2l12 12M14 2L2 14"
+        stroke="currentColor"
+        stroke-width="1.4"
+      ></path>
+    </svg>
+  </button>
+</div>
+
+<script>
+  import { MENU_BUTTON_LABELS, MENU_DIALOG_LABEL } from '../data/menu';
+  import { PHONE_LAYOUT_QUERY, REDUCED_MOTION_QUERY } from '../scenes/mode';
+  import { connectPhoneCorners, PHONE_CORNERS_SELECTOR } from './corners';
+  import { createMenu } from './menu';
+
+  const shell = document.querySelector<HTMLElement>(PHONE_CORNERS_SELECTOR);
+  const sheet = shell?.querySelector<HTMLElement>('[data-menu-sheet]');
+  const button = shell?.querySelector<HTMLButtonElement>('[data-menu-button]');
+  if (shell && sheet && button) {
+    connectPhoneCorners(shell);
+    createMenu(
+      { shell, sheet, button },
+      {
+        labels: { ...MENU_BUTTON_LABELS, dialog: MENU_DIALOG_LABEL },
+        phone: window.matchMedia(PHONE_LAYOUT_QUERY),
+        reducedMotion: window.matchMedia(REDUCED_MOTION_QUERY),
+      },
+    );
+  }
+</script>
+
+<style>
+  /* 768 以上不显示：桌面每屏有自己的圆点和菜单按钮 */
+  .phone-corners {
+    color: var(--ink);
+  }
+
+  .phone-corners[data-tone='paper'] {
+    color: var(--paper);
+  }
+
+  /* 菜单开着时盖在纸色上，圆点是墨色 */
+  .phone-corners[data-menu-open] {
+    color: var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .phone-corners {
+      display: none;
+    }
+  }
+
+  /* ---------- 圆点、暂停键、声音开关、菜单按钮：固定在屏幕角落 ---------- */
+  .phone-dot {
+    position: fixed;
+    left: var(--m-page-margin);
+    bottom: 37px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+    z-index: 91;
+  }
+
+  /* 声音开关（src/scenes/sound.ts 建的按钮）：中心和圆点重合，可点 44×44，颜色跟着这一层 */
+  .phone-corners :global(.sound-toggle) {
+    position: fixed;
+    left: calc(var(--m-page-margin) + 5px - var(--tap-min) / 2);
+    bottom: calc(37px + 5px - var(--tap-min) / 2);
+    color: inherit;
+    z-index: 91;
+  }
+
+  /* 暂停键：在圆点右边，两个的中心隔 44px，和桌面一样 */
+  .phone-corners :global(.pause-key) {
+    position: fixed;
+    left: calc(var(--m-page-margin) + 5px + var(--tap-min) / 2);
+    bottom: calc(37px + 5px - var(--tap-min) / 2);
+    color: inherit;
+    z-index: 91;
+  }
+
+  /* 菜单开着时只留圆点和关闭按钮（screens-mobile/menu.html） */
+  .phone-corners[data-menu-open] :global(.pause-key),
+  .phone-corners[data-menu-open] :global(.sound-toggle) {
+    visibility: hidden;
+  }
+
+  .phone-menu-button {
+    position: fixed;
+    right: var(--m-page-margin);
+    bottom: 20px;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    padding: 0;
+    border-radius: var(--radius-menu);
+    border: 1px solid rgba(28, 28, 27, 0.25);
+    background: var(--paper-button);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 92;
+  }
+
+  /* 深色屏上按钮还是浅色的，焦点框用墨色才看得见（Issue #49 的做法） */
+  .phone-menu-button:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .icon-close,
+  .phone-menu-button[aria-expanded='true'] .icon-open {
+    display: none;
+  }
+
+  .phone-menu-button[aria-expanded='true'] .icon-close {
+    display: block;
+  }
+
+  /* ---------- 展开的菜单（screens-mobile/menu.html） ---------- */
+  .menu-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .menu-sheet[hidden] {
+    display: none;
+  }
+
+  .phone-corners[data-menu-open] .menu-sheet {
+    opacity: 1;
+    transition-duration: 200ms;
+  }
+
+  /* 稿子是 844 高画的；比这矮的屏幕上菜单自己能往下滚，隐私说明不会压到角落的按钮上 */
+  .menu-page {
+    position: relative;
+    min-height: max(100%, 760px);
+  }
+
+  /* 页头那一行：离顶 14、高 44，只有标志（菜单开着时没有「预约沟通」胶囊） */
+  .menu-head {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: var(--m-header-top);
+    height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .menu-logo {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    font-size: var(--m-text-logo);
+    letter-spacing: -0.01em;
+  }
+
+  .menu-logo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .menu-nav {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: 112px;
+  }
+
+  .menu-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .menu-row {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .menu-link {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 84px;
+  }
+
+  .menu-no {
+    width: 22px;
+    font-size: var(--m-text-label);
+    color: var(--muted);
+  }
+
+  .menu-label {
+    flex: 1;
+    font-size: var(--m-menu-item);
+    letter-spacing: 0.01em;
+  }
+
+  .menu-link[aria-current='page'] .menu-label {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 8px;
+  }
+
+  .menu-arrow {
+    font-size: 20px;
+  }
+
+  .menu-cta {
+    margin-top: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 17px;
+  }
+
+  /* 墨色实心、纸色字的按钮：焦点框换成墨色（Issue #49） */
+  .menu-cta:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  /* 打开时三行导航和下面的按钮依次往上 8px 淡入，每个隔 40ms */
+  .phone-corners[data-menu-open] .menu-row,
+  .phone-corners[data-menu-open] .menu-cta {
+    animation: menu-rise 200ms ease both;
+    animation-delay: calc(var(--i) * 40ms);
+  }
+
+  @keyframes menu-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .menu-contacts {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: 560px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: var(--m-text-small);
+  }
+
+  .menu-contact {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .menu-contact dt {
+    width: 40px;
+    color: var(--muted);
+  }
+
+  .menu-contact dd {
+    margin: 0;
+  }
+
+  .menu-privacy {
+    position: absolute;
+    left: var(--m-page-margin);
+    top: 650px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: var(--m-text-nav);
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* 「减少动态效果」：没有过渡，直接出现、消失 */
+  @media (prefers-reduced-motion: reduce) {
+    .menu-sheet {
+      transition: none;
+    }
+
+    .phone-corners[data-menu-open] .menu-row,
+    .phone-corners[data-menu-open] .menu-cta {
+      animation: none;
+    }
+  }
+</style>

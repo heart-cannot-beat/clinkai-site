@@ -5,9 +5,11 @@
 //
 // 默认是静态帧：外层和里面那层都只是普通的块，里面的内容照原样排，占一屏的位置。
 // 只有 <html> 上记着 data-scene-mode="motion" 时，外层才撑高、里面那层才固定。
-// 手机、微信内置浏览器、「减少动态效果」、没开脚本、GSAP 没加载成功，都落在静态帧上。
+// 微信内置浏览器、「减少动态效果」、768 以上的平板、没开脚本、GSAP 没加载成功，都落在静态帧上。
+// 手机（767 以下，P-02）照 motion.md「手机版」：有的屏照桌面动，有的换成按时间自己播，有的不动（phone）。
 import { sceneBootScript } from './boot';
 import { sceneLoaders } from './registry';
+import type { ScenePhone } from './runtime';
 
 interface Props {
   /** 场景名，对应 src/ 下的 <name>.scene.ts */
@@ -20,9 +22,15 @@ interface Props {
    * 这种屏不需要滚动的余地，length 可以是 1：外层就是一个屏高（产品页第 2、3 屏，#56）
    */
   clock?: boolean;
+  /**
+   * 手机上（767 以下）这一屏怎么办（P-02，design/motion.md「手机版」）：
+   * same（默认）和桌面同一种、同样多的屏高；clock 换成按时间自己播、一个屏高（场景模块要有 phone 导出）；
+   * still 不动，就是静态帧那一帧，占一屏
+   */
+  phone?: ScenePhone;
 }
 
-const { name, length, clock = false } = Astro.props;
+const { name, length, clock = false, phone = 'same' } = Astro.props;
 
 if (!sceneLoaders.has(name)) {
   throw new Error(`场景「${name}」没有对应的 ${name}.scene.ts`);
@@ -42,6 +50,7 @@ if (clock ? !(length >= 1) : !(length > 1)) {
   class="scene"
   data-scene={name}
   data-scene-clock={clock ? '' : undefined}
+  data-scene-phone={phone === 'same' ? undefined : phone}
   style={`--scene-length: ${length}`}
 >
   <div class="sticky" data-scene-sticky>
@@ -65,5 +74,33 @@ if (clock ? !(length >= 1) : !(length > 1)) {
     top: 0;
     height: 100vh;
     overflow: hidden;
+  }
+
+  /* 手机（767 以下）：固定层的高用 100svh，地址栏伸缩时画面不跳（motion.md「手机版 · 共用」）。
+     换成按时间自己播的屏是一个屏高；不动的屏照静态帧排，外层不撑高、里面不固定 */
+  @media (max-width: 767px) {
+    :global(:root[data-scene-mode='motion']) .scene {
+      height: calc(var(--scene-length) * 100svh);
+    }
+
+    :global(:root[data-scene-mode='motion']) .sticky {
+      height: 100svh;
+    }
+
+    :global(:root[data-scene-mode='motion']) .scene[data-scene-phone='clock'] {
+      height: 100svh;
+    }
+
+    :global(:root[data-scene-mode='motion']) .scene[data-scene-phone='still'] {
+      height: auto;
+    }
+
+    :global(:root[data-scene-mode='motion'])
+      .scene[data-scene-phone='still']
+      > .sticky {
+      position: static;
+      height: auto;
+      overflow: visible;
+    }
   }
 </style>

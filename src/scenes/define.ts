@@ -3,6 +3,7 @@
 // 这里只引 GSAP 的类型：GSAP 本身由运行时按需加载，静态帧下不下载（见 start.ts）。
 import type { gsap } from 'gsap';
 import type { SceneClock } from './clock';
+import type { SceneLayout } from './mode';
 
 export type Gsap = typeof gsap;
 export type SceneTimeline = gsap.core.Timeline;
@@ -10,6 +11,11 @@ export type SceneTimeline = gsap.core.Timeline;
 export interface SceneContext {
   /** 这一屏固定在屏幕上的那一层（position: sticky）。要动的元素都从它往下找 */
   sticky: HTMLElement;
+  /**
+   * 按哪一套排：phone 是窗口 767 以下（design/screens-mobile/，按 motion.md「手机版」动），
+   * desktop 是 1440 的画布。窗口跨过 767/768 时运行时会拆掉重建，场景模块不用自己听
+   */
+  layout: SceneLayout;
   gsap: Gsap;
   /**
    * 这一屏的时间线，已经绑到滚动进度上，总长是 1：
@@ -45,6 +51,8 @@ export function defineScene(build: SceneBuild): SceneBuild {
 export interface ClockSceneContext {
   /** 这一屏固定在屏幕上的那一层（position: sticky）。要动的元素都从它往下找 */
   sticky: HTMLElement;
+  /** 按哪一套排，同 SceneContext.layout */
+  layout: SceneLayout;
   /**
    * 这一屏自己的钟（src/scenes/clock.ts）：固定层六成进了视口才开始走，
    * 不在视口里、页面不可见、按了暂停时停住。画面按 clock.onFrame 给的时间画

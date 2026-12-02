@@ -6,6 +6,7 @@
 import '@fontsource/inter-tight/400.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import PhoneCorners, { type PhoneCurrent } from '../phone/PhoneCorners.astro';
 import { canonicalPath, canonicalUrl } from '../seo/meta';
 import {
   absoluteUrl,
@@ -24,12 +25,18 @@ interface Props {
   description?: string;
   /** 不希望被搜索引擎收录的页面（比如部件陈列页）设为 true：不进站点地图，robots.txt 里也不让抓 */
   noindex?: boolean;
+  /**
+   * 手机上（767 以下）整页一个的角落部件和展开的菜单（P-02，src/phone/PhoneCorners.astro）。
+   * 站点的正式页面都要给（current 是当前页，菜单里那一行加下划线）；部件陈列这类开发用的页面不给
+   */
+  menu?: { current?: PhoneCurrent };
 }
 
 const {
   title,
   description = DEFAULT_DESCRIPTION,
   noindex = false,
+  menu,
 } = Astro.props;
 
 // 不收录的页面不写 canonical 和 og:url；404 页也是这一类，它没有固定的地址
@@ -71,6 +78,7 @@ const visitPath = canonicalPath(Astro.url.pathname);
   </head>
   <body data-visit-path={visitPath}>
     <slot />
+    {menu && <PhoneCorners current={menu.current} />}
   </body>
 </html>
 

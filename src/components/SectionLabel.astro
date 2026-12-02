@@ -31,4 +31,16 @@ const { as: Tag = 'p' } = Astro.props;
     border-radius: 50%;
     background: currentColor;
   }
+
+  /* 手机（design/screens-mobile/）：13px，点 7px */
+  @media (max-width: 767px) {
+    .section-label {
+      font-size: var(--m-text-nav);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+    }
+  }
 </style>

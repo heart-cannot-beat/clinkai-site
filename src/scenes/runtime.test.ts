@@ -5,8 +5,9 @@ import { gsap } from 'gsap';
 import { Window } from 'happy-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClockEnvironment } from './clock';
-import type { SceneBuild } from './define';
-import { SCENE_MODE_ATTRIBUTE, type SceneMode } from './mode';
+import { defineClockScene, type SceneBuild } from './define';
+import { SCENE_MODE_ATTRIBUTE, type SceneLayout, type SceneMode } from './mode';
+import type { SceneModule } from './registry';
 import {
   createSceneRuntime,
   type GsapBundle,
@@ -372,5 +373,193 @@ describe('出错时整页退回静态帧', () => {
     for (const scene of page.scenes) {
       expect(scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(false);
     }
+  });
+});
+
+describe('手机（767 以下，P-02）', () => {
+  // 外层带 data-scene-phone 和 data-scene-clock 的页面；模块可以有 phone 导出
+  function phonePage(options: {
+    layout: SceneLayout;
+    scenes: {
+      name: string;
+      clock?: boolean;
+      phone?: 'clock' | 'still';
+      module: SceneModule;
+    }[];
+    clockEnvironment?: ClockEnvironment;
+  }) {
+    const document = new Window().document;
+    document.body.innerHTML = options.scenes
+      .map(
+        (scene) =>
+          `<div data-scene="${scene.name}"${scene.clock ? ' data-scene-clock' : ''}${
+            scene.phone ? ` data-scene-phone="${scene.phone}"` : ''
+          }><div data-scene-sticky></div></div>`,
+      )
+      .join('');
+    const root = document.documentElement as unknown as HTMLElement;
+    let layout = options.layout;
+    let notify = () => {};
+    const loadGsap = vi.fn(realGsap);
+    const loaders = new Map(
+      options.scenes.map((scene) => [
+        scene.name,
+        vi.fn(async () => scene.module),
+      ]),
+    );
+    const report = vi.fn();
+    const runtime = createSceneRuntime({
+      root,
+      scenes: [
+        ...document.querySelectorAll('[data-scene]'),
+      ] as unknown as HTMLElement[],
+      loaders,
+      readMode: () => 'motion',
+      readLayout: () => layout,
+      watchMode: (onChange) => {
+        notify = onChange;
+      },
+      loadGsap,
+      clockEnvironment:
+        options.clockEnvironment ?? fakeClockEnvironment().environment,
+      report,
+    });
+    return {
+      runtime,
+      loadGsap,
+      loaders,
+      report,
+      mode: () => root.getAttribute(SCENE_MODE_ATTRIBUTE),
+      async switchLayout(next: SceneLayout) {
+        layout = next;
+        notify();
+        await settle();
+      },
+    };
+  }
+
+  it('phone="still" 的屏手机上不加载模块、不动；页面上剩下的都是按时间自己播的时不加载 GSAP', async () => {
+    const scroll = vi.fn();
+    const clock = vi.fn();
+    const page = phonePage({
+      layout: 'phone',
+      scenes: [
+        { name: 'ending', phone: 'still', module: { default: scroll } },
+        {
+          name: 'wall',
+          clock: true,
+          module: { default: defineClockScene(clock) },
+        },
+      ],
+    });
+
+    await page.runtime.apply();
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.mode()).toBe('motion');
+    expect(page.loaders.get('ending')).not.toHaveBeenCalled();
+    expect(scroll).not.toHaveBeenCalled();
+    expect(clock).toHaveBeenCalledWith(
+      expect.objectContaining({ layout: 'phone' }),
+    );
+    expect(page.loadGsap).not.toHaveBeenCalled();
+  });
+
+  it('phone="clock"：手机上用模块的 phone 导出，按时间自己播，不加载 GSAP；桌面上照旧绑滚动', async () => {
+    const desktop = vi.fn();
+    const phone = vi.fn();
+    const page = phonePage({
+      layout: 'phone',
+      scenes: [
+        {
+          name: 'creators',
+          phone: 'clock',
+          module: { default: desktop, phone: defineClockScene(phone) },
+        },
+      ],
+    });
+
+    await page.runtime.apply();
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(phone).toHaveBeenCalledTimes(1);
+    expect(desktop).not.toHaveBeenCalled();
+    expect(page.loadGsap).not.toHaveBeenCalled();
+
+    // 窗口拉宽到 768：拆掉手机的，按桌面重建
+    await page.switchLayout('desktop');
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(desktop).toHaveBeenCalledWith(
+      expect.objectContaining({ layout: 'desktop' }),
+    );
+    expect(page.loadGsap).toHaveBeenCalledTimes(1);
+  });
+
+  it('phone="clock" 的屏模块没有 phone 导出：整页退回静态帧，报出来', async () => {
+    const page = phonePage({
+      layout: 'phone',
+      scenes: [
+        {
+          name: 'creators',
+          phone: 'clock',
+          module: { default: vi.fn<SceneBuild>() },
+        },
+      ],
+    });
+
+    await page.runtime.apply();
+
+    expect(page.mode()).toBe('static');
+    expect(page.report).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('phone 导出'),
+      }),
+    );
+  });
+
+  it('没写 phone 的屏手机上和桌面同一种：有 phone 导出用它，没有用默认导出，layout 告诉它是手机', async () => {
+    const hero = vi.fn();
+    const wallDesktop = vi.fn();
+    const wallPhone = vi.fn();
+    const page = phonePage({
+      layout: 'phone',
+      scenes: [
+        { name: 'hero', module: { default: hero } },
+        {
+          name: 'wall',
+          clock: true,
+          module: {
+            default: defineClockScene(wallDesktop),
+            phone: defineClockScene(wallPhone),
+          },
+        },
+      ],
+    });
+
+    await page.runtime.apply();
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(hero).toHaveBeenCalledWith(
+      expect.objectContaining({ layout: 'phone' }),
+    );
+    expect(wallPhone).toHaveBeenCalledTimes(1);
+    expect(wallDesktop).not.toHaveBeenCalled();
+    expect(page.loadGsap).toHaveBeenCalledTimes(1);
+    expect(bindings).toHaveLength(1);
+  });
+
+  it('phone="still" 的屏在桌面上照常动', async () => {
+    const ending = vi.fn();
+    const page = phonePage({
+      layout: 'desktop',
+      scenes: [{ name: 'ending', phone: 'still', module: { default: ending } }],
+    });
+
+    await page.runtime.apply();
+
+    expect(ending).toHaveBeenCalledWith(
+      expect.objectContaining({ layout: 'desktop' }),
+    );
   });
 });

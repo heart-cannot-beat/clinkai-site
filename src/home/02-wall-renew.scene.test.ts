@@ -158,7 +158,7 @@ async function startAndRun(
 describe('第 2 屏接到运行时上', () => {
   it('一个场景，名字叫 02-wall-renew，外层 1.5 个屏高，按时间自己播（clock）', () => {
     expect(html).toMatch(
-      /data-scene="02-wall-renew" data-scene-clock style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,
+      /data-scene="02-wall-renew" data-scene-clock(?: data-scene-phone="[a-z]+")? style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,
     );
   });
 

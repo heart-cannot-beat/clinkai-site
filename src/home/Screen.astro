@@ -1,8 +1,12 @@
 ---
-// 首页的一屏：设计稿 1440×900 的画布。里面的东西照 design/screens/ 对应文件的那一帧，
-// 用画布上的像素绝对定位。
-// 这次只做桌面：画布按「页面宽度 ÷ 1440」整体等比缩放（--home-scale 由 index.astro 里的脚本算，
-// 没有脚本时是 1，按原尺寸显示）。手机版要等手机稿（P-02）。
+// 首页和子页面的一屏：设计稿 1440×900 的画布。里面的东西照 design/screens/ 对应文件的那一帧，
+// 用画布上的像素绝对定位。768 以上画布按「页面宽度 ÷ 1440」整体等比缩放（--home-scale 由 scale.ts 的
+// 内联脚本算，没有脚本时是 1，按原尺寸显示）。
+//
+// 手机（767 以下，P-02）：照 design/screens-mobile/ 对应的那一帧，画布就是窗口那么宽、一个屏高（100svh），
+// 不缩放。手机和桌面的画面差得多，每屏各写一份：画布里带 data-phone 的子元素手机上才显示，
+// 其余的手机上不显示（display: none，不加载延迟加载的图，读屏也不念）；
+// data-phone="only" 的只在手机上显示，data-phone="both" 的两边都显示（页头、SCROLL 这类自己带手机样式的部件）。
 interface Props {
   /** design/screens/ 里对应的文件名，如 01-hero */
   name: string;
@@ -15,9 +19,25 @@ interface Props {
    * 铺到画布外面，由固定层裁（src/wall/WallCover.astro）。静态帧下照样裁
    */
   bleed?: boolean;
+  /**
+   * 手机上圆点（整页一个，固定在左下角）在这一屏上时是什么颜色。默认跟着 text：深色屏上是纸色。
+   * 版本墙是深色底，但圆点压在纸色的计数块上，所以是墨色
+   */
+  phoneTone?: 'ink' | 'paper';
+  /**
+   * 手机上这一屏比一个屏高长、内容正常往下排（关于我们、预约沟通，README「手机上的通用规则」第 6 条）。
+   * 默认是一个屏高
+   */
+  phoneFlow?: boolean;
 }
 
-const { name, background = 'paper', text = 'ink' } = Astro.props;
+const {
+  name,
+  background = 'paper',
+  text = 'ink',
+  phoneTone = text,
+  phoneFlow = false,
+} = Astro.props;
 const hasBackdrop = Astro.slots.has('backdrop');
 ---
 
@@ -25,6 +45,8 @@ const hasBackdrop = Astro.slots.has('backdrop');
   class:list={['screen', `bg-${background}`, `text-${text}`]}
   data-screen={name}
   data-bleed={Astro.props.bleed ? '' : undefined}
+  data-screen-tone={phoneTone}
+  data-phone-flow={phoneFlow ? '' : undefined}
 >
   <div class:list={['canvas', { 'has-backdrop': hasBackdrop }]}>
     {hasBackdrop && (
@@ -146,5 +168,59 @@ const hasBackdrop = Astro.slots.has('backdrop');
     > .screen[data-bleed]
     > .canvas {
     overflow: visible;
+  }
+
+  /* ---------- 手机（767 以下，P-02） ----------
+     一屏就是窗口那么宽、一个屏高（100svh，地址栏伸缩时不跳），画布不缩放；动效模式下放进固定层也一样。
+     画布里只显示带 data-phone 的东西（见文件开头） */
+  @media (max-width: 767px) {
+    .screen,
+    :global(:root[data-scene-mode='motion'] [data-scene-sticky]) > .screen {
+      height: 100svh;
+    }
+
+    .canvas,
+    :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+      > .screen
+      > .canvas {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      transform: none;
+    }
+
+    /* 手机稿里画布始终裁边（版本墙、达人屏的格子铺出屏幕，由画布裁） */
+    :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+      > .screen
+      > .has-backdrop,
+    :global(:root[data-scene-mode='motion'] [data-scene-sticky])
+      > .screen[data-bleed]
+      > .canvas {
+      overflow: hidden;
+    }
+
+    /* 比一屏长的页：内容往下排，至少一个屏高 */
+    .screen[data-phone-flow] {
+      height: auto;
+      min-height: 100svh;
+    }
+
+    .screen[data-phone-flow] > .canvas {
+      height: auto;
+      min-height: 100svh;
+    }
+
+    .canvas > :global(:not([data-phone])) {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .canvas > :global([data-phone='only']) {
+      display: none !important;
+    }
   }
 </style>

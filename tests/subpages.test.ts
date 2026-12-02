@@ -28,6 +28,7 @@ import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
 import { RING_PLACES } from '../src/products/ads-ring';
+import { withoutPhoneCorners } from './phone-helpers';
 import {
   DECK_CREATORS,
   DECK_PLACES,
@@ -327,7 +328,8 @@ describe('我们的产品：一页三屏', () => {
   });
 
   it('角落部件照设计稿：SCROLL 只在第 1 屏，菜单按钮每屏一个、只有第 1 屏的进 Tab 顺序', () => {
-    const buttons = productsPage.match(/<button\b[^>]*>/g) ?? [];
+    const buttons =
+      withoutPhoneCorners(productsPage).match(/<button\b[^>]*>/g) ?? [];
 
     expect(buttons).toHaveLength(3);
     expect(buttons.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(
@@ -957,7 +959,9 @@ describe('关于我们', () => {
   it('角落部件：有圆点和菜单按钮，没有 SCROLL；这一页没有图', () => {
     expect(aboutPage).toContain('sound-dot');
     expect(
-      aboutPage.match(/<button\b[^>]*aria-label="打开菜单"/g),
+      withoutPhoneCorners(aboutPage).match(
+        /<button\b[^>]*aria-label="打开菜单"/g,
+      ),
     ).toHaveLength(1);
     expect(aboutPage).not.toContain('SCROLL');
     expect(aboutPage).not.toMatch(/<img\b/);
@@ -1059,7 +1063,9 @@ describe('增长服务（W-05，#83）', () => {
     expect(servicesPage).not.toContain('SCROLL');
     expect(servicesPage).toContain('sound-dot');
     expect(
-      servicesPage.match(/<button\b[^>]*aria-label="打开菜单"/g),
+      withoutPhoneCorners(servicesPage).match(
+        /<button\b[^>]*aria-label="打开菜单"/g,
+      ),
     ).toHaveLength(1);
     expect(servicesPage).not.toMatch(/<(img|video|picture)\b/);
   });

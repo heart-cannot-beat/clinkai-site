@@ -6,6 +6,10 @@ import { SERVICES_DESCRIPTION, SERVICES_TITLE } from '../data/services';
 import ServicesScreen from '../services/ServicesScreen.astro';
 ---
 
-<CanvasLayout title={SERVICES_TITLE} description={SERVICES_DESCRIPTION}>
+<CanvasLayout
+  title={SERVICES_TITLE}
+  description={SERVICES_DESCRIPTION}
+  current="services"
+>
   <ServicesScreen />
 </CanvasLayout>

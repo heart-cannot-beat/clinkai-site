@@ -32,6 +32,11 @@ export interface PauseKeyOptions {
    * 左下角是计数块，圆点右边就是计数块的大数字，所以放进计数块（design/README.md 第 14 条原来提的就是这里）
    */
   inside?: HTMLElement;
+  /**
+   * 自己决定按钮放在哪（手机上整页一个的角落部件，src/phone/corners.ts，P-02）。
+   * 给了它，inside 和「放在圆点后面」都不管
+   */
+  mount?(button: HTMLButtonElement): void;
 }
 
 /**
@@ -43,7 +48,7 @@ export function mountPauseKey(
   dot: HTMLElement,
   target: Pausable,
   labels: PauseLabels,
-  { onChange = () => {}, inside }: PauseKeyOptions = {},
+  { onChange = () => {}, inside, mount }: PauseKeyOptions = {},
 ): () => void {
   const document = dot.ownerDocument;
   const button = document.createElement('button');
@@ -69,7 +74,9 @@ export function mountPauseKey(
     onChange();
   });
 
-  if (inside) {
+  if (mount) {
+    mount(button);
+  } else if (inside) {
     button.dataset.place = 'inside';
     inside.append(button);
   } else {
