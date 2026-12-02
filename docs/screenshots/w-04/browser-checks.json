@@ -4,43 +4,19 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       },
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       },
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       },
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -51,33 +27,15 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       },
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       },
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -88,13 +46,7 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -105,13 +57,7 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -122,13 +68,7 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -139,13 +79,7 @@
     "headers": [
       {
         "text": "CLINKAI增长服务 ↗我们的产品 ↗关于我们 ↗预约沟通→",
-        "hrefs": [
-          "/",
-          "/#services",
-          "/products/",
-          "/about/",
-          "/contact/"
-        ]
+        "hrefs": ["/", "/#services", "/products/", "/about/", "/contact/"]
       }
     ],
     "workLinks": 0,
@@ -161,9 +95,6 @@
     ]
   },
   "phone-contact": {
-    "visibleNav": [
-      "CLINKAI",
-      "预约沟通→"
-    ]
+    "visibleNav": ["CLINKAI", "预约沟通→"]
   }
 }
