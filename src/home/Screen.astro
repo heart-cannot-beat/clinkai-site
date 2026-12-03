@@ -29,6 +29,11 @@ interface Props {
    * 默认是一个屏高
    */
   phoneFlow?: boolean;
+  /**
+   * 手机上这一屏多高（P-02b，src/styles/short.css 的 --phone-screen）。默认一个屏高、但不矮于 664；
+   * 产品页第 1 屏、增长服务是 max(100svh, 内容的底 + 96)：屏幕放不下时这一屏变长
+   */
+  phoneHeight?: string;
 }
 
 const {
@@ -37,6 +42,7 @@ const {
   text = 'ink',
   phoneTone = text,
   phoneFlow = false,
+  phoneHeight,
 } = Astro.props;
 const hasBackdrop = Astro.slots.has('backdrop');
 ---
@@ -47,6 +53,7 @@ const hasBackdrop = Astro.slots.has('backdrop');
   data-bleed={Astro.props.bleed ? '' : undefined}
   data-screen-tone={phoneTone}
   data-phone-flow={phoneFlow ? '' : undefined}
+  style={phoneHeight ? `--phone-screen: ${phoneHeight}` : undefined}
 >
   <div class:list={['canvas', { 'has-backdrop': hasBackdrop }]}>
     {hasBackdrop && (
@@ -172,11 +179,12 @@ const hasBackdrop = Astro.slots.has('backdrop');
 
   /* ---------- 手机（767 以下，P-02） ----------
      一屏就是窗口那么宽、一个屏高（100svh，地址栏伸缩时不跳），画布不缩放；动效模式下放进固定层也一样。
-     画布里只显示带 data-phone 的东西（见文件开头） */
+     画布里只显示带 data-phone 的东西（见文件开头）。
+     一个屏高是 --phone-screen（P-02b，src/styles/short.css）：比 664 矮的屏上这一屏是 664 高 */
   @media (max-width: 767px) {
     .screen,
     :global(:root[data-scene-mode='motion'] [data-scene-sticky]) > .screen {
-      height: 100svh;
+      height: var(--phone-screen);
     }
 
     .canvas,

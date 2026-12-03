@@ -20,7 +20,8 @@ import PhoneTitle from '../phone/PhoneTitle.astro';
 const [FIRST_LINE, LAST_LINE] = SERVICES_HEADING;
 ---
 
-<Screen name="page-services">
+{/* 手机上内容照 844 那一帧往下排，底在 716.5；屏幕放不下时这一屏变长，内容底下留 96（P-02b，motion.md「手机版 · 矮屏」） */}
+<Screen name="page-services" phoneHeight="max(100svh, 812.5px)">
   <SiteHeader current="services" />
 
   <h1 class="title" lang="en">

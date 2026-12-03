@@ -18,12 +18,13 @@
 // 用的是手机那一份卡片（[data-phone-deck]），位置、进场、离开、字的位置按 creators-deck.ts 的 DECK_PHONE 算，
 // 「步骤加状态」那一行的字号跟着位置变；暂停键在整页一个的圆点旁边。
 import { CREATORS_DECK_LIVE_LABEL } from '../data/products';
+import { measuredShortness } from '../phone/short';
 import { defineClockScene } from '../scenes/define';
 import {
   createDeckSchedule,
   DECK_CREATORS,
   DECK_DESKTOP,
-  DECK_PHONE,
+  deckPhoneGeometry,
   DECK_PLACES,
   DECK_PREFETCH_PLACE,
   deckFrame,
@@ -115,7 +116,10 @@ function partsOf(card: HTMLElement): CardParts {
 
 export default defineClockScene(({ sticky, clock, layout }) => {
   const phone = layout === 'phone';
-  const geometry = phone ? DECK_PHONE : DECK_DESKTOP;
+  // 矮屏（P-02b）：手机那一套位置跟着屏高过渡。屏高量固定层，窗口大小变了再量、重画
+  let geometry = phone
+    ? deckPhoneGeometry(measuredShortness(sticky.clientHeight))
+    : DECK_DESKTOP;
   const deck = need(
     sticky.querySelector<HTMLElement>(
       phone ? '[data-phone-deck]' : '[data-deck]',
@@ -238,7 +242,7 @@ export default defineClockScene(({ sticky, clock, layout }) => {
   });
 
   // ---- 写到页面上 ----
-  clock.onFrame((time) => {
+  const draw = (time: number) => {
     deckFrame(schedule, time, geometry).forEach((frame, index) => {
       const part = parts[index]!;
       // 走到位置 2 时预取带货作品（钟开始走之前不预取：开场时 @meili.mornings 已经在位置 2）
@@ -286,7 +290,14 @@ export default defineClockScene(({ sticky, clock, layout }) => {
         part.shown.words = frame.words;
       }
     });
-  });
+  };
+  clock.onFrame(draw);
+  const view = sticky.ownerDocument.defaultView;
+  const remeasure = () => {
+    geometry = deckPhoneGeometry(measuredShortness(sticky.clientHeight));
+    draw(clock.time);
+  };
+  if (phone) view?.addEventListener('resize', remeasure);
 
   // ---- 读屏：动效版的说明 ----
   const stillLabel = deck.getAttribute('aria-label');
@@ -303,6 +314,7 @@ export default defineClockScene(({ sticky, clock, layout }) => {
 
   // 退回静态帧：放进来的四张和放进卡片的另一个画面拿掉，视频停下，静态帧那四张的样式、字放回去
   return () => {
+    view?.removeEventListener('resize', remeasure);
     unmountControls();
     restoreAttribute(deck, 'aria-label', stillLabel);
     added.forEach((card) => card.remove());

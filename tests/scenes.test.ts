@@ -164,9 +164,9 @@ describe('首页', () => {
     home = await container.renderToString(IndexPage);
   });
 
-  it('首屏接入了场景 01-hero（M-02），外层 7.2 个屏高（小样是 720vh）', () => {
+  it('首屏接入了场景 01-hero（M-02），外层 7.2 个屏高（小样是 720vh）；手机上一屏就是一个屏高（P-02b）', () => {
     expect(home).toMatch(
-      /data-scene="01-hero"[^>]*style="--scene-length: 7\.2"[\s\S]*data-scene-sticky[\s\S]*data-screen="01-hero"/,
+      /data-scene="01-hero"[^>]*style="--scene-length: 7\.2; --phone-screen: 100svh"[\s\S]*data-scene-sticky[\s\S]*data-screen="01-hero"/,
     );
     expect(home).toContain(sceneBootScript);
   });

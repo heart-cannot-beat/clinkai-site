@@ -10,6 +10,7 @@
 // layout="phone"（P-02）：手机那一份的卡片，位置、大小、字号照 design/screens-mobile/page-products-creators.html
 // （creators-deck.ts 的 DECK_PHONE_PLACES、deckPhoneTagBox），图按手机上最大的卡片挑尺寸。
 import StatusTag from '../components/StatusTag.astro';
+import { shortCss } from '../phone/short';
 import CreatorShot from './CreatorShot.astro';
 import {
   DECK_CREATORS,
@@ -21,6 +22,7 @@ import {
   deckCardHeight,
   deckCardStyle,
   deckPhoneCardStyle,
+  deckPhoneGeometry,
   deckPhoneTagBox,
   deckShotOffsets,
   deckShotTransform,
@@ -47,10 +49,42 @@ const style = phone
 const words = places[place ?? 0]!;
 const tag = phone ? deckPhoneTagBox(place ?? 0) : deckTagBox(place ?? 0);
 const stepSize = phone ? DECK_PHONE_PLACES[place ?? 0]!.stepFs : undefined;
+
+// 手机矮屏（P-02b）：静态帧的位置、大小、字号在 844 那一帧和 664 那一帧（u = 1）之间跟着 --short-u 过渡，
+// 844 高时和 P-02 一字不差。桌面照旧写数
+const pose = place === null ? DECK_PHONE_ENTER : places[place]!;
+const short = phone ? deckPhoneGeometry(1) : null;
+const shortPose = short
+  ? place === null
+    ? short.enter
+    : short.places[place]!
+  : null;
+const shortStyle = shortPose ? deckPhoneCardStyle(shortPose) : null;
+const shortTag = short ? short.tagBox(place ?? 0) : null;
+const px = (value: string) => Number.parseFloat(value);
+const width = shortStyle
+  ? shortCss(px(style.width), px(shortStyle.width))
+  : style.width;
+const height = shortStyle
+  ? shortCss(px(style.height), px(shortStyle.height))
+  : style.height;
+const transform = shortPose
+  ? `translate(${shortCss(pose.x, shortPose.x)},${shortCss(pose.y, shortPose.y)}) rotate(${pose.turn}deg)`
+  : style.transform;
+const tagLeft = shortTag ? shortCss(tag.left, shortTag.left) : `${tag.left}px`;
+const tagTop = shortTag ? shortCss(tag.top, shortTag.top) : `${tag.top}px`;
+const handleSize = shortTag
+  ? shortCss(tag.fontSize, shortTag.fontSize)
+  : `${tag.fontSize}px`;
+const rowSize =
+  stepSize !== undefined && shortTag?.stepSize !== undefined
+    ? shortCss(stepSize, shortTag.stepSize)
+    : undefined;
+
 const cardStyle = [
-  `width: ${style.width}`,
-  `height: ${style.height}`,
-  `transform: ${style.transform}`,
+  `width: ${width}`,
+  `height: ${height}`,
+  `transform: ${transform}`,
   `filter: ${style.filter}`,
   place === null ? 'opacity: 0' : '',
   `z-index: ${place === null ? 0 : place + 1}`,
@@ -97,20 +131,20 @@ const [shown, later] =
   <span class="shade bottom"></span>
   <span
     class="card-tag"
-    style={`left: ${tag.left}px; top: ${tag.top}px`}
+    style={`left: ${tagLeft}; top: ${tagTop}`}
     data-deck-tag
   >
     <span
       class="handle"
       lang="en"
-      style={`font-size: ${tag.fontSize}px`}
+      style={`font-size: ${handleSize}`}
       data-deck-handle
     >
       {handle}
     </span>
     <span
       class="row"
-      style={stepSize ? `font-size: ${stepSize}px` : undefined}
+      style={rowSize ? `font-size: ${rowSize}` : undefined}
       data-deck-row
     >
       <span data-deck-step>{words.step}</span>

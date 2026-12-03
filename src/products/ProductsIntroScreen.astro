@@ -27,7 +27,8 @@ const TOOLS = [
 ];
 ---
 
-<Screen name="page-products">
+{/* 手机上内容照 844 那一帧往下排，底在 707；屏幕放不下时这一屏变长，内容底下留 96（P-02b，motion.md「手机版 · 矮屏」） */}
+<Screen name="page-products" phoneHeight="max(100svh, 803px)">
   <SiteHeader current="products" />
 
   <h1 class="title" lang="en">

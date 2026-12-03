@@ -19,8 +19,10 @@ import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { ADS_RING_PHONE_LABEL, ADS_RING_STILL_LABEL } from '../data/products';
 import Screen from '../home/Screen.astro';
+import { shortCss } from '../phone/short';
 import Scene from '../scenes/Scene.astro';
 import {
+  RING_PHONE,
   RING_PHONE_VISIBLE,
   RING_PRODUCTS,
   ringFanTransform,
@@ -57,11 +59,16 @@ const stacks = RING_PRODUCTS.map((product, index) => {
   };
 });
 
-// 手机那一圈：同样第 i 个产品在位置 i，换成手机上的位置；看不见的那几叠先藏着
+// 手机那一圈：同样第 i 个产品在位置 i，换成手机上的位置；看不见的那几叠先藏着。
+// 矮屏（P-02b）：844 那一帧和 664 那一帧（u = 1）的位置、倍数之间跟着 --short-u 过渡，844 高时和 P-02 一字不差
 const phoneStacks = stacks.map((stack, index) => {
-  const { transform, filter, zIndex } = ringPhoneStackStyle(
-    ringPhonePose(index),
-  );
+  const { filter, zIndex } = ringPhoneStackStyle(ringPhonePose(index));
+  const tall = ringPhonePose(index);
+  const short = ringPhonePose(index, 1);
+  const transform =
+    `translate(${shortCss(Number(tall.x.toFixed(1)), Number(short.x.toFixed(1)))},` +
+    `${shortCss(RING_PHONE.centerY, RING_PHONE.short.centerY)}) ` +
+    `scale(${shortCss(Number(tall.scale.toFixed(4)), Number(short.scale.toFixed(4)), '')})`;
   return {
     ...stack,
     style: [
@@ -249,11 +256,13 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
   }
 
   /* ==================== 手机（P-02，design/screens-mobile/page-products-ads.html） ====================
-     稿子是 390×844 画的：那一圈对着屏幕正中，上下按屏幕高度居中（844 高时不挪） */
+     稿子是 390×844 画的：那一圈对着屏幕正中，比 844 高时上下按屏幕高度居中。
+     矮屏（P-02b，page-products-ads-664.html）：664 到 844 之间照两帧过渡（--short-u），方括号里是 664 那一帧的数；
+     那一圈的中心 430 [340] 和倍数写在每一叠的样式上 */
   .phone-ring {
     position: absolute;
     inset: 0;
-    --dy: calc((100% - 844px) / 2);
+    --dy: calc(max(0px, 100% - 844px) / 2);
   }
 
   .p-ring {
@@ -280,7 +289,8 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(600px + var(--dy));
+    /* 600 [468] */
+    top: calc(600px - 132px * var(--short-u) + var(--dy));
     display: flex;
     justify-content: center;
     gap: 8px;
@@ -303,7 +313,8 @@ const EXAMPLE_NOTE = '示例 · 仅作演示。品牌都是虚构的，结果是
     .example-note {
       left: var(--m-page-margin);
       right: var(--m-page-margin);
-      top: calc(634px + (100% - 844px) / 2);
+      /* 634 [494] */
+      top: calc(634px - 140px * var(--short-u) + max(0px, 100% - 844px) / 2);
       line-height: 1.5;
     }
   }

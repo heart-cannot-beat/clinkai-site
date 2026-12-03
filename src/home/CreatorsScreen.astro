@@ -11,13 +11,15 @@
 //
 // 手机（767 以下，P-02）另有一份：design/screens-mobile/04-creators.html。一个屏高，中间那条 280×498，
 // 两侧的列只露一条边、上下两截只露一点，底部一层渐暗，句号 110px。两侧不刷，两格视频只显示封面图。
-// 稿子是 390×844 画的：两侧的列贴着屏幕两边，中间那一列和句号对着屏幕正中，上下按屏幕高度居中；
+// 稿子有 390×844 和 390×664 两帧（P-02b，04-creators-664.html）：屏高在两者之间时各处的数照两帧过渡，
+// 比 664 矮照 664。两侧的列贴着屏幕两边，中间那一列和句号对着屏幕正中；比 844 高时上下按屏幕高度居中，
 // 左下角的说明跟着底边走。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SectionLabel from '../components/SectionLabel.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ExampleImage from '../media/ExampleImage.astro';
 import ExampleVideo from '../media/ExampleVideo.astro';
+import { shortCss } from '../phone/short';
 import Scene from '../scenes/Scene.astro';
 import {
   CENTER_FRAMES,
@@ -29,21 +31,21 @@ import {
 } from './creators-feed';
 import Screen from './Screen.astro';
 
-/** 手机上两侧的六格（只露一条边）：贴左边的三格、贴右边的三格，离顶的位置照稿子 */
+/** 手机上两侧的六格（只露一条边）：贴左边的三格、贴右边的三格，离顶的位置照稿子（short 是 664 那一帧的） */
 const PHONE_SIDES = [
-  { side: 'left', top: -60, file: 'ugc_zhuhong_video.jpg' },
-  { side: 'left', top: 298, file: 'ugc2_nook.jpg' },
-  { side: 'left', top: 656, file: 'ugc_acme.jpg' },
-  { side: 'right', top: -180, file: 'ugc_dew_video.jpg' },
-  { side: 'right', top: 178, file: 'ugc_dawn.jpg' },
-  { side: 'right', top: 536, file: 'ugc_halfmile.jpg' },
+  { side: 'left', top: -60, short: -110, file: 'ugc_zhuhong_video.jpg' },
+  { side: 'left', top: 298, short: 248, file: 'ugc2_nook.jpg' },
+  { side: 'left', top: 656, short: 606, file: 'ugc_acme.jpg' },
+  { side: 'right', top: -180, short: -230, file: 'ugc_dew_video.jpg' },
+  { side: 'right', top: 178, short: 128, file: 'ugc_dawn.jpg' },
+  { side: 'right', top: 536, short: 486, file: 'ugc_halfmile.jpg' },
 ] as const;
 const PHONE_SIDE_SIZE = { width: 196, height: 348 } as const;
 
 /** 手机上中间那一列：主视频上面和下面露出来的两截 */
 const PHONE_CENTERS = [
-  { top: -392, file: 'ugc2_halfmile.jpg' },
-  { top: 626, file: 'ugc2_nibbl.jpg' },
+  { top: -392, short: -354, file: 'ugc2_halfmile.jpg' },
+  { top: 626, short: 506, file: 'ugc2_nibbl.jpg' },
 ] as const;
 const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
 ---
@@ -128,7 +130,7 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
         <figure
           class:list={['p-frame', 'p-side', frame.side]}
           aria-hidden="true"
-          style={`--top: ${frame.top}px`}
+          style={`--top: ${shortCss(frame.top, frame.short)}`}
         >
           <ExampleImage
             file={frame.file}
@@ -142,7 +144,7 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
         <figure
           class="p-frame p-center"
           aria-hidden="true"
-          style={`--top: ${frame.top}px`}
+          style={`--top: ${shortCss(frame.top, frame.short)}`}
         >
           <ExampleImage
             file={frame.file}
@@ -330,12 +332,14 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
     visibility: hidden;
   }
 
-  /* ==================== 手机（P-02，design/screens-mobile/04-creators.html） ==================== */
+  /* ==================== 手机（P-02，design/screens-mobile/04-creators.html；P-02b，04-creators-664.html） ====================
+     各处的数是 844 那一帧的，屏高 664 到 844 之间往 664 那一帧的数过渡（--short-u，src/styles/short.css），
+     注释里方括号是 664 那一帧的数 */
   .phone-feed {
     position: absolute;
     inset: 0;
-    /* 稿子是 844 高画的：上下按屏幕高度居中 */
-    --dy: calc((100% - 844px) / 2);
+    /* 比 844 高：上下按屏幕高度居中（844 及以下是 0） */
+    --dy: calc(max(0px, 100% - 844px) / 2);
   }
 
   .p-frame {
@@ -355,19 +359,21 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
     filter: blur(5px) grayscale(0.4);
   }
 
+  /* 离边 −150 [−131] */
   .p-side.left {
-    left: -150px;
+    left: calc(-150px + 19px * var(--short-u));
   }
 
   .p-side.right {
-    right: -150px;
+    right: calc(-150px + 19px * var(--short-u));
   }
 
+  /* 上下两截：280×498 [236×420]，圆角 22 [20] */
   .p-center {
-    left: calc(50% - 140px);
-    width: 280px;
-    height: 498px;
-    border-radius: 22px;
+    left: calc(50% - 140px + 22px * var(--short-u));
+    width: calc(280px - 44px * var(--short-u));
+    height: calc(498px - 78px * var(--short-u));
+    border-radius: calc(22px - 2px * var(--short-u));
     opacity: 0.45;
     filter: blur(4px) grayscale(0.4);
   }
@@ -378,7 +384,7 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 250px;
+    height: calc(250px - 50px * var(--short-u));
     background: linear-gradient(
       180deg,
       rgba(28, 28, 27, 0),
@@ -387,41 +393,45 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
     z-index: var(--z-back);
   }
 
+  /* 中间那条：离顶 118 [76]，280×498 [236×420]，圆角 22 [20] */
   .p-main {
     position: absolute;
-    left: calc(50% - 140px);
-    top: calc(118px + var(--dy));
-    width: 280px;
-    height: 498px;
+    left: calc(50% - 140px + 22px * var(--short-u));
+    top: calc(118px - 42px * var(--short-u) + var(--dy));
+    width: calc(280px - 44px * var(--short-u));
+    height: calc(498px - 78px * var(--short-u));
     margin: 0;
-    border-radius: 22px;
+    border-radius: calc(22px - 2px * var(--short-u));
     overflow: hidden;
     z-index: var(--z-object);
   }
 
+  /* 贴纸：离左 16 [14]，内边距 6 11 7 [5 10 6]，字 17 [15] */
   .p-sticker {
     position: absolute;
-    left: 16px;
+    left: calc(16px - 2px * var(--short-u));
     top: 7%;
     transform: rotate(-2deg);
-    padding: 6px 11px 7px;
+    padding: calc(6px - 1px * var(--short-u)) calc(11px - 1px * var(--short-u))
+      calc(7px - 1px * var(--short-u));
     border-radius: 6px;
     background: var(--paper-light);
     color: var(--ink);
     /* 压在示例视频上的字，不是站点自己的字号（和桌面的贴纸一样） */
-    font-size: 17px;
+    font-size: calc(17px - 2px * var(--short-u));
     line-height: 1.2;
   }
 
+  /* 账号名：离左、离底 16 [14]，字 15 [14]，头像 30 [26] */
   .p-handle {
     position: absolute;
-    left: 16px;
-    bottom: 16px;
+    left: calc(16px - 2px * var(--short-u));
+    bottom: calc(16px - 2px * var(--short-u));
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--paper-light);
-    font-size: var(--m-text-body);
+    font-size: calc(var(--m-text-body) - 1px * var(--short-u));
   }
 
   .p-handle :global(picture) {
@@ -429,28 +439,34 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
   }
 
   .p-avatar {
-    width: 30px;
-    height: 30px;
+    width: calc(30px - 4px * var(--short-u));
+    height: calc(30px - 4px * var(--short-u));
     border-radius: 50%;
     object-fit: cover;
     border: 1.5px solid var(--paper-light);
   }
 
+  /* 句号：离左 276 [262]（屏幕正中 + 81 [67]），离顶 548 [440]，110 [92] */
   .p-period {
+    --size: calc(
+      var(--m-dot-hero) + (var(--m-short-dot-hero) - var(--m-dot-hero)) *
+        var(--short-u)
+    );
     position: absolute;
-    left: calc(50% + 81px);
-    top: calc(548px + var(--dy));
-    width: var(--m-dot-hero);
-    height: var(--m-dot-hero);
+    left: calc(50% + 81px - 14px * var(--short-u));
+    top: calc(548px - 108px * var(--short-u) + var(--dy));
+    width: var(--size);
+    height: var(--size);
     border-radius: 50%;
     background: var(--paper);
     z-index: var(--z-card);
   }
 
+  /* 小节标签：离顶 712 [548]；比 844 高时跟着底边走 */
   .p-caption {
     position: absolute;
     left: var(--m-page-margin);
-    top: calc(100% - 132px);
+    top: calc(712px - 164px * var(--short-u) + max(0px, 100% - 844px));
     display: flex;
     flex-direction: column;
     gap: 8px;

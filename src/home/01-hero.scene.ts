@@ -4,6 +4,7 @@
 // 手机上（P-02）同一个场景、同样多的屏高，没有鼠标视差；别的不一样的几处在 hero-stage.ts。
 import { defineScene } from '../scenes/define';
 import { sound } from '../scenes/sound';
+import { phoneStackScale } from './hero-motion';
 import { mountHero } from './hero-stage';
 
 export default defineScene(({ sticky, onProgress, layout }) => {
@@ -11,10 +12,13 @@ export default defineScene(({ sticky, onProgress, layout }) => {
   const scene = sticky.closest<HTMLElement>('[data-scene]');
   if (!view || !scene) throw new Error('首屏的场景不在页面里');
 
-  // 手机上屏幕多宽：抽出来的板不能超出左右两边。窗口大小变了再量
+  // 手机上屏幕多宽、那一摞缩到几倍（矮屏上随屏高变，P-02b）：抽出来的板不能超出左右两边。
+  // 屏高量固定层（100svh，和 CSS 用的是同一个高）。窗口大小变了再量
   let width = view.innerWidth;
+  let stackScale = phoneStackScale(sticky.clientHeight);
   const measure = () => {
     width = view.innerWidth;
+    stackScale = phoneStackScale(sticky.clientHeight);
   };
   view.addEventListener('resize', measure);
 
@@ -22,6 +26,7 @@ export default defineScene(({ sticky, onProgress, layout }) => {
     sound,
     layout,
     screenWidth: () => width,
+    phoneStackScale: () => stackScale,
     now: view.performance.now(),
     scrollTo(progress) {
       const top = scene.getBoundingClientRect().top + view.scrollY;

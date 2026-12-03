@@ -87,14 +87,11 @@ describe('手机：子页面照抄 design/screens-mobile/', () => {
     }
   });
 
-  it('page-about：六行清单的名称照桌面（手机稿写成了首屏图例的「全案的六层」，设计侧在 #95 确认是稿子写错了）', () => {
+  it('page-about：六行清单的名称和桌面一样（手机稿 12-03 改过来了，#95）', () => {
     const phone = descriptions(phoneView(site('page-about')));
-    const expected = descriptions(frame('page-about')).map((label) =>
-      label === '全案的六层' ? ABOUT_ROWS_LABEL : label,
-    );
 
-    expect(descriptions(frame('page-about'))).toContain('全案的六层');
-    expect(phone).toEqual(expected);
+    expect(descriptions(frame('page-about'))).toContain(ABOUT_ROWS_LABEL);
+    expect(phone).toEqual(descriptions(frame('page-about')));
     expect(descriptions(desktopView(site('page-about')))).toContain(
       ABOUT_ROWS_LABEL,
     );

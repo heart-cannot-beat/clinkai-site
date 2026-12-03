@@ -9,8 +9,8 @@
 // 手机（767 以下，P-02）：design/screens-mobile/01-hero.html。和桌面是同一份东西换个摆法（不另写一份，
 // 三张首屏图只下载一次）：影子和整摞包在 .stack-frame 里，整体缩到 0.6 倍放在正中；三行大字 64px，第三行靠左；
 // 图例是板下面两行三列；「做你的海外市场部。」在图例下面。
-// 稿子是 844 高画的：屏幕更矮或更高时，离顶的那几样（页头、第一行大字）不动，靠底的那几样（第三行大字、图例、
-// 那一句）跟着底边走，中间的（整摞、第二行大字）按 844 时的比例摆。
+// 屏高 664 到 844 之间照 844、664（01-hero-664.html）两帧过渡（P-02b）；比 664 矮时页头以下、角落部件以上
+// 那一块照 664 那一帧排再整块缩小；比 844 高时离顶的不动，靠底的跟着底边走，中间的按 844 时的比例摆。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import {
@@ -68,7 +68,7 @@ const RESULT_BARS = [0.38, 0.55, 0.47, 0.78, 1];
 const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 ---
 
-<Scene name="01-hero" length={7.2}>
+<Scene name="01-hero" length={7.2} phoneHeight="100svh">
   <Screen name="01-hero" background="hero-light">
     {/* 动效模式下的细颗粒：铺满整个固定层，颗粒大小不跟画布缩放（静态帧用画布里的那一层） */}
     <div slot="backdrop" class="grain grain-full"></div>
@@ -456,52 +456,91 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     display: contents;
   }
 
-  /* ==================== 手机（P-02，design/screens-mobile/01-hero.html） ==================== */
+  /* ==================== 手机（P-02，design/screens-mobile/01-hero.html；P-02b，01-hero-664.html） ====================
+     各处的数是 844 那一帧的，屏高 664 到 844 之间往 664 那一帧的数过渡（--short-u，src/styles/short.css）。
+     比 844 高（P-02 的写法）：离顶的（第一行大字）不动，靠底的（第三行大字、图例、那一句）跟着底边走，
+     中间的（整摞、第二行大字）按 392 ÷ 844 的比例往下挪。
+     比 664 矮：页头以下、角落部件以上这一块照 664 那一帧排，再按 --short-k 缩小，以 (屏幕正中, 58) 为原点：
+     离顶写成 58 + (离顶 − 58) × k，离左写成 屏幕正中 + (离左 − 屏幕正中) × k */
   @media (max-width: 767px) {
-    /* 影子和整摞：桌面那一摞整体缩到 0.6 倍，中心在 (195, 392)：
-       左边对着屏幕正中再往左 432（720 × 0.6），离顶 146；屏幕不是 844 高时按 392 ÷ 844 的比例上下挪 */
+    /* 影子和整摞：桌面那一摞整体缩到 --s 倍（0.6 [664：0.47]），左边对着屏幕正中再往左 720 × --s，离顶 146 [78.7]。
+       两帧之间的离顶写在 transform 里（和稿子一样）：写成 top 的话 78.7 会被截成 78.6875，板的边对不上。
+       比 844 高时多出来往下挪的那一段照 P-02 写在 top 里（一样被截到 1/64 像素，和 P-02 一个像素都不差） */
     .stack-frame {
+      --s: calc(
+        (
+            var(--m-stack-scale) +
+              (var(--m-short-stack-scale) - var(--m-stack-scale)) *
+              var(--short-u)
+          ) *
+          var(--short-k)
+      );
       display: block;
       position: absolute;
       left: 50%;
-      top: calc(146px + (100% - 844px) * 0.4645);
+      top: calc(max(0px, 100% - 844px) * 0.4645);
       width: 1440px;
       height: 900px;
       transform-origin: 0 0;
-      transform: translateX(-432px) scale(var(--m-stack-scale));
+      transform: translate(
+          calc(-720px * var(--s)),
+          calc(58px + (88px - 67.3px * var(--short-u)) * var(--short-k))
+        )
+        scale(var(--s));
       pointer-events: none;
       z-index: var(--z-object);
     }
 
+    /* 三行大字 64px [52]。比 664 矮时字号跟着缩（不用 transform：和整摞的反色叠在一起，照原样） */
     .hero-word {
-      font-size: var(--m-display-hero);
+      font-size: calc(
+        (
+            var(--m-display-hero) +
+              (var(--m-short-display-hero) - var(--m-display-hero)) *
+              var(--short-u)
+          ) *
+          var(--short-k)
+      );
     }
 
+    /* 离顶 150 [80] */
     .word-1 {
-      left: var(--m-page-margin);
-      top: 150px;
+      left: calc(50% + (var(--m-page-margin) - 50%) * var(--short-k));
+      top: calc(58px + (92px - 70px * var(--short-u)) * var(--short-k));
     }
 
+    /* 离右 18，离顶 352 [246] */
     .word-2 {
-      right: 18px;
-      top: calc(352px + (100% - 844px) * 0.4645);
+      right: calc(50% + (18px - 50%) * var(--short-k));
+      top: calc(
+        58px + (294px - 106px * var(--short-u)) * var(--short-k) +
+          max(0px, 100% - 844px) * 0.4645
+      );
     }
 
+    /* 离顶 528 [372] */
     .word-3 {
-      left: var(--m-page-margin);
-      top: calc(100% - 316px);
+      left: calc(50% + (var(--m-page-margin) - 50%) * var(--short-k));
+      top: calc(
+        58px + (470px - 156px * var(--short-u)) * var(--short-k) +
+          max(0px, 100% - 844px)
+      );
     }
 
-    /* 图例：板下面两行三列，每格 44 高 */
+    /* 图例：板下面两行三列，每格 44 高；离顶 616 [436]。比 664 矮时整块绕自己顶边的正中缩小 */
     .legend {
       left: var(--m-page-margin);
       right: var(--m-page-margin);
-      top: calc(100% - 228px);
+      top: calc(
+        58px + (558px - 180px * var(--short-u)) * var(--short-k) +
+          max(0px, 100% - 844px)
+      );
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0 12px;
       font-size: var(--m-text-nav);
-      transform: none;
+      transform: scale(var(--short-k));
+      transform-origin: 50% 0;
     }
 
     .legend-row {
@@ -511,11 +550,17 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
       padding: 0;
     }
 
+    /* 「做你的海外市场部。」（动效版里也是这一层的说明）：离顶 720 [540]。比 664 矮时绕自己的左上角缩小 */
     .intro {
-      left: var(--m-page-margin);
-      top: calc(100% - 124px);
+      left: calc(50% + (var(--m-page-margin) - 50%) * var(--short-k));
+      top: calc(
+        58px + (662px - 180px * var(--short-u)) * var(--short-k) +
+          max(0px, 100% - 844px)
+      );
       bottom: auto;
       width: auto;
+      transform: scale(var(--short-k));
+      transform-origin: 0 0;
     }
   }
 

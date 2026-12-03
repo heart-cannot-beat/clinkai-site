@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../../design/assets/manifest.json';
+import shortScreen from '../../design/screens-mobile/02-wall-renew-664.html?raw';
 import phoneScreen from '../../design/screens-mobile/02-wall-renew.html?raw';
 import designMobile from '../../design/wall/mobile.json';
 import designRounds from '../../design/wall/rounds.json';
@@ -14,6 +15,11 @@ import {
   renderPhoneStill,
   type DesignPhoneWall,
 } from './phone';
+import {
+  phoneLiveBadgePoint,
+  phoneWallPoint,
+  phoneWallShortAt,
+} from './phone-short';
 import { buildRenewingWall, type DesignRounds } from './renew';
 import { plainImage, type DesignTile } from './wall';
 
@@ -45,17 +51,21 @@ const imagesIn = (html: string) =>
  * 那一帧里墙上的小图：role="img" 那一块里一行一格。
  * 那一帧把 mobile.json 里的 308.0、220.0 原样写成了 308.0px、220.0px，数值一样，比之前写成 308px
  */
-function frameTiles(): string[] {
-  const start = phoneScreen.indexOf('<div role="img"');
-  const end = phoneScreen.indexOf(
-    '<span style="position: absolute; right:',
-    start,
+function frameTiles(screen = phoneScreen): string[] {
+  const start = screen.indexOf('<div role="img"');
+  const end = screen.indexOf('<span style="position: absolute; right:', start);
+  return (
+    screen
+      .slice(start, end)
+      .split('\n')
+      // 664 那一帧外面多一层缩放（transform-origin: 195px 0），不是格子
+      .filter(
+        (line) =>
+          line.startsWith('<div style="') &&
+          !line.includes('transform-origin: 195px 0'),
+      )
+      .map((line) => line.replace(/(\d)\.0px/g, '$1px'))
   );
-  return phoneScreen
-    .slice(start, end)
-    .split('\n')
-    .filter((line) => line.startsWith('<div style="'))
-    .map((line) => line.replace(/(\d)\.0px/g, '$1px'));
 }
 
 function broken(edit: (copy: DesignPhoneWall) => void): DesignPhoneWall {
@@ -218,5 +228,71 @@ describe('手机的动效版', () => {
       });
     }
     expect(data.timing).toEqual(desktop.timing);
+  });
+});
+
+describe('矮屏（P-02b）：和 design/screens-mobile/02-wall-renew-664.html 那一帧一样', () => {
+  it('那一帧里整面墙缩 0.88、往上挪 13.5，以 (195, 0) 为原点：和 mobile.json 的 short 一样', () => {
+    expect(mobile.short).toMatchObject({
+      height: 664,
+      scale: 0.88,
+      translateY: -13.5,
+      transformOrigin: [195, 0],
+    });
+    expect(shortScreen).toContain(
+      'transform-origin: 195px 0; transform: translateY(-13.5px) scale(0.88)',
+    );
+  });
+
+  it('那一帧里的 27 格和 844 那一帧一格一格一样，只是外面多了缩的那一层', () => {
+    expect(frameTiles(shortScreen)).toHaveLength(27);
+    expect(frameTiles(shortScreen)).toEqual(frameTiles());
+  });
+
+  it('「胜出」不跟着缩：跟着抬起来那一格缩完以后的右上角，离右、上各 10（那一帧里是 right 97、top 372）', () => {
+    expect(phoneBadgePosition(wall, 1, 1)).toEqual({ right: 97, top: 372 });
+    expect(shortScreen).toContain('right: 97px; top: 372px');
+  });
+
+  it('664 到 844 之间整面墙的倍数和上挪的距离按比例过渡；844 那一帧不缩', () => {
+    expect(phoneWallShortAt(wall.short, 0)).toEqual({
+      scale: 1,
+      translateY: 0,
+    });
+    expect(phoneWallShortAt(wall.short, 1)).toEqual({
+      scale: 0.88,
+      translateY: -13.5,
+    });
+    expect(phoneWallShortAt(wall.short, 0.5).scale).toBeCloseTo(0.94, 10);
+    expect(phoneWallPoint(wall.short, 1, 195, 0)).toEqual({ x: 195, y: -13.5 });
+  });
+
+  it('动效版的「胜出」：844 那一帧的那一点照整面墙缩完挪，离右、上照旧 10；u = 1 时和静态帧的取整前一样', () => {
+    const data = phoneRenewMotionData(wall, desktop.timing);
+    const point = data.winners[0]!.badge;
+    expect(data.phone).toEqual({
+      short: wall.short,
+      badgeInset: { right: 10, top: 10 },
+    });
+    expect(phoneLiveBadgePoint(wall.short, wall.badgeInset, 0, point)).toBe(
+      point,
+    );
+    const moved = phoneLiveBadgePoint(wall.short, wall.badgeInset, 1, point);
+    expect(Math.abs(390 - moved.right - 97)).toBeLessThan(1);
+    expect(Math.abs(moved.top - 372)).toBeLessThan(1);
+  });
+
+  it('三轮赢家的「胜出」在 664 到 844 之间都不压在页头胶囊（离顶 14、高 44）底下：第 2 轮的赢家在最上面', () => {
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      for (const round of [1, 2, 3]) {
+        expect(phoneBadgePosition(wall, round, u).top).toBeGreaterThanOrEqual(
+          58,
+        );
+      }
+    }
+    const tops = [1, 2, 3].map(
+      (round) => phoneBadgePosition(wall, round, 1).top,
+    );
+    expect(Math.min(...tops)).toBe(tops[1]);
   });
 });

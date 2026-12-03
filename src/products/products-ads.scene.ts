@@ -18,11 +18,12 @@ import {
   ADS_RING_LIVE_LABEL,
   ADS_RING_PHONE_LABEL,
 } from '../data/products';
+import { measuredShortness } from '../phone/short';
 import { defineClockScene } from '../scenes/define';
 import {
-  RING_PHONE,
   RING_PRODUCTS,
   ringFanTransform,
+  ringPhoneDragStep,
   ringPhonePose,
   ringPhoneStackStyle,
   ringPlaceOf,
@@ -60,11 +61,19 @@ export default defineClockScene(({ sticky, clock, layout }) => {
   );
   const window = need(ring.ownerDocument.defaultView, '窗口');
   const count = RING_PRODUCTS.length;
+  // 矮屏（P-02b）：手机那一圈的倍数、中心、手滑多远转一格跟着屏高过渡。屏高量固定层，窗口大小变了再量、重画
+  let shortU = phone ? measuredShortness(sticky.clientHeight) : 0;
   const stackStyle = (place: number) =>
     phone
-      ? ringPhoneStackStyle(ringPhonePose(place))
+      ? ringPhoneStackStyle(ringPhonePose(place, shortU), shortU)
       : ringStackStyle(ringPose(place));
-  const dragStep = phone ? RING_PHONE.dragStep : RING_DRAG_STEP;
+  let dragStep = phone ? ringPhoneDragStep(shortU) : RING_DRAG_STEP;
+  const remeasure = () => {
+    shortU = measuredShortness(sticky.clientHeight);
+    dragStep = ringPhoneDragStep(shortU);
+    draw();
+  };
+  if (phone) window.addEventListener('resize', remeasure);
 
   // 手机：静态帧里屏幕外的那四叠藏着（不下载图）；场景建好以后样式把它们放出来（ProductsAdsScreen.astro）
   // 手机：七个小圆点，中间那个产品对应的是纸色
@@ -295,6 +304,7 @@ export default defineClockScene(({ sticky, clock, layout }) => {
 
   // 退回静态帧：样式、说明放回去，按钮和监听拿掉
   return () => {
+    window.removeEventListener('resize', remeasure);
     if (handFrame) window.cancelAnimationFrame(handFrame);
     unmountControls();
     ring.removeEventListener('pointerdown', onDown);

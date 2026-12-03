@@ -5,6 +5,9 @@ import type { Exception } from './screens';
 /** 手机稿是 390 宽画的；一屏 844 高 */
 export const PHONE_VIEWPORT = { width: 390, height: 844 };
 
+/** 矮屏那一套（P-02b）：390×664，设计稿是 design/screens-mobile/<name>-664.html */
+export const PHONE_SHORT_VIEWPORT = { width: 390, height: 664 };
+
 /** 要比的一帧 */
 export interface PhoneScreen {
   /** design/screens-mobile/ 里的文件名（不带 .html） */
@@ -56,8 +59,6 @@ export const PHONE_SCREENS: PhoneScreen[] = [
     selector: screen('04-creators'),
     // 中间那条的封面图：站点按手机上的大小出 AVIF、WebP，和设计稿直接用的原图比，明暗交界处有压缩噪点。实测 0.114%
     maxRatioWithImages: percent(0.2),
-    // 转了 2 度的贴纸的角、句号的边：抗锯齿差几个像素（最大差值 20）。实测 10 个
-    maxLayoutPixels: 24,
   },
   {
     name: '06-ending',
@@ -151,3 +152,25 @@ export const PHONE_SCREENS: PhoneScreen[] = [
     ],
   },
 ];
+
+/**
+ * 矮屏（P-02b，design/motion.md「手机版 · 矮屏」）另画了 664 高的 7 帧：在 390×664 的视口里和
+ * <name>-664.html 比，别的（站点上的地址、阈值、去掉的【待填】）照 844 那一帧
+ */
+export const PHONE_SHORT_NAMES = [
+  '01-hero',
+  '02-wall-renew',
+  '04-creators',
+  '06-ending',
+  'menu',
+  'page-products-ads',
+  'page-products-creators',
+] as const;
+
+export const PHONE_SHORT_SCREENS: PhoneScreen[] = PHONE_SHORT_NAMES.map(
+  (name) => {
+    const screen = PHONE_SCREENS.find((item) => item.name === name);
+    if (!screen) throw new Error(`手机的截图对比里没有 ${name}`);
+    return screen;
+  },
+);

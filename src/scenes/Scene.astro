@@ -28,9 +28,20 @@ interface Props {
    * still 不动，就是静态帧那一帧，占一屏
    */
   phone?: ScenePhone;
+  /**
+   * 手机上这一屏多高（P-02b，src/styles/short.css 的 --phone-screen）。默认一个屏高、但不矮于 664；
+   * 首屏是 100svh（比 664 矮时那一块整体缩小，不往下滚）
+   */
+  phoneHeight?: string;
 }
 
-const { name, length, clock = false, phone = 'same' } = Astro.props;
+const {
+  name,
+  length,
+  clock = false,
+  phone = 'same',
+  phoneHeight,
+} = Astro.props;
 
 if (!sceneLoaders.has(name)) {
   throw new Error(`场景「${name}」没有对应的 ${name}.scene.ts`);
@@ -51,7 +62,10 @@ if (clock ? !(length >= 1) : !(length > 1)) {
   data-scene={name}
   data-scene-clock={clock ? '' : undefined}
   data-scene-phone={phone === 'same' ? undefined : phone}
-  style={`--scene-length: ${length}`}
+  style={
+    `--scene-length: ${length}` +
+    (phoneHeight ? `; --phone-screen: ${phoneHeight}` : '')
+  }
 >
   <div class="sticky" data-scene-sticky>
     <slot />
@@ -77,18 +91,21 @@ if (clock ? !(length >= 1) : !(length > 1)) {
   }
 
   /* 手机（767 以下）：固定层的高用 100svh，地址栏伸缩时画面不跳（motion.md「手机版 · 共用」）。
-     换成按时间自己播的屏是一个屏高；不动的屏照静态帧排，外层不撑高、里面不固定 */
+     换成按时间自己播的屏是一个屏高；不动的屏照静态帧排，外层不撑高、里面不固定。
+     一个屏高是 --phone-screen（P-02b，src/styles/short.css）：比 664 矮的屏上是 664，比屏幕高；
+     这时固定层底边贴着屏幕底边固定（top 是负的），上面那一截先滚出去 */
   @media (max-width: 767px) {
     :global(:root[data-scene-mode='motion']) .scene {
-      height: calc(var(--scene-length) * 100svh);
+      height: calc(var(--scene-length) * var(--phone-screen));
     }
 
     :global(:root[data-scene-mode='motion']) .sticky {
-      height: 100svh;
+      top: min(0px, 100svh - var(--phone-screen));
+      height: var(--phone-screen);
     }
 
     :global(:root[data-scene-mode='motion']) .scene[data-scene-phone='clock'] {
-      height: 100svh;
+      height: var(--phone-screen);
     }
 
     :global(:root[data-scene-mode='motion']) .scene[data-scene-phone='still'] {

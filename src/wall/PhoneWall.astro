@@ -7,7 +7,10 @@
 // - 动效版：每格三面（三轮各一面，第 2、3 轮的两面先藏着），动效模式下只显示它，
 //   画面由 src/home/02-wall-renew.scene.ts 按这一屏自己的钟改（手机上按 WALL_PHONE 那一套距离）。
 //
-// 墙是 390×844 画的，比屏幕大的部分由画布裁掉；更宽、更窄、更高、更矮的手机上整面墙放在正中。
+// 墙是 390×844 画的，比屏幕大的部分由画布裁掉；更宽、更窄的手机上整面墙放在正中，比 844 高时也上下居中。
+// 矮屏（P-02b，02-wall-renew-664.html、mobile.json 的 short）：屏高 664 时整面墙缩到 0.88、往上挪 13.5
+// （以 (195, 0) 为原点），664 到 844 之间和不缩过渡（--short-u），比 664 矮照 664。进场飞出来的格子都在缩的那一层里，
+// 距离自然跟着缩；「胜出」标签在外面不跟着缩，跟着抬起来那一格缩完以后的右上角走。
 // 手机这面墙是 27 格：进场时计数块数到 27（数的是墙上飞出来的），动效版的说明也写 27 个版本。
 // 桌面是 40。设计侧在 #95 确认（12-03）：手机上就数到 27，从墙上的数据数，不手写。
 // 只在手机上显示（所在的块带 data-phone="only"）：桌面上藏着，里面的图是延迟加载的，不会去下载。
@@ -18,6 +21,7 @@ import {
   WALL_PHONE,
 } from '../home/wall-motion';
 import { phoneWall, phoneWallRounds, renewingWall } from './index';
+import { shortCss } from '../phone/short';
 import {
   phoneBadgePosition,
   phoneRenewMotionData,
@@ -27,7 +31,14 @@ import {
 
 const still = renderPhoneStill(phoneWall, phoneWallRounds);
 const live = renderPhoneLiveTiles(phoneWall, phoneWallRounds);
+// 静态帧的「胜出」：844 那一帧的位置，往 664 那一帧（整面墙缩完以后）的位置过渡
 const badge = phoneBadgePosition(phoneWall, 1);
+const shortBadge = phoneBadgePosition(phoneWall, 1, 1);
+const badgeStyle = `right: ${shortCss(badge.right, shortBadge.right)}; top: ${shortCss(badge.top, shortBadge.top)}`;
+const { short } = phoneWall;
+const scaleStyle =
+  `--short-scale: ${short.scale}; --short-shift: ${short.translateY}px; ` +
+  `transform-origin: ${short.origin.x}px ${short.origin.y}px`;
 const motion = phoneRenewMotionData(phoneWall, renewingWall.timing);
 
 // 进场开始时母版在画面正中、大 24%：脚本接手之前先用样式摆成这样（和桌面一样）
@@ -49,54 +60,66 @@ const keyVisualStart = keyVisualStartTransform(
 ---
 
 <div class="phone-wall">
-  <div
-    class="phone-wall-still"
-    role="img"
-    aria-label={RENEW_STILL_LABEL}
-    data-phone-wall-still
-  >
-    <Fragment set:html={still} />
-    <span
-      class:list={['phone-badge', phoneWall.badgeOnLight[0] && 'ink']}
-      style={`right: ${badge.right}px; top: ${badge.top}px`}
-    >
-      <span class="phone-badge-dot"></span>
-      {phoneWall.badgeText}
-    </span>
-  </div>
-  <div
-    class="phone-wall-depth"
-    data-phone-wall-depth
-    style={`--key-visual-start: ${keyVisualStart}`}
-  >
+  <div class="phone-wall-scale" style={scaleStyle} data-phone-wall-scale>
     <div
-      class="phone-wall-live"
+      class="phone-wall-still"
       role="img"
-      aria-label={renewLiveLabel(phoneWall.tiles.length)}
-      data-phone-wall-live
-      data-renew={JSON.stringify(motion)}
-      set:html={live}
-    />
-    <span
-      class="phone-badge live-badge"
-      aria-hidden="true"
-      data-phone-wall-badge
+      aria-label={RENEW_STILL_LABEL}
+      data-phone-wall-still
     >
-      <span class="phone-badge-dot"></span>
-      {phoneWall.badgeText}
-    </span>
+      <Fragment set:html={still} />
+    </div>
+    <div
+      class="phone-wall-depth"
+      data-phone-wall-depth
+      style={`--key-visual-start: ${keyVisualStart}`}
+    >
+      <div
+        class="phone-wall-live"
+        role="img"
+        aria-label={renewLiveLabel(phoneWall.tiles.length)}
+        data-phone-wall-live
+        data-renew={JSON.stringify(motion)}
+        set:html={live}
+      />
+    </div>
   </div>
+  {/* 两个「胜出」不在缩的那一层里：字照旧 13px（静态帧那个在动效模式下藏起来，动效版那个反过来） */}
+  <span
+    class:list={[
+      'phone-badge',
+      'still-badge',
+      phoneWall.badgeOnLight[0] && 'ink',
+    ]}
+    style={badgeStyle}
+    aria-hidden="true"
+  >
+    <span class="phone-badge-dot"></span>
+    {phoneWall.badgeText}
+  </span>
+  <span class="phone-badge live-badge" aria-hidden="true" data-phone-wall-badge>
+    <span class="phone-badge-dot"></span>
+    {phoneWall.badgeText}
+  </span>
 </div>
 
 <style>
-  /* 390×844 的画面放在屏幕正中（390 宽、844 高时正好铺满） */
+  /* 390×844 的画面放在屏幕正中（390 宽、844 高时正好铺满）；比 844 矮时贴着顶，比 844 高时上下居中 */
   .phone-wall {
     position: absolute;
     left: calc(50% - 195px);
-    top: calc(50% - 422px);
+    top: calc(max(0px, 100% - 844px) / 2);
     width: 390px;
     height: 844px;
     z-index: var(--z-back);
+  }
+
+  /* 矮屏上整面墙缩、往上挪（倍数和挪的距离写在元素上，来自 mobile.json 的 short；原点也是） */
+  .phone-wall-scale {
+    position: absolute;
+    inset: 0;
+    transform: translateY(calc(var(--short-shift) * var(--short-u)))
+      scale(calc(1 + (var(--short-scale) - 1) * var(--short-u)));
   }
 
   .phone-wall-still,
@@ -107,15 +130,18 @@ const keyVisualStart = keyVisualStartTransform(
   }
 
   /* 两份只显示一份：默认（静态帧）显示静态帧，动效模式下显示动效版（和桌面的 RenewingWall 一样） */
-  .phone-wall-depth {
+  .phone-wall-depth,
+  .live-badge {
     display: none;
   }
 
-  :global(:root[data-scene-mode='motion']) .phone-wall-still {
+  :global(:root[data-scene-mode='motion']) .phone-wall-still,
+  :global(:root[data-scene-mode='motion']) .still-badge {
     display: none;
   }
 
-  :global(:root[data-scene-mode='motion']) .phone-wall-depth {
+  :global(:root[data-scene-mode='motion']) .phone-wall-depth,
+  :global(:root[data-scene-mode='motion']) .live-badge {
     display: block;
   }
 
