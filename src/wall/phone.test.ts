@@ -281,4 +281,18 @@ describe('矮屏（P-02b）：和 design/screens-mobile/02-wall-renew-664.html �
     expect(Math.abs(390 - moved.right - 97)).toBeLessThan(1);
     expect(Math.abs(moved.top - 372)).toBeLessThan(1);
   });
+
+  it('三轮赢家的「胜出」在 664 到 844 之间都不压在页头胶囊（离顶 14、高 44）底下：第 2 轮的赢家在最上面', () => {
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      for (const round of [1, 2, 3]) {
+        expect(phoneBadgePosition(wall, round, u).top).toBeGreaterThanOrEqual(
+          58,
+        );
+      }
+    }
+    const tops = [1, 2, 3].map(
+      (round) => phoneBadgePosition(wall, round, 1).top,
+    );
+    expect(Math.min(...tops)).toBe(tops[1]);
+  });
 });

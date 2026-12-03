@@ -39,7 +39,10 @@ M-01 搭了骨架，带一个示例场景（`/parts/scene/`）。首页已经接
 767 以下按手机稿排（`src/scenes/mode.ts` 的 `PHONE_LAYOUT_QUERY`），768 以上的一切照旧。
 
 - **样式。** 每屏的手机样子写在同一个组件里，用 `@media (max-width: 767px)` 切换。`Screen.astro` 在手机上不缩放，画布就是窗口那么宽、一个屏高（`100svh`）；画布里带 `data-phone` 的子元素手机上才显示（`only` 只在手机上，`both` 两边都显示），其余的手机上 `display: none`：不加载延迟加载的图，读屏也不念两遍。
-- **屏幕不是 844 高。** 手机稿都是 390×844 画的。别的高度上，离顶的不动（页头、首屏第一行大字），靠底的跟着底边走，中间的按比例或居中，各屏的写法在各自组件的注释里。设计侧会补 390×664 的稿，664 到 844 之间按两帧比例过渡（12-03 在 #95 答复，另开新单），在那之前照现在的做法。
+- **屏幕不是 844 高（矮屏，P-02b，#97）。** 手机稿有 390×844 和 390×664 两套（`design/screens-mobile/*-664.html`，7 帧），照 `design/motion.md`「手机版 · 矮屏」：屏高（`100svh`）在 664 到 844 之间时每个数在两帧之间按比例取；比 664 矮时首屏页头以下、角落部件以上那一块照 664 那一帧排再整块缩小，别的屏照 664 那一帧排、这一屏 664 高、页面照常往下滚；比 844 高照 P-02 的写法（离顶的不动，靠底的跟着底边走，中间的按比例或居中）。产品页第 1 屏、增长服务放不下时这一屏变长，内容底下留 96。
+  - CSS 里用 `src/styles/short.css` 的 `--short-u`（844 及以上是 0，664 及以下是 1）：每个数写成「844 那一帧的数 + (664 的数 − 844 的数) × `--short-u`」，844 高时正好是原来的数。首屏比 664 矮时那一块的倍数是 `--short-k`。一屏的高是 `--phone-screen`（`Scene`、`Screen` 的 `phoneHeight` 可以改）。
+  - 脚本里用 `src/phone/short.ts`（`shortness`、`between`，公式一样），屏高量固定层的 `clientHeight`，窗口大小变了再量：首屏抽出来的板不出屏幕（`phoneStackScale`）、版本墙的「胜出」（`src/wall/phone-short.ts`）、产品页第 2 屏那一圈（`ringPhonePose`、`ringPhoneDragStep`）、第 3 屏的卡片（`deckPhoneGeometry`）。
+  - 写在 TS 里、静态帧要用的数（产品页第 2、3 屏、达人屏两侧的格子）用 `shortCss(844 的数, 664 的数)` 写成跟着 `--short-u` 走的 `calc`。
 - **整页缩放的脚本**（`--home-scale`，`src/home/scale.ts`）767 以下不算，跨过去时拿掉、拉宽回来再算。
 - **场景。** `Scene` 的 `phone` 说这一屏手机上怎么办：`same`（默认）和桌面同一种、同样多的屏高；`clock` 换成按时间自己播、一个屏高，用场景模块的 `phone` 导出（`export const phone = defineClockScene(...)`）；`still` 不动，就是静态帧那一帧。场景模块从 `layout`（`phone` 或 `desktop`）知道现在按哪一套排；窗口跨过 767/768 时运行时拆掉重建。手机上要动的全是按时间自己播的屏时，不加载 GSAP。
 - **角落部件。** 手机上圆点和菜单按钮整页一个、固定在屏幕角落（`src/phone/PhoneCorners.astro`，每屏自己的不显示）。深色屏（`Screen` 的 `phoneTone`，默认跟着 `text`）在圆点底下时圆点换成纸色。场景模块在手机上用 `phoneCorners(document)` 拿到它，暂停键放 `addPauseKey(这一屏, 钟, 名称)`（这一屏在圆点底下时才露出来），声音开关放 `addSoundToggle`；桌面上它是 `null`，照旧放在每屏自己的圆点旁边。
