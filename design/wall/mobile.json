@@ -252,5 +252,20 @@
   "near": 260,
   "far": 345,
   "rule": "和桌面同一个规则，只是距离按手机上的像素：第 1 轮赢家抬着；格子中心离赢家中心 260 以内的已经是第 2 轮；260 到 345 的停在翻的中途；更远的还是第 1 轮，压暗。轮数是 2"
+ },
+ "short": {
+  "height": 664,
+  "scale": 0.88,
+  "translateY": -13.5,
+  "transformOrigin": [
+   195,
+   0
+  ],
+  "counter": {
+   "top": 580,
+   "height": 84,
+   "numberFontSize": 56
+  },
+  "note": "矮屏（12-03 加）：上面这面 390×844 的墙整面缩到 scale、再往上挪 translateY（以 transformOrigin 为原点）。屏高在 664 和 844 之间时，scale、translateY 和计数块的数都在这里和 844 那一套之间按 (H − 664) ÷ 180 过渡；比 664 矮照 664。「胜出」标签不跟着缩。见 motion.md「手机版 · 矮屏」"
  }
 }

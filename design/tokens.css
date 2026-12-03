@@ -129,3 +129,19 @@
   --m-button-height: 52px;        /* 结尾两个按钮、提交按钮；菜单里的「预约沟通」是 56 */
   --m-stack-scale: 0.6;           /* 首屏那一摞相对桌面的缩放 */
 }
+
+/* ---------- 手机矮屏（屏高 664，12-03 加，见 screens-mobile/*-664.html） ----------
+   664 到 844 之间，这些数和上面那一组按 (屏高 − 664) ÷ 180 过渡；见 motion.md「手机版 · 矮屏」。
+   没列的（边距、页头、正文字号、表单）不变。 */
+:root {
+  --m-short-height: 664px;
+  --m-short-display-hero: 52px;          /* 首屏三行大字 */
+  --m-short-stack-scale: 0.47;           /* 首屏那一摞相对桌面的缩放 */
+  --m-short-display-counter: 56px;       /* 版本墙计数块的数字；计数块高 84 */
+  --m-short-wall-scale: 0.88;            /* 手机那面墙再缩的倍数 */
+  --m-short-dot-hero: 92px;              /* 达人屏的纸色句号 */
+  --m-short-menu-item: 30px;             /* 菜单三行导航；每行 76 高 */
+  --m-short-display-product: 60px;       /* 产品页第 2 屏「ClinkAI Ads」 */
+  --m-short-ring-scale: 0.6;             /* 产品页第 2 屏那一圈相对桌面的缩放 */
+  --m-short-display-product-stack: 76px; /* 产品页第 3 屏「ClinkAI / Creators」 */
+}
