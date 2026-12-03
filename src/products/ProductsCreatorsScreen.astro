@@ -154,36 +154,50 @@ const waiting = DECK_START.flatMap((place, creator) =>
     z-index: var(--z-chrome);
   }
 
-  /* ==================== 手机（P-02，design/screens-mobile/page-products-creators.html） ==================== */
+  /* ==================== 手机（P-02，design/screens-mobile/page-products-creators.html） ====================
+     矮屏（P-02b，page-products-creators-664.html）：664 到 844 之间照两帧过渡（--short-u），方括号里是 664 那一帧的数。
+     卡片的位置、大小、字号在 creators-deck.ts（deckPhoneGeometry）和 CreatorCard.astro */
   .phone-deck {
     position: absolute;
     inset: 0;
   }
 
-  /* 右上那一圈很淡的亮（手机稿里在 (290, 300)，半径 420）：跟着右边走 */
+  /* 右上那一圈很淡的亮（手机稿里在 (290, 300) [(290, 230)]，半径 420 [360]）：跟着右边走 */
   .p-glow {
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      circle 420px at calc(100% - 100px) 300px,
+      circle calc(420px - 60px * var(--short-u)) at calc(100% - 100px)
+        calc(300px - 70px * var(--short-u)),
       rgba(230, 228, 223, 0.07),
       rgba(230, 228, 223, 0)
     );
   }
 
   @media (max-width: 767px) {
-    /* 两行 92px，压在卡片上；比 390 窄时跟着宽度缩小 */
+    /* 两行 92px [76]，压在卡片上，离顶 568 [436]；比 390 窄时跟着宽度缩小；比 844 高时跟着底边走 */
     .product-name {
       left: 14px;
-      top: calc(100% - 276px);
-      font-size: min(var(--m-display-product-stack), calc(100vw * 92 / 390));
+      top: calc(568px - 132px * var(--short-u) + max(0px, 100% - 844px));
+      font-size: min(
+        calc(
+          var(--m-display-product-stack) +
+            (
+              var(--m-short-display-product-stack) -
+                var(--m-display-product-stack)
+            ) *
+            var(--short-u)
+        ),
+        calc(100vw * (92 - 16 * var(--short-u)) / 390)
+      );
       z-index: 30;
     }
 
+    /* 离顶 744 [578] */
     .product-label {
       left: var(--m-page-margin);
       right: var(--m-page-margin);
-      top: calc(100% - 100px);
+      top: calc(744px - 166px * var(--short-u) + max(0px, 100% - 844px));
       padding-left: 0;
       z-index: 30;
     }

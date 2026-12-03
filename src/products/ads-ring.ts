@@ -5,6 +5,7 @@
 // 静态帧（ProductsAdsScreen.astro）和动效（products-ads.scene.ts）都从它算。
 // 七个品牌都是虚构的，图是 AI 生成的示例广告；哪一张「胜出」只是演示，这一屏不放任何结果数字。
 // 这一屏只用广告图片和产品抠图，不放达人素材（design/assets/manifest.json 的 rules）。
+import { between } from '../phone/short';
 
 /** 卡片上的抠图：在卡片原尺寸里的位置和大小 */
 export interface RingCutout {
@@ -458,7 +459,9 @@ export function ringTagStyle(
 /**
  * 手机上那一圈：就是桌面那张表整体缩到 0.723 倍、中心挪到 (195, 430)：
  * 横坐标 = 195 + (桌面横坐标 − 720) × 0.723，高 = 桌面的高 × 0.723，亮度不变；手机上不加模糊。
- * 坐标是 390×844 画面上的像素
+ * 坐标是 390×844 画面上的像素。
+ * 矮屏（P-02b，page-products-ads-664.html）：屏高 664 时是 0.6 倍、中心 (195, 340)、手滑 179px 转一格（short），
+ * 664 到 844 之间过渡（u 是 src/phone/short.ts 的 shortness）
  */
 export const RING_PHONE = {
   scale: 0.723,
@@ -468,33 +471,42 @@ export const RING_PHONE = {
   desktopCenterX: 720,
   /** 手每移多少 px 转一格（桌面 298 × 0.723） */
   dragStep: 215,
+  short: { scale: 0.6, centerY: 340, dragStep: 179 },
 } as const;
+
+/** 屏高在 u 处手每移多少 px 转一格 */
+export function ringPhoneDragStep(u = 0): number {
+  return between(RING_PHONE.dragStep, RING_PHONE.short.dragStep, u);
+}
 
 /** 手机静态帧里看得见的三个位置：2、3、4（其余在屏幕外） */
 export const RING_PHONE_VISIBLE = [2, 3, 4] as const;
 
-/** 手机上某个位置上一叠的样子 */
-export function ringPhonePose(place: number): RingPose {
+/** 手机上某个位置上一叠的样子（u 是矮屏上离 844 那一帧有多远） */
+export function ringPhonePose(place: number, u = 0): RingPose {
   const pose = ringPose(place);
+  const scale = between(RING_PHONE.scale, RING_PHONE.short.scale, u);
   return {
-    x:
-      RING_PHONE.centerX +
-      (pose.x - RING_PHONE.desktopCenterX) * RING_PHONE.scale,
-    scale: pose.scale * RING_PHONE.scale,
+    x: RING_PHONE.centerX + (pose.x - RING_PHONE.desktopCenterX) * scale,
+    scale: pose.scale * scale,
     brightness: pose.brightness,
     blur: 0,
     z: pose.z,
   };
 }
 
-/** 手机上一叠外层的样式（写法和桌面的 ringStackStyle 一样，纵坐标是 430） */
-export function ringPhoneStackStyle(pose: RingPose): {
+/** 手机上一叠外层的样式（写法和桌面的 ringStackStyle 一样，纵坐标是 430，矮屏上往 340 过渡） */
+export function ringPhoneStackStyle(
+  pose: RingPose,
+  u = 0,
+): {
   transform: string;
   filter: string;
   zIndex: string;
 } {
+  const y = between(RING_PHONE.centerY, RING_PHONE.short.centerY, u);
   return {
-    transform: `translate(${pose.x.toFixed(1)}px,${RING_PHONE.centerY}px) scale(${pose.scale.toFixed(4)})`,
+    transform: `translate(${pose.x.toFixed(1)}px,${y}px) scale(${pose.scale.toFixed(4)})`,
     filter:
       pose.brightness < 0.995
         ? `brightness(${pose.brightness.toFixed(3)})`

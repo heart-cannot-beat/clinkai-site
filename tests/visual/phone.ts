@@ -59,8 +59,6 @@ export const PHONE_SCREENS: PhoneScreen[] = [
     selector: screen('04-creators'),
     // 中间那条的封面图：站点按手机上的大小出 AVIF、WebP，和设计稿直接用的原图比，明暗交界处有压缩噪点。实测 0.114%
     maxRatioWithImages: percent(0.2),
-    // 转了 2 度的贴纸的角、句号的边：抗锯齿差几个像素（最大差值 20）。实测 10 个
-    maxLayoutPixels: 24,
   },
   {
     name: '06-ending',

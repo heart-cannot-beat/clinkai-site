@@ -11,6 +11,7 @@
 // 往上一滑换成带货作品。带货作品只在位置 3 露出来。
 // 账号名是设计侧编的示例；画面里的品牌都是虚构的。这一屏只出现达人画面，不出现任何数字。
 import { cubicBezier, EASE } from '../home/wall-renew-motion';
+import { between } from '../phone/short';
 
 export type DeckStatus = 'unknown' | 'wait' | 'ok';
 
@@ -693,17 +694,7 @@ const DECK_PHONE_TAG_EDGES = [7, 8, 10, 13] as const;
 export const DECK_PHONE_WORK_TAG_BOTTOM = 74;
 
 export function deckPhoneTagBox(place: number): DeckTagBox {
-  const { w, fs, stepFs } = DECK_PHONE_PLACES[place]!;
-  const edge = DECK_PHONE_TAG_EDGES[place]!;
-  return {
-    left: edge,
-    top:
-      place === DECK_WORK_PLACE
-        ? Math.round(deckCardHeight(w) - DECK_PHONE_WORK_TAG_BOTTOM)
-        : edge,
-    fontSize: fs,
-    stepSize: stepFs,
-  };
+  return deckPhoneGeometry(0).tagBox(place);
 }
 
 /** 手机上卡片外框的样式：高照那一帧写到一位小数（宽 × 16 ÷ 9） */
@@ -729,11 +720,76 @@ export const DECK_DESKTOP: DeckGeometry = {
   cardStyle: deckCardStyle,
 };
 
-/** 手机那一套位置（390 宽，P-02） */
-export const DECK_PHONE: DeckGeometry = {
-  places: DECK_PHONE_PLACES,
-  enter: DECK_PHONE_ENTER,
-  exit: DECK_PHONE_EXIT,
-  tagBox: deckPhoneTagBox,
-  cardStyle: deckPhoneCardStyle,
-};
+// ---------- 矮屏（P-02b，page-products-creators-664.html、motion.md「手机版 · 矮屏」） ----------
+
+/** 屏高 664 那一帧里每个位置换了的几个数（转角、去色、亮度和 844 一样） */
+export const DECK_PHONE_SHORT_PLACES = [
+  { x: 6, y: 64, w: 90, fs: 11, stepFs: 10, edge: 7 },
+  { x: 52, y: 110, w: 100, fs: 12, stepFs: 11, edge: 7 },
+  { x: 40, y: 200, w: 134, fs: 13, stepFs: 11, edge: 9 },
+  { x: 206, y: 66, w: 184, fs: 16, stepFs: 11, edge: 12 },
+] as const;
+
+/** 屏高 664 那一帧里进场、离开的位置和宽 */
+export const DECK_PHONE_SHORT_ENTER = { x: -110, y: 90, w: 64 } as const;
+export const DECK_PHONE_SHORT_EXIT = { x: 420, y: 60, w: 180 } as const;
+
+/** 屏高 664 那一帧里位置 3 的那一行离卡片底边多远 */
+export const DECK_PHONE_SHORT_WORK_TAG_BOTTOM = 64;
+
+const shortPose = <T extends DeckPose>(
+  pose: T,
+  short: { x: number; y: number; w: number },
+  u: number,
+): T => ({
+  ...pose,
+  x: between(pose.x, short.x, u),
+  y: between(pose.y, short.y, u),
+  w: between(pose.w, short.w, u),
+});
+
+/**
+ * 屏高在 u 处（src/phone/short.ts 的 shortness：844 是 0，664 是 1）手机那一套位置：
+ * 四个位置、进场和离开的位置和宽、账号名和那一行的字号、离左离顶，都在 844 那一帧和 664 那一帧之间按比例取
+ */
+export function deckPhoneGeometry(u: number): DeckGeometry {
+  const places = DECK_PHONE_PLACES.map((place, index): DeckPhonePlace => {
+    const short = DECK_PHONE_SHORT_PLACES[index]!;
+    return {
+      ...shortPose(place, short, u),
+      fs: between(place.fs, short.fs, u),
+      stepFs: between(place.stepFs, short.stepFs, u),
+    };
+  });
+  const workBottom = between(
+    DECK_PHONE_WORK_TAG_BOTTOM,
+    DECK_PHONE_SHORT_WORK_TAG_BOTTOM,
+    u,
+  );
+  return {
+    places,
+    enter: shortPose(DECK_PHONE_ENTER, DECK_PHONE_SHORT_ENTER, u),
+    exit: shortPose(DECK_PHONE_EXIT, DECK_PHONE_SHORT_EXIT, u),
+    tagBox(place) {
+      const { w, fs, stepFs } = places[place]!;
+      const edge = between(
+        DECK_PHONE_TAG_EDGES[place]!,
+        DECK_PHONE_SHORT_PLACES[place]!.edge,
+        u,
+      );
+      return {
+        left: edge,
+        top:
+          place === DECK_WORK_PLACE
+            ? Math.round(deckCardHeight(w) - workBottom)
+            : edge,
+        fontSize: fs,
+        stepSize: stepFs,
+      };
+    },
+    cardStyle: deckPhoneCardStyle,
+  };
+}
+
+/** 手机那一套位置（390 宽，P-02；844 那一帧） */
+export const DECK_PHONE: DeckGeometry = deckPhoneGeometry(0);

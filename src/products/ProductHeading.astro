@@ -46,16 +46,26 @@ const { label, name } = Astro.props;
     z-index: var(--z-chrome);
   }
 
+  /* 手机；矮屏（P-02b）上 664 到 844 之间照两帧过渡（--short-u），方括号里是 664 那一帧的数 */
   @media (max-width: 767px) {
+    /* 离顶 98 [84] */
     .product-label {
       left: var(--m-page-margin);
-      top: 98px;
+      top: calc(98px - 14px * var(--short-u));
     }
 
+    /* 离顶 122 [104]；72px [60]，比 390 窄时跟着宽度缩小 */
     .product-name {
       left: 16px;
-      top: 122px;
-      font-size: min(var(--m-display-product), calc(100vw * 72 / 390));
+      top: calc(122px - 18px * var(--short-u));
+      font-size: min(
+        calc(
+          var(--m-display-product) +
+            (var(--m-short-display-product) - var(--m-display-product)) *
+            var(--short-u)
+        ),
+        calc(100vw * (72 - 12 * var(--short-u)) / 390)
+      );
     }
   }
 </style>
