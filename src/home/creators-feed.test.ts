@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../../design/assets/manifest.json';
 import design from '../../design/screens/04-creators.html?raw';
+import phoneShort from '../../design/screens-mobile/04-creators-664.html?raw';
+import phoneTall from '../../design/screens-mobile/04-creators.html?raw';
 import screenSource from './CreatorsScreen.astro?raw';
 import {
   CENTER_FRAMES,
@@ -25,6 +27,13 @@ import {
   slotOffset,
   videoCued,
   type FeedColumn,
+  PHONE_CENTER_FRAMES,
+  PHONE_FEED_IMAGES,
+  PHONE_LEFT_FRAMES,
+  PHONE_MAIN_FRAME,
+  PHONE_RIGHT_FRAMES,
+  phonePeriodDrop,
+  planPhoneFeed,
 } from './creators-feed';
 
 // 第 4 屏「一条流」的数和公式（M-05），对照 design/motion.md「04 达人：一条流」、工单 #35
@@ -470,5 +479,89 @@ describe('写到页面上的 transform', () => {
       `translate3d(0, 12.35px, 0) scaleY(${FEED_STRETCH})`,
     );
     expect(feedTransform(-900, false)).toBe('translate3d(0, -900.00px, 0)');
+  });
+});
+
+describe('手机（#99）：三列照桌面跟着滚动', () => {
+  it('三列的位置和 844、664 两帧的设计稿一样', () => {
+    const at = (html: string, left: number, top: number) =>
+      expect(html).toContain(`left: ${left}px; top: ${top}px;`);
+    for (const frame of PHONE_LEFT_FRAMES) {
+      at(phoneTall, -150, frame.top);
+      at(phoneShort, -131, frame.short);
+    }
+    for (const frame of PHONE_RIGHT_FRAMES) {
+      at(phoneTall, 344, frame.top);
+      at(phoneShort, 325, frame.short);
+    }
+    for (const frame of [...PHONE_CENTER_FRAMES, PHONE_MAIN_FRAME]) {
+      at(phoneTall, 55, frame.top);
+      at(phoneShort, 77, frame.short);
+    }
+  });
+
+  it('快刷各走 3.5、4、3.25 个视频的高度（桌面的左二、中间、右二列）；两侧和桌面那一列一样多少秒走过一条，中间不走', () => {
+    const plan = planPhoneFeed(0, 0);
+    expect(plan.map((column) => column.travel)).toEqual([
+      3.5 * 348,
+      4 * 498,
+      3.25 * 348,
+    ]);
+    expect(plan.map((column) => column.pitch)).toEqual([358, 510, 358]);
+    expect(plan[1]!.drift).toBe(0);
+    // 桌面左二列每秒 56、右二列 52，一格（533 + 20）走多少秒，手机上（348 + 10）也一样
+    expect(plan[0]!.pitch / plan[0]!.drift).toBeCloseTo(553 / 56, 6);
+    expect(plan[2]!.pitch / plan[2]!.drift).toBeCloseTo(553 / 52, 6);
+  });
+
+  it('往上补的格子：只用手机那一份已有的图，同一列挨着的不重样，首尾相接的地方也不重样；补到进度 0 时盖满屏幕上沿', () => {
+    for (const u of [0, 1]) {
+      for (const column of planPhoneFeed(u, 0)) {
+        const cells = [...column.fills].reverse().concat(column.frames);
+        for (const fill of column.fills) {
+          expect(PHONE_FEED_IMAGES).toContain(fill.file);
+        }
+        cells.slice(1).forEach((cell, i) => {
+          expect(cell.file, `第 ${column.index} 列`).not.toBe(cells[i]!.file);
+        });
+        if (column.drift) {
+          expect(column.fills.at(-1)!.file).not.toBe(
+            column.frames.at(-1)!.file,
+          );
+        }
+        expect(column.fills.at(-1)!.top + column.travel).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  it('矮屏（664）：中间那列 236×420、间距 430；补的格子记着 844、664 两帧的离顶，现在的离顶在两者之间', () => {
+    const short = planPhoneFeed(1, 0);
+    expect(short[1]!.height).toBe(420);
+    expect(short[1]!.pitch).toBe(430);
+    const middle = planPhoneFeed(0.5, 0);
+    for (const column of middle) {
+      for (const fill of column.fills) {
+        expect(fill.top).toBeCloseTo((fill.tall + fill.short) / 2, 6);
+      }
+    }
+    // 比 844 高：整列往下挪 dy
+    expect(planPhoneFeed(0, 44)[0]!.frames[0]!.top).toBe(-60 + 44);
+  });
+
+  it('给了补几格就照着补（屏高变了格子不增减）', () => {
+    const plan = planPhoneFeed(0, 0, [6, 5, 7]);
+    expect(plan.map((column) => column.fills.length)).toEqual([6, 5, 7]);
+  });
+
+  it('句号：从屏幕上面落下（不矮于 844，比 844 高按屏高），弹起高度按句号大小换算', () => {
+    expect(phonePeriodDrop(0, 844)).toEqual({
+      fall: 844,
+      bounce: (40 * 110) / 170,
+    });
+    expect(phonePeriodDrop(1, 664)).toEqual({
+      fall: 844,
+      bounce: (40 * 92) / 170,
+    });
+    expect(phonePeriodDrop(0, 932).fall).toBe(932);
   });
 });

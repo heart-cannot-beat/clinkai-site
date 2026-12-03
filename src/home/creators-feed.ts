@@ -4,6 +4,8 @@
 // 这一屏没有小样。表格写到的照表格；没写到的（缓动曲线、句号弹多高、几样东西的先后）是实现时定的，
 // 在 PR 里列出来，下面每一处都标了「实现时定的」。
 
+import { between } from '../phone/short';
+
 /** 两侧竖屏视频（静态图）的大小，和中间那条真视频的大小。坐标都是设计稿画布上的像素 */
 export const SIDE_SIZE = { width: 300, height: 533 } as const;
 export const MAIN_SIZE = { width: 428, height: 760 } as const;
@@ -158,6 +160,8 @@ export interface FeedColumn {
   pitch: number;
   /** 0 → 0.6 一共往上走多少像素 */
   travel: number;
+  /** 两侧的列按这一屏的钟一直往上刷，每秒多少像素（#68）；中间那列是 0 */
+  drift: number;
   /** 静态帧里这一列的几条（中间那列含主视频），从上往下 */
   frames: FeedSlot[];
   /** 静态帧最上面那条再往上补的几格，从近到远。只在动效里有 */
@@ -204,10 +208,11 @@ export function planFeed(): FeedColumn[] {
       fill();
     }
     // 两侧四列首尾相接成一圈（#68）：最下面那条后面接的是最上面那格。这两格要是同一张图，再往上补一格
-    if (FEED_DRIFT[index]) {
+    const drift = FEED_DRIFT[index] ?? 0;
+    if (drift) {
       while (fills.at(-1)!.file === frames.at(-1)!.file) fill();
     }
-    return { index, left, width, height, pitch, travel, frames, fills };
+    return { index, left, width, height, pitch, travel, drift, frames, fills };
   });
 }
 
@@ -238,7 +243,7 @@ export function slotOffset(
   progress: number,
   seconds: number,
 ): number {
-  const drift = FEED_DRIFT[column.index] ?? 0;
+  const { drift } = column;
   const shift = feedOffset(column, progress) - drift * seconds;
   if (drift === 0) return shift;
   const loop = feedLoop(column);
@@ -249,25 +254,39 @@ export function slotOffset(
   return shift - laps * loop;
 }
 
+/** 句号从多高落下、落地以后弹起来多高 */
+export interface PeriodDrop {
+  fall: number;
+  bounce: number;
+}
+
 /**
  * 句号在这个进度往下错开多少像素（负数是在上面，0 就是静态帧的位置）。
  * 先加速落下（二次方），落地后弹起 PERIOD_BOUNCE 再落回去，只弹一次。
  */
 export function periodOffset(progress: number): number {
-  const { start, land, bounce, settle } = CREATORS_TIMING.period;
-  if (progress <= start) return -PERIOD_FALL;
+  return dropOffset(progress, { fall: PERIOD_FALL, bounce: PERIOD_BOUNCE });
+}
+
+/** 同 periodOffset，从多高落下、弹多高另给（手机上按屏高和句号大小换算，phonePeriodDrop） */
+export function dropOffset(
+  progress: number,
+  { fall, bounce }: PeriodDrop,
+): number {
+  const { start, land, bounce: peak, settle } = CREATORS_TIMING.period;
+  if (progress <= start) return -fall;
   if (progress < land) {
-    const fall = segment(progress, start, land);
-    return -PERIOD_FALL * (1 - fall ** 2);
+    const falling = segment(progress, start, land);
+    return -fall * (1 - falling ** 2);
   }
   // 「|| 0」：落地那一刻算出来是 -0，写成 0
-  if (progress < bounce) {
-    const rise = segment(progress, land, bounce);
-    return -PERIOD_BOUNCE * (1 - (1 - rise) ** 2) || 0;
+  if (progress < peak) {
+    const rise = segment(progress, land, peak);
+    return -bounce * (1 - (1 - rise) ** 2) || 0;
   }
   if (progress < settle) {
-    const drop = segment(progress, bounce, settle);
-    return -PERIOD_BOUNCE * (1 - drop ** 2) || 0;
+    const drop = segment(progress, peak, settle);
+    return -bounce * (1 - drop ** 2) || 0;
   }
   return 0;
 }
@@ -293,4 +312,180 @@ export function videoCued(progress: number): boolean {
 export function feedTransform(offset: number, stretched: boolean): string {
   const move = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
   return stretched ? `${move} scaleY(${FEED_STRETCH})` : move;
+}
+
+// ---------- 手机（#99，design/motion.md「手机版 · 04 达人」：12-03 起照桌面，跟着滚动） ----------
+// 手机上三列：左边、中间、右边（对应桌面的左二、中间、右二列）。位置照 design/screens-mobile/04-creators.html，
+// 矮屏（P-02b）上往 04-creators-664.html 过渡：每一格写 844 那一帧的离顶 top 和 664 那一帧的离顶 short。
+// 比 844 高时整列往下挪 dy（上下居中，CreatorsScreen.astro 的 --dy）。
+
+/** 手机上的一格：844 那一帧的离顶、664 那一帧的离顶、图 */
+export interface PhoneFeedFrame {
+  top: number;
+  short: number;
+  file: string;
+}
+
+/** 手机上两侧的格子：196×348，只露一条边（两帧一样大） */
+export const PHONE_SIDE_SIZE = { width: 196, height: 348 } as const;
+
+/** 贴左边的三格、贴右边的三格，从上往下。两格视频（唇釉、护肤）在手机上只显示封面 */
+export const PHONE_LEFT_FRAMES: readonly PhoneFeedFrame[] = [
+  { top: -60, short: -110, file: 'ugc_zhuhong_video.jpg' },
+  { top: 298, short: 248, file: 'ugc2_nook.jpg' },
+  { top: 656, short: 606, file: 'ugc_acme.jpg' },
+];
+export const PHONE_RIGHT_FRAMES: readonly PhoneFeedFrame[] = [
+  { top: -180, short: -230, file: 'ugc_dew_video.jpg' },
+  { top: 178, short: 128, file: 'ugc_dawn.jpg' },
+  { top: 536, short: 486, file: 'ugc_halfmile.jpg' },
+];
+
+/** 中间那一列和主视频一样大：280×498（664 那一帧 236×420） */
+export const PHONE_MAIN_SIZE = {
+  width: 280,
+  height: 498,
+  short: { width: 236, height: 420 },
+} as const;
+
+/** 中间那一列：主视频上面和下面露出来的两截 */
+export const PHONE_CENTER_FRAMES: readonly PhoneFeedFrame[] = [
+  { top: -392, short: -354, file: 'ugc2_halfmile.jpg' },
+  { top: 626, short: 506, file: 'ugc2_nibbl.jpg' },
+];
+
+/** 中间那条真视频。封面是 ugc_pebble.jpg */
+export const PHONE_MAIN_FRAME: PhoneFeedFrame = {
+  top: 118,
+  short: 76,
+  file: 'ugc_pebble.jpg',
+};
+
+/** 手机上的句号：110px（664 那一帧 92px） */
+export const PHONE_PERIOD = { size: 110, short: 92 } as const;
+
+/**
+ * 手机三列各对应桌面的第几列：快刷走几个视频的高度、两侧慢慢刷多快都照那一列（实现时定的）。
+ * 左边那列放的是唇釉那一格，对应桌面的左二列；右边那列放的是护肤那一格，对应右二列
+ */
+export const PHONE_FEED_COLUMNS = [1, 2, 3] as const;
+
+/**
+ * 手机上往上补的格子用这 6 张轮流补：手机那一份已经有的达人画面，不多下载一张图（实现时定的）。
+ * 和桌面一样，两格视频的封面不拿来补；ugc_field、ugc_pebble 手机那一份里没有单独的格子，也不用
+ */
+export const PHONE_FEED_IMAGES = [
+  'ugc_acme.jpg',
+  'ugc2_halfmile.jpg',
+  'ugc2_nibbl.jpg',
+  'ugc2_nook.jpg',
+  'ugc_dawn.jpg',
+  'ugc_halfmile.jpg',
+] as const;
+
+/** 每一列补的图从 PHONE_FEED_IMAGES 的第几张轮起（实现时定的：相邻两列错开） */
+const PHONE_FILL_FROM = [0, 2, 3] as const;
+
+/** 手机上一格：除了现在的离顶，还记着 844、664 两帧的离顶（补的格子写进样式要用） */
+export interface PhoneFeedSlot extends FeedSlot {
+  tall: number;
+  short: number;
+}
+
+export interface PhoneFeedColumn extends FeedColumn {
+  frames: PhoneFeedSlot[];
+  fills: PhoneFeedSlot[];
+}
+
+/** 手机上第 column 列静态帧里的几格（中间那列含主视频），从上往下 */
+export function phoneFeedFrames(column: number): readonly PhoneFeedFrame[] {
+  if (column === 0) return PHONE_LEFT_FRAMES;
+  if (column === 2) return PHONE_RIGHT_FRAMES;
+  return [PHONE_CENTER_FRAMES[0]!, PHONE_MAIN_FRAME, PHONE_CENTER_FRAMES[1]!];
+}
+
+/**
+ * 手机三列的排法，和桌面的 planFeed 一样：快刷那一段整列往下错开 travel，往上补到进度 0 时也盖满画布为止；
+ * 两侧两列再按钟一直往上刷，首尾相接。
+ * u 是矮屏上离 844 那一帧有多远（src/phone/short.ts 的 shortness），dy 是比 844 高时整列往下挪多少。
+ * fillCounts 给了就照它补几格（场景建好以后屏高变了，格子不增不减，只改位置）
+ */
+export function planPhoneFeed(
+  u: number,
+  dy: number,
+  fillCounts?: readonly number[],
+): PhoneFeedColumn[] {
+  return PHONE_FEED_COLUMNS.map((desktop, index) => {
+    const center = index === 1;
+    const height = center
+      ? between(PHONE_MAIN_SIZE.height, PHONE_MAIN_SIZE.short.height, u)
+      : PHONE_SIDE_SIZE.height;
+    const width = center
+      ? between(PHONE_MAIN_SIZE.width, PHONE_MAIN_SIZE.short.width, u)
+      : PHONE_SIDE_SIZE.width;
+    const frames = phoneFeedFrames(index).map((frame): PhoneFeedSlot => ({
+      top: between(frame.top, frame.short, u) + dy,
+      file: frame.file,
+      tall: frame.top,
+      short: frame.short,
+    }));
+    const first = frames[0]!;
+    const pitch = frames[1]!.top - first.top;
+    const tallPitch = frames[1]!.tall - first.tall;
+    const shortPitch = frames[1]!.short - first.short;
+    const travel = FEED_TRAVEL[desktop] * height;
+    // 慢慢刷：和桌面那一列一样多少秒走过一条视频，按格子的间距换算
+    const drift = (FEED_DRIFT[desktop] * pitch) / (SIDE_SIZE.height + FEED_GAP);
+
+    const fills: PhoneFeedSlot[] = [];
+    let next = PHONE_FILL_FROM[index]!;
+    const fill = () => {
+      // 同一列挨着的两格不重样：和下面那格一样就跳过这张
+      const below = (fills.at(-1) ?? first).file;
+      while (PHONE_FEED_IMAGES[next % PHONE_FEED_IMAGES.length] === below) {
+        next += 1;
+      }
+      const k = fills.length + 1;
+      fills.push({
+        top: first.top - k * pitch,
+        file: PHONE_FEED_IMAGES[next % PHONE_FEED_IMAGES.length]!,
+        tall: first.tall - k * tallPitch,
+        short: first.short - k * shortPitch,
+      });
+      next += 1;
+    };
+    if (fillCounts) {
+      while (fills.length < fillCounts[index]!) fill();
+    } else {
+      for (let top = first.top - pitch; ; top -= pitch) {
+        const bottomAtStart = top + travel + height + overhang(height);
+        if (bottomAtStart <= 0) break;
+        fill();
+      }
+      // 首尾相接的那两格（最下面那条、最上面那格）不重样
+      if (drift) {
+        while (fills.at(-1)!.file === frames.at(-1)!.file) fill();
+      }
+    }
+    return {
+      index,
+      left: 0,
+      width,
+      height,
+      pitch,
+      travel,
+      drift,
+      frames,
+      fills,
+    };
+  });
+}
+
+/** 句号在手机上从多高落下（整个在屏幕上面：不矮于 844，比 844 高按屏高）、弹多高（按句号大小换算桌面的 40） */
+export function phonePeriodDrop(u: number, screenHeight: number): PeriodDrop {
+  const size = between(PHONE_PERIOD.size, PHONE_PERIOD.short, u);
+  return {
+    fall: Math.max(844, screenHeight),
+    bounce: (PERIOD_BOUNCE * size) / 170,
+  };
 }

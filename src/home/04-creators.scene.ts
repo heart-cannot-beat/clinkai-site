@@ -10,16 +10,17 @@
 // 两侧那两格视频（#78）：和中间那条同一刻（0.75）起让它们播，进没进屏幕由 ExampleVideo 自己看；
 // 按了暂停键收回，这两条也停（回到封面图，接着播时从头播）。跟着格子一起往上刷，不另外摆。
 //
-// 手机上（P-02，design/motion.md「手机版 · 04 达人」）是另一个导出 phone：一个屏高（Scene 的 phone="clock"），
-// 不做跟着滚动的快刷和句号落下，一上来就是静态帧那一刻；只有中间那条视频播。
-// 这一屏六成进了视口才加载和播放，离开就停（这一屏自己的钟在走时让它播，ExampleVideo 照 data-scene-cue 办）；
-// 静音、循环、不显示控制条，下面垫封面图。两侧不刷，两格视频只显示封面图。暂停键在整页一个的圆点旁边，
-// 停的是中间那条视频。这一屏不响。
+// 手机上（#99，design/motion.md「手机版 · 04 达人」）12-03 起照桌面：同一个场景、同样多的屏高，
+// 用的是手机那一份（[data-phone-feed]）：左、中、右三列快刷，句号从屏幕上方落下，贴纸、账号名淡入，
+// 中间那条过了 0.75 播；两侧两列按钟一直往上刷。位置照 creators-feed.ts 的 planPhoneFeed，
+// 矮屏上跟着屏高过渡（P-02b）。暂停键在整页一个的圆点旁边，停两侧慢慢刷和中间那条视频；
+// 声音开关也是整页那一个，开着时句号落定响一声。两格视频（唇釉、护肤）手机上只显示封面。
 import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { SCENE_CUE_ATTRIBUTE, SCENE_ONLY_ATTRIBUTE } from '../media/video';
 import { phoneCorners } from '../phone/corners';
-import { defineClockScene, defineScene } from '../scenes/define';
+import { measuredShortness, shortCss } from '../phone/short';
+import { defineScene, type SceneContext } from '../scenes/define';
 import { mountPauseKey } from '../scenes/pause';
 import {
   cueOnScroll,
@@ -31,16 +32,21 @@ import {
 import {
   CREATORS_CLINK,
   CREATORS_TIMING,
+  dropOffset,
   feedTransform,
   MAIN_FRAME,
   overlayOpacity,
   periodOffset,
+  phonePeriodDrop,
   planFeed,
+  planPhoneFeed,
   slotOffset,
   videoCued,
 } from './creators-feed';
 
-export default defineScene(({ sticky, onProgress, createClock }) => {
+export default defineScene((context) => {
+  if (context.layout === 'phone') return mountPhone(context);
+  const { sticky, onProgress, createClock } = context;
   const one = <T extends Element>(selector: string): T => {
     const found = sticky.querySelector<T>(selector);
     if (!found) throw new Error(`第 4 屏的画面不全：找不到 ${selector}`);
@@ -227,32 +233,214 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
   };
 });
 
-/** 手机上（767 以下）：只让中间那条视频在这一屏的钟走着的时候播，暂停键停的就是它 */
-export const phone = defineClockScene(({ sticky, clock }) => {
-  const main = sticky.querySelector<HTMLElement>('[data-phone-feed-main]');
-  const video = main?.querySelector<HTMLVideoElement>(
+/** 手机上（767 以下，#99）：手机那一份照桌面动，三列、句号、贴纸、视频、两侧慢慢刷 */
+function mountPhone({ sticky, onProgress, createClock }: SceneContext) {
+  const root = sticky.querySelector<HTMLElement>('[data-phone-feed]');
+  const one = <T extends Element>(selector: string): T => {
+    const found = root?.querySelector<T>(selector);
+    if (!found) throw new Error(`第 4 屏手机那一份不全：找不到 ${selector}`);
+    return found;
+  };
+  const statics = [
+    ...root!.querySelectorAll<HTMLElement>('[data-phone-feed-column]'),
+  ];
+  const main = one<HTMLElement>('[data-phone-feed-main]');
+  const video = main.querySelector<HTMLVideoElement>(
     'video[data-example-video]',
   );
-  if (!video) throw new Error('第 4 屏手机那一份的画面不全：中间那条没有视频');
+  if (!video) throw new Error('第 4 屏手机那一份不全：中间那条没有视频');
+  const period = one<HTMLElement>('[data-phone-feed-period]');
+  const sticker = one<HTMLElement>('[data-phone-feed-sticker]');
+  const handle = one<HTMLElement>('[data-phone-feed-handle]');
+  const shade = one<HTMLElement>('[data-phone-feed-shade]');
   const screen = sticky.querySelector<HTMLElement>('[data-screen]');
   const corners = phoneCorners(sticky.ownerDocument);
   if (!screen || !corners) {
     throw new Error('第 4 屏手机上找不到这一屏或整页一个的圆点');
   }
+  // 两侧两列一直慢慢往上刷用的钟。放在改页面之前：要不到钟就整屏退回静态帧，不留半截
+  const clock = createClock();
+  const view = sticky.ownerDocument.defaultView;
 
-  // 钟在走（六成进了视口、页面看得见、没按暂停）：播；停了：停下，回到封面图
-  const cue = (running: boolean) =>
-    video.toggleAttribute(SCENE_CUE_ATTRIBUTE, running);
-  cue(clock.running);
-  clock.onRunChange(cue);
+  // 屏高（量这一屏，和 CSS 的 --phone-screen 一样）：矮屏上位置跟着过渡，比 844 高时整列往下挪
+  const measure = () => {
+    const height = screen.clientHeight;
+    return {
+      u: measuredShortness(height),
+      dy: Math.max(0, height - 844) / 2,
+      height,
+    };
+  };
+  let size = measure();
+  // 补几格按最多的那种屏高定（844、664、现在这个），之后屏高变了只改位置、不增减格子
+  const counts = [
+    planPhoneFeed(size.u, size.dy),
+    planPhoneFeed(0, 0),
+    planPhoneFeed(1, 0),
+  ]
+    .map((plan) => plan.map((column) => column.fills.length))
+    .reduce((most, next) => most.map((count, i) => Math.max(count, next[i]!)));
+  let plan = planPhoneFeed(size.u, size.dy, counts);
 
-  const unmountPause = corners.addPauseKey(screen, clock, {
-    pause: CREATORS_PAUSE_LABEL,
-    resume: CREATORS_RESUME_LABEL,
+  const columnOf = (element: HTMLElement) =>
+    Number(element.dataset.phoneFeedColumn);
+
+  // 同一张图在手机那一份里的 <picture>：先找同一列的，没有就拿别的列的（反正是糊的）
+  const pictureFor = (file: string, column: number): Element => {
+    const found = (figures: HTMLElement[]) =>
+      figures
+        .find(
+          (figure) => figure !== main && figure.dataset.phoneFeedImage === file,
+        )
+        ?.querySelector(':scope > picture');
+    const picture =
+      found(statics.filter((figure) => columnOf(figure) === column)) ??
+      found(statics);
+    if (!picture) throw new Error(`第 4 屏手机那一份找不到 ${file} 来补格子`);
+    return picture;
+  };
+
+  // 往上补的格子：照这一列别的格子复制一个框，离顶写成 844、664 两帧之间跟着 --short-u 走的数
+  const fills = plan.flatMap((column) => {
+    const template = statics.find(
+      (figure) => columnOf(figure) === column.index && figure !== main,
+    );
+    if (!template)
+      throw new Error(`第 4 屏手机那一份第 ${column.index} 列是空的`);
+    return column.fills.map((slot) => {
+      const figure = template.cloneNode(false) as HTMLElement;
+      figure.style.setProperty('--top', shortCss(slot.tall, slot.short));
+      figure.dataset.phoneFeedImage = slot.file;
+      figure.dataset.phoneFeedTop = String(slot.tall);
+      figure.dataset.phoneFeedFill = '';
+      const picture = pictureFor(slot.file, column.index).cloneNode(true);
+      for (const img of (picture as Element).querySelectorAll('img')) {
+        img.alt = '';
+      }
+      figure.append(picture);
+      return figure;
+    });
+  });
+  // 放在最前面：画在别的东西下面
+  statics[0]!.before(...fills);
+
+  const moving = [...statics, ...fills, period, sticker, handle, shade];
+  const still = new Map(
+    moving.map((element) => [element, element.getAttribute('style')]),
+  );
+  const restore = (element: HTMLElement) => {
+    const style = still.get(element);
+    if (style === null || style === undefined) element.removeAttribute('style');
+    else element.setAttribute('style', style);
+  };
+  const place = (element: HTMLElement, transform: string | null) => {
+    if (transform === null) return restore(element);
+    element.style.transform = transform;
+    element.style.willChange = 'transform';
+  };
+
+  // 每一格对上排法里的哪一格（按 844 那一帧的离顶认），离顶跟着屏高变
+  const all = [...statics, ...fills];
+  const slotsOf = () =>
+    plan.map((column) =>
+      [...column.frames, ...column.fills].map((slot) => ({
+        element: all.find(
+          (element) =>
+            columnOf(element) === column.index &&
+            Number(element.dataset.phoneFeedTop) === slot.tall,
+        )!,
+        top: slot.top,
+      })),
+    );
+  let slots = slotsOf();
+  const shownFeed = new Map<HTMLElement, number>();
+  let shownPeriod = Number.NaN;
+  let progress = 0;
+  let seconds = 0;
+
+  const drawFeed = () => {
+    plan.forEach((column, index) => {
+      for (const { element, top } of slots[index]!) {
+        const offset = slotOffset(column, top, progress, seconds);
+        if (shownFeed.get(element) === offset) continue;
+        shownFeed.set(element, offset);
+        place(
+          element,
+          offset === 0 ? null : feedTransform(offset, element !== main),
+        );
+      }
+    });
+  };
+  const drawPeriod = () => {
+    const drop = dropOffset(progress, phonePeriodDrop(size.u, size.height));
+    if (drop === shownPeriod) return;
+    shownPeriod = drop;
+    place(period, drop === 0 ? null : feedTransform(drop, false));
+  };
+
+  const shownOpacity = new Map<HTMLElement, number>();
+  const fade = (element: HTMLElement, opacity: number) => {
+    if (shownOpacity.get(element) === opacity) return;
+    shownOpacity.set(element, opacity);
+    if (opacity === 1) restore(element);
+    else element.style.opacity = String(opacity);
+  };
+
+  const clink = cueOnScroll(sound, { ...CREATORS_CLINK, ...DOT_CLINK }, () =>
+    inViewport(sticky),
+  );
+
+  // 中间那条：过了 0.75、没按暂停时播（手机上暂停键原来就停它）
+  const cueVideo = () =>
+    video.toggleAttribute(
+      SCENE_CUE_ATTRIBUTE,
+      videoCued(progress) && !clock.paused,
+    );
+
+  onProgress((next) => {
+    progress = next;
+    clink(progress);
+    drawFeed();
+    drawPeriod();
+    fade(sticker, overlayOpacity(progress, CREATORS_TIMING.sticker));
+    const handleOpacity = overlayOpacity(progress, CREATORS_TIMING.handle);
+    fade(handle, handleOpacity);
+    fade(shade, handleOpacity);
+    cueVideo();
   });
 
+  clock.onFrame((time) => {
+    seconds = time / 1000;
+    drawFeed();
+  });
+
+  // 屏高变了（转屏、窗口拉高拉矮）：按新的屏高重新排，格子不增减
+  const remeasure = () => {
+    size = measure();
+    plan = planPhoneFeed(size.u, size.dy, counts);
+    slots = slotsOf();
+    shownFeed.clear();
+    shownPeriod = Number.NaN;
+    drawFeed();
+    drawPeriod();
+  };
+  view?.addEventListener('resize', remeasure);
+
+  // 声音开关、暂停键都是整页那一个圆点旁边的。放在最后：前面哪一步出错，就不会留下没人拿掉的开关
+  const unmountToggle = corners.addSoundToggle(sound, SOUND_TOGGLE_LABEL);
+  const unmountPause = corners.addPauseKey(
+    screen,
+    clock,
+    { pause: CREATORS_PAUSE_LABEL, resume: CREATORS_RESUME_LABEL },
+    cueVideo,
+  );
+
   return () => {
+    view?.removeEventListener('resize', remeasure);
+    unmountToggle();
     unmountPause();
+    for (const fill of fills) fill.remove();
+    for (const element of moving) restore(element);
     video.removeAttribute(SCENE_CUE_ATTRIBUTE);
   };
-});
+}

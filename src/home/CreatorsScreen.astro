@@ -9,8 +9,10 @@
 // 滚动动效（M-05）在 04-creators.scene.ts，版式和动法的数在 creators-feed.ts。
 // 动效模式下中间那条等场景说了才播（进度过 0.75）。data-feed-* 是给场景模块找东西用的，画面不变。
 //
-// 手机（767 以下，P-02）另有一份：design/screens-mobile/04-creators.html。一个屏高，中间那条 280×498，
-// 两侧的列只露一条边、上下两截只露一点，底部一层渐暗，句号 110px。两侧不刷，两格视频只显示封面图。
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/04-creators.html。中间那条 280×498，
+// 两侧的列只露一条边、上下两截只露一点，底部一层渐暗，句号 110px。两格视频只显示封面图。
+// 12-03 起手机上照桌面跟着滚动（#99）：同一个场景、同样 4 个屏高，三列快刷、句号落下、两侧一直刷，
+// 位置的数在 creators-feed.ts（PHONE_*，静态帧和场景模块共用），data-phone-feed-* 是给场景模块找东西用的。
 // 稿子有 390×844 和 390×664 两帧（P-02b，04-creators-664.html）：屏高在两者之间时各处的数照两帧过渡，
 // 比 664 矮照 664。两侧的列贴着屏幕两边，中间那一列和句号对着屏幕正中；比 844 高时上下按屏幕高度居中，
 // 左下角的说明跟着底边走。
@@ -26,31 +28,33 @@ import {
   CREATORS_SCENE_LENGTH,
   MAIN_FRAME,
   MAIN_SIZE,
+  PHONE_CENTER_FRAMES,
+  PHONE_LEFT_FRAMES,
+  PHONE_MAIN_FRAME,
+  PHONE_MAIN_SIZE,
+  PHONE_RIGHT_FRAMES,
+  PHONE_SIDE_SIZE,
   SIDE_FRAMES,
   SIDE_SIZE,
 } from './creators-feed';
 import Screen from './Screen.astro';
 
-/** 手机上两侧的六格（只露一条边）：贴左边的三格、贴右边的三格，离顶的位置照稿子（short 是 664 那一帧的） */
+/** 手机上两侧的六格（只露一条边）：贴左边的三格是第 0 列，贴右边的三格是第 2 列 */
 const PHONE_SIDES = [
-  { side: 'left', top: -60, short: -110, file: 'ugc_zhuhong_video.jpg' },
-  { side: 'left', top: 298, short: 248, file: 'ugc2_nook.jpg' },
-  { side: 'left', top: 656, short: 606, file: 'ugc_acme.jpg' },
-  { side: 'right', top: -180, short: -230, file: 'ugc_dew_video.jpg' },
-  { side: 'right', top: 178, short: 128, file: 'ugc_dawn.jpg' },
-  { side: 'right', top: 536, short: 486, file: 'ugc_halfmile.jpg' },
-] as const;
-const PHONE_SIDE_SIZE = { width: 196, height: 348 } as const;
-
-/** 手机上中间那一列：主视频上面和下面露出来的两截 */
-const PHONE_CENTERS = [
-  { top: -392, short: -354, file: 'ugc2_halfmile.jpg' },
-  { top: 626, short: 506, file: 'ugc2_nibbl.jpg' },
-] as const;
-const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
+  ...PHONE_LEFT_FRAMES.map((frame) => ({ ...frame, side: 'left', column: 0 })),
+  ...PHONE_RIGHT_FRAMES.map((frame) => ({
+    ...frame,
+    side: 'right',
+    column: 2,
+  })),
+];
+const PHONE_MAIN = {
+  width: PHONE_MAIN_SIZE.width,
+  height: PHONE_MAIN_SIZE.height,
+};
 ---
 
-<Scene name="04-creators" length={CREATORS_SCENE_LENGTH} phone="clock">
+<Scene name="04-creators" length={CREATORS_SCENE_LENGTH}>
   <Screen name="04-creators" background="ink" text="paper">
     <SiteHeader tone="paper" decorative />
     {/* 两侧的四列：暗的、糊的。坐标是设计稿画布上的像素，上下伸到画布外面 */}
@@ -125,11 +129,14 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
     </div>
 
     {/* 手机那一份（design/screens-mobile/04-creators.html） */}
-    <div class="phone-feed" data-phone="only">
+    <div class="phone-feed" data-phone="only" data-phone-feed>
       {PHONE_SIDES.map((frame) => (
         <figure
           class:list={['p-frame', 'p-side', frame.side]}
           aria-hidden="true"
+          data-phone-feed-column={frame.column}
+          data-phone-feed-image={frame.file}
+          data-phone-feed-top={frame.top}
           style={`--top: ${shortCss(frame.top, frame.short)}`}
         >
           <ExampleImage
@@ -140,37 +147,41 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
           />
         </figure>
       ))}
-      {PHONE_CENTERS.map((frame) => (
+      {PHONE_CENTER_FRAMES.map((frame) => (
         <figure
           class="p-frame p-center"
           aria-hidden="true"
+          data-phone-feed-column="1"
+          data-phone-feed-image={frame.file}
+          data-phone-feed-top={frame.top}
           style={`--top: ${shortCss(frame.top, frame.short)}`}
         >
-          <ExampleImage
-            file={frame.file}
-            {...PHONE_MAIN_SIZE}
-            phone
-            class="fill"
-          />
+          <ExampleImage file={frame.file} {...PHONE_MAIN} phone class="fill" />
         </figure>
       ))}
       <div class="p-fade" aria-hidden="true"></div>
-      <figure class="p-main" data-phone-feed-main>
+      <figure
+        class="p-main"
+        data-phone-feed-main
+        data-phone-feed-column="1"
+        data-phone-feed-image={PHONE_MAIN_FRAME.file}
+        data-phone-feed-top={PHONE_MAIN_FRAME.top}
+      >
         <ExampleVideo
           name="creator-pebble"
-          poster={MAIN_FRAME.file}
+          poster={PHONE_MAIN_FRAME.file}
           posterAlt="示例达人视频的封面：通勤列车上，达人把打开的耳机盒举在脸旁"
           label="示例达人视频，8 秒，无声：通勤列车上，达人先举起耳机盒，再戴上耳机放松下来"
-          {...PHONE_MAIN_SIZE}
+          {...PHONE_MAIN}
           phone
         />
-        <span class="p-sticker" lang="en">
+        <span class="p-sticker" lang="en" data-phone-feed-sticker>
           rush hour,
           <br />
           but make it quiet
         </span>
-        <div class="shade" aria-hidden="true"></div>
-        <figcaption class="p-handle">
+        <div class="shade" aria-hidden="true" data-phone-feed-shade></div>
+        <figcaption class="p-handle" data-phone-feed-handle>
           <ExampleImage
             file="avatar_pebble.jpg"
             width={30}
@@ -181,7 +192,7 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
           @noor.on.the.go
         </figcaption>
       </figure>
-      <span class="p-period" aria-hidden="true"></span>
+      <span class="p-period" aria-hidden="true" data-phone-feed-period></span>
       <div class="p-caption">
         <SectionLabel as="h2">04 / 达人营销 · 示例内容</SectionLabel>
         <p>
@@ -328,7 +339,13 @@ const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
     .main,
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .period {
+    .period,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-frame,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-main,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-period {
     visibility: hidden;
   }
 

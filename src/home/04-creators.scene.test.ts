@@ -25,7 +25,7 @@ import {
   fakeClockEnvironment,
   withoutSoundToggle,
 } from '../scenes/test-helpers';
-import creatorsScene, { phone as creatorsPhone } from './04-creators.scene';
+import creatorsScene from './04-creators.scene';
 import CreatorsScreen from './CreatorsScreen.astro';
 import {
   CREATORS_CLINK,
@@ -33,9 +33,11 @@ import {
   FEED_IMAGES,
   feedOffset,
   feedTransform,
+  CREATORS_TIMING,
   MAIN_FRAME,
   periodOffset,
   planFeed,
+  planPhoneFeed,
   slotOffset,
 } from './creators-feed';
 
@@ -622,111 +624,257 @@ describe('声音（M-10）', () => {
   });
 });
 
-describe('手机（P-02）：一个屏高，只有中间那条视频播', () => {
+describe('手机（#99）：照桌面跟着滚动，用手机那一份', () => {
   async function openPhone() {
-    const container = await AstroContainer.create();
-    const markup = await container.renderToString(CreatorsScreen);
     const window = new Window({ width: 390, height: 844 });
     const document = window.document as unknown as Document;
-    document.body.innerHTML = `${markup}<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>`;
+    document.body.innerHTML = `${html}<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>`;
     const scene = document.querySelector<HTMLElement>(SCENE_SELECTOR)!;
     const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
     const stillSticky = sticky.innerHTML;
-    const fake = fakeClockEnvironment();
-    const loadGsap = vi.fn();
+    const clock = fakeClockEnvironment();
     const report = vi.fn();
-    const desktop = vi.fn();
     let notify = () => {};
     let mode: SceneMode = 'motion';
     const runtime = createSceneRuntime({
       root: document.documentElement,
       scenes: [scene],
       loaders: new Map([
-        [
-          '04-creators',
-          async () => ({ default: desktop, phone: creatorsPhone }),
-        ],
+        ['04-creators', async () => ({ default: creatorsScene })],
       ]),
       readMode: () => mode,
       readLayout: () => 'phone',
       watchMode: (onChange) => {
         notify = onChange;
       },
-      loadGsap,
-      clockEnvironment: fake.environment,
+      loadGsap: async () => ({ gsap, ScrollTrigger }),
+      clockEnvironment: clock.environment,
       report,
     });
     await runtime.apply();
-    const video = sticky.querySelector<HTMLVideoElement>(
-      '[data-phone-feed-main] video',
-    )!;
+    const feed = sticky.querySelector<HTMLElement>('[data-phone-feed]')!;
+    const find = (selector: string) =>
+      feed.querySelector<HTMLElement>(selector)!;
+    const video = find('[data-phone-feed-main] video[data-example-video]');
     return {
       document,
       scene,
       sticky,
+      feed,
       stillSticky,
-      fake,
-      loadGsap,
+      clock,
       report,
-      desktop,
-      video,
+      main: find('[data-phone-feed-main]'),
+      period: find('[data-phone-feed-period]'),
+      sticker: find('[data-phone-feed-sticker]'),
+      handle: find('[data-phone-feed-handle]'),
+      shade: find('[data-phone-feed-shade]'),
       cued: () => video.hasAttribute(SCENE_CUE_ATTRIBUTE),
+      fills: () => [
+        ...feed.querySelectorAll<HTMLElement>('[data-phone-feed-fill]'),
+      ],
+      column: (index: number) => [
+        ...feed.querySelectorAll<HTMLElement>(
+          `[data-phone-feed-column="${index}"]`,
+        ),
+      ],
       pause: () =>
         document.querySelector<HTMLButtonElement>(
           '[data-phone-keys] .pause-key',
-        )!,
+        ),
+      scrub(progress: number) {
+        timelines[0]!.progress(progress);
+      },
       async toStatic() {
         mode = 'static';
         notify();
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await settle();
       },
     };
   }
 
-  it('外层一个屏高（phone="clock"）；手机上不加载 GSAP，不跑跟着滚动的那一套', async () => {
+  /** 这一格现在往下错开多少像素（没有 transform 就是 0） */
+  const shift = (element: HTMLElement) =>
+    Number(
+      /translate3d\(0, (-?[\d.]+)px, 0\)/.exec(element.style.transform)?.[1] ??
+        0,
+    );
+  const plan = planPhoneFeed(0, 0);
+
+  it('同一个场景、外层 4 个屏高（不再是 phone="clock"）；跟着滚动，桌面那一份不动', async () => {
     const page = await openPhone();
 
-    expect(page.scene.getAttribute('data-scene-phone')).toBe('clock');
     expect(page.report).not.toHaveBeenCalled();
-    expect(page.loadGsap).not.toHaveBeenCalled();
-    expect(page.desktop).not.toHaveBeenCalled();
+    expect(page.scene.hasAttribute('data-scene-phone')).toBe(false);
+    expect(page.scene.getAttribute('style')).toContain('--scene-length: 4');
+    expect(timelines).toHaveLength(1);
+    expect(
+      page.sticky.querySelector<HTMLElement>('[data-feed-main]')!.style
+        .transform,
+    ).toBe('');
+    expect(page.sticky.querySelectorAll('[data-feed-fill]')).toHaveLength(0);
   });
 
-  it('这一屏六成进了视口才播，离开就停；看不见页面也停', async () => {
+  it('往上补的格子照 planPhoneFeed：只用手机那一份已有的图，对读屏隐藏，没有新的图片地址', async () => {
     const page = await openPhone();
+    const sources = (root: ParentNode) =>
+      new Set(
+        [...root.querySelectorAll('img, source')].map(
+          (element) =>
+            element.getAttribute('src') ?? element.getAttribute('srcset'),
+        ),
+      );
+    const before = sources(
+      new Window().document
+        .createRange()
+        .createContextualFragment(page.stillSticky) as unknown as ParentNode,
+    );
+
+    for (const column of plan) {
+      const fills = page
+        .column(column.index)
+        .filter((element) => element.hasAttribute('data-phone-feed-fill'));
+      expect(fills.map((fill) => fill.dataset.phoneFeedImage)).toEqual(
+        column.fills.map((slot) => slot.file),
+      );
+    }
+    for (const fill of page.fills()) {
+      expect(fill.getAttribute('aria-hidden')).toBe('true');
+      for (const img of fill.querySelectorAll('img')) {
+        expect(img.alt).toBe('');
+      }
+    }
+    for (const source of sources(page.feed)) {
+      expect(before.has(source)).toBe(true);
+    }
+  });
+
+  it('0 → 0.6：三列整列往下错开 travel，越来越慢，0.6 以后回到静态帧', async () => {
+    const page = await openPhone();
+    page.scrub(0);
+    for (const column of plan) {
+      const frame = page
+        .column(column.index)
+        .find(
+          (element) =>
+            !element.hasAttribute('data-phone-feed-fill') &&
+            element !== page.main,
+        )!;
+      expect(shift(frame), `第 ${column.index} 列`).toBeCloseTo(
+        column.travel,
+        1,
+      );
+    }
+    expect(shift(page.main)).toBeCloseTo(plan[1]!.travel, 1);
+
+    page.scrub(0.6);
+    for (const element of [
+      ...page.column(0),
+      ...page.column(1),
+      ...page.column(2),
+    ]) {
+      if (element.hasAttribute('data-phone-feed-fill')) continue;
+      expect(element.style.transform).toBe('');
+    }
+  });
+
+  it('句号：0.6 之前在屏幕上面（844 高），0.6 → 0.75 落下弹一次（按句号大小弹 40 × 110 ÷ 170），之后在静态帧的位置', async () => {
+    const page = await openPhone();
+    page.scrub(0.3);
+    expect(shift(page.period)).toBeCloseTo(-844, 1);
+    page.scrub(CREATORS_TIMING.period.bounce);
+    expect(shift(page.period)).toBeCloseTo(-(40 * 110) / 170, 1);
+    page.scrub(0.8);
+    expect(page.period.style.transform).toBe('');
+  });
+
+  it('贴纸、账号名和它下面那层暗：0.75 之前透明，之后出来；中间那条过了 0.75 才播', async () => {
+    const page = await openPhone();
+    page.scrub(0.7);
+    expect(page.sticker.style.opacity).toBe('0');
+    expect(page.handle.style.opacity).toBe('0');
+    expect(page.shade.style.opacity).toBe('0');
     expect(page.cued()).toBe(false);
 
-    page.fake.showRatio(0.5);
-    expect(page.cued()).toBe(false);
-    page.fake.showRatio(0.6);
+    page.scrub(1);
+    expect(page.sticker.style.opacity).toBe('');
+    expect(page.handle.style.opacity).toBe('');
     expect(page.cued()).toBe(true);
-    page.fake.showRatio(0);
-    expect(page.cued()).toBe(false);
-    page.fake.showRatio(1);
-    page.fake.setPageVisible(false);
+
+    page.scrub(0.7);
     expect(page.cued()).toBe(false);
   });
 
-  it('暂停键在整页一个的圆点旁边，停的是中间那条视频；再按接着播', async () => {
+  it('两侧两列按钟一直往上刷（和桌面那一列一样多少秒一条），中间那列和主视频不动', async () => {
     const page = await openPhone();
-    page.fake.showRatio(1);
-    const pause = page.pause();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    page.clock.advance(5000);
 
+    for (const index of [0, 2]) {
+      const frame = page
+        .column(index)
+        .find((element) => !element.hasAttribute('data-phone-feed-fill'))!;
+      const drift = plan[index]!.drift;
+      expect(drift, `第 ${index} 列`).toBeGreaterThan(30);
+      expect(shift(frame), `第 ${index} 列`).toBeLessThan(-drift * 4.9);
+      expect(shift(frame), `第 ${index} 列`).toBeGreaterThan(-drift * 5.01);
+    }
+    expect(page.main.hasAttribute('style')).toBe(false);
+  });
+
+  it('暂停键在整页一个的圆点旁边：停两侧慢慢刷和中间那条视频；再按接着走', async () => {
+    const page = await openPhone();
+    page.scrub(1);
+    page.clock.showRatio(1);
+    const pause = page.pause()!;
     expect(pause.getAttribute('aria-label')).toBe(CREATORS_PAUSE_LABEL);
+    expect(page.cued()).toBe(true);
+
     pause.click();
     expect(page.cued()).toBe(false);
     expect(pause.getAttribute('aria-label')).toBe(CREATORS_RESUME_LABEL);
+    const frame = page
+      .column(0)
+      .find((element) => !element.hasAttribute('data-phone-feed-fill'))!;
+    const stopped = shift(frame);
+    page.clock.advance(2000);
+    expect(shift(frame)).toBe(stopped);
+
     pause.click();
     expect(page.cued()).toBe(true);
+    page.clock.advance(2000);
+    expect(shift(frame)).toBeLessThan(stopped);
   });
 
-  it('退回静态帧：视频交还给 ExampleVideo 自己的规则，暂停键拿掉', async () => {
+  it('开着声音往下滚到句号落定响一声；圆点换成整页那一个声音开关', async () => {
     const page = await openPhone();
-    page.fake.showRatio(1);
+    vi.spyOn(sound, 'on', 'get').mockReturnValue(true);
+    vi.spyOn(page.sticky, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 844,
+    } as DOMRect);
+    const clink = vi.spyOn(sound, 'clink').mockImplementation(() => {});
+    for (let step = 1; step <= 100; step++) page.scrub(step / 100);
+
+    expect(clink).toHaveBeenCalledTimes(1);
+    expect(clink).toHaveBeenCalledWith(DOT_CLINK.pitch, DOT_CLINK.volume);
+    expect(
+      page.document.querySelector('[data-phone-corners] button.sound-toggle'),
+    ).not.toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('退回静态帧：补的格子、暂停键拿掉，样式和视频的属性放回去，和接入前一模一样', async () => {
+    const page = await openPhone();
+    page.scrub(0.4);
+    page.clock.showRatio(1);
+    page.clock.advance(1000);
 
     await page.toStatic();
 
     expect(page.cued()).toBe(false);
+    expect(page.fills()).toHaveLength(0);
     expect(page.sticky.innerHTML).toBe(page.stillSticky);
     expect(page.document.querySelectorAll('.pause-key')).toHaveLength(0);
   });
