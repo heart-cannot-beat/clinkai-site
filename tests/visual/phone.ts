@@ -64,8 +64,6 @@ export const PHONE_SCREENS: PhoneScreen[] = [
     path: '/',
     selector: screen('06-ending'),
     maxRatioWithImages: percent(0.002), // 没有图片
-    // COUNT 后面那个句号的边：抗锯齿差一圈（最大差值 7），大小和位置是对的。实测 15 个
-    maxLayoutPixels: 30,
   },
 
   // 我们的产品：一页三屏
