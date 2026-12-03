@@ -72,7 +72,7 @@ const productsHref =
       </div>
       <div class="p-display" lang="en">
         <div>MAKE IT</div>
-        <div class="p-last">
+        <div>
           COUNT
           <span class="p-period" aria-hidden="true">
             <span class="period-dot"></span>
@@ -271,15 +271,12 @@ const productsHref =
     white-space: nowrap;
   }
 
-  .p-last {
-    display: flex;
-    align-items: baseline;
-  }
-
-  /* 句号：90px 下是 56px 的圆，离字 7px；下面一小片影子 */
+  /* 句号：90px 下是 56px 的圆，离字 7px；下面一小片影子。
+     和那一帧一样是紧跟在 COUNT 后面的行内块（底边落在基线上）：改成 flex 按基线对齐的话，
+     Linux 上字体的上下高度取整不同，圆会差 1 个像素 */
   .p-period {
     position: relative;
-    flex: none;
+    display: inline-block;
     width: calc(1em * 56 / 90);
     height: calc(1em * 56 / 90);
     margin-left: calc(1em * 7 / 90);
