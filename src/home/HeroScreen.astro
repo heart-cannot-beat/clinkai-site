@@ -464,7 +464,8 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
      离顶写成 58 + (离顶 − 58) × k，离左写成 屏幕正中 + (离左 − 屏幕正中) × k */
   @media (max-width: 767px) {
     /* 影子和整摞：桌面那一摞整体缩到 --s 倍（0.6 [664：0.47]），左边对着屏幕正中再往左 720 × --s，离顶 146 [78.7]。
-       离顶也写在 transform 里（和稿子一样）：写成 top 的话 78.7 会被截成 78.6875，板的边对不上 */
+       两帧之间的离顶写在 transform 里（和稿子一样）：写成 top 的话 78.7 会被截成 78.6875，板的边对不上。
+       比 844 高时多出来往下挪的那一段照 P-02 写在 top 里（一样被截到 1/64 像素，和 P-02 一个像素都不差） */
     .stack-frame {
       --s: calc(
         (
@@ -477,16 +478,13 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
       display: block;
       position: absolute;
       left: 50%;
-      top: 0;
+      top: calc(max(0px, 100% - 844px) * 0.4645);
       width: 1440px;
       height: 900px;
       transform-origin: 0 0;
       transform: translate(
           calc(-720px * var(--s)),
-          calc(
-            58px + (88px - 67.3px * var(--short-u)) * var(--short-k) +
-              max(0px, 100svh - 844px) * 0.4645
-          )
+          calc(58px + (88px - 67.3px * var(--short-u)) * var(--short-k))
         )
         scale(var(--s));
       pointer-events: none;
