@@ -9,7 +9,7 @@ export const ABOUT_TITLE = 'ClinkAI 关于我们';
  */
 export const ABOUT_PHONE_HEADING = ['WHO', 'WE ARE'] as const;
 
-/** 六行清单的无障碍名称（design/screens/page-about.html；手机稿写成了「全案的六层」，已在 #95 报） */
+/** 六行清单的无障碍名称（design/screens/page-about.html；手机稿写成了「全案的六层」，设计侧在 #95 确认是稿子写错了） */
 export const ABOUT_ROWS_LABEL = '我们做的六件事';
 
 /** 大标题下面的介绍；也是这一页的描述 */

@@ -87,7 +87,7 @@ describe('手机：子页面照抄 design/screens-mobile/', () => {
     }
   });
 
-  it('page-about：六行清单的名称照桌面（手机稿写成了首屏图例的「全案的六层」，已在 #95 报）', () => {
+  it('page-about：六行清单的名称照桌面（手机稿写成了首屏图例的「全案的六层」，设计侧在 #95 确认是稿子写错了）', () => {
     const phone = descriptions(phoneView(site('page-about')));
     const expected = descriptions(frame('page-about')).map((label) =>
       label === '全案的六层' ? ABOUT_ROWS_LABEL : label,

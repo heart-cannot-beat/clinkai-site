@@ -169,7 +169,8 @@ export type PhoneStillPose =
  * 中途那一圈的转法照 design/screens-mobile/02-wall-renew.html 那一帧：在两条界线之间从 0 度转到 180 度
  * （u = (距离 − near) ÷ (far − near)，转 180·u 度，四舍五入），转过 90 度以前看到的是第 2 轮那一面（往负的方向转），
  * 过了 90 度是第 1 轮那一面（还剩 180 − 180·u 度）。
- * 这和桌面静态帧的转法（renew.ts 的 stillFramePoses）不一样，mobile.json 写的是「和桌面同一个规则」，已在 #95 报。
+ * 这和桌面静态帧的转法（renew.ts 的 stillFramePoses）不一样（mobile.json 写的是「和桌面同一个规则」）；
+ * 设计侧在 #95 确认（12-03）：这就是生成那一帧用的规则，透视 700px，手机上动起来的翻面也用 700px。
  */
 export function phoneStillPoses(
   tiles: readonly PhoneSlot[],

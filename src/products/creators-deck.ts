@@ -685,7 +685,8 @@ export const DECK_PHONE_EXIT: DeckPose = {
 /**
  * 手机上账号名和「步骤加状态」那一行在卡片里的位置，照 design/screens-mobile/page-products-creators.html 那一帧：
  * 离左边、顶边 7、8、10、13；位置 3 放在卡片底部（离底 74，取整到 292）。
- * motion.md 写的是「离卡片左边 max(7, 宽 × 0.065)」，按它算位置 1 是 7，那一帧里是 8，照那一帧（已在 #95 报）
+ * motion.md 写的是「离卡片左边 max(7, 宽 × 0.065)」，按它算位置 1 是 7，那一帧里是 8。设计侧在 #95 确认（12-03）：
+ * 以那一帧为准，公式写错了，下次交接包直接写这四个数。
  */
 const DECK_PHONE_TAG_EDGES = [7, 8, 10, 13] as const;
 
