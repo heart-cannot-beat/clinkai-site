@@ -4,6 +4,7 @@
 // （动效版多一层透视，静态帧没有）。
 // 画面怎么用这些数在 hero-stage.ts，排程在 01-hero.scene.ts。
 import { HERO_BOARD } from '../media/hero';
+import { between, heroFit, shortness } from '../phone/short';
 
 /** 进度怎么分段（design/motion.md「01 首屏：一摞」）：0 → 0.1 炸开，0.1 → 0.9 平分六层，0.9 → 1 合成一块 */
 export const EXPLODE_END = 0.1;
@@ -277,9 +278,19 @@ export function dotTransform(pose: DotPose): string {
 
 /**
  * 手机上的一摞：桌面那一摞整体缩到 0.6 倍（--m-stack-scale），中心在屏幕正中。
- * 画布上的横坐标 x 在屏幕上是 屏幕宽 ÷ 2 + (x − 720) × 0.6
+ * 画布上的横坐标 x 在屏幕上是 屏幕宽 ÷ 2 + (x − 720) × 0.6。
+ * 矮屏（P-02b，motion.md「手机版 · 矮屏」）上倍数在 0.47（664 高，--m-short-stack-scale）和 0.6 之间过渡，
+ * 比 664 矮再乘 --short-k：phoneStackScale 算
  */
-export const PHONE_STACK = { scale: 0.6 } as const;
+export const PHONE_STACK = { scale: 0.6, shortScale: 0.47 } as const;
+
+/** 屏高 height 时手机上那一摞缩到几倍（和 HeroScreen.astro 里 .stack-frame 的 --s 一样） */
+export function phoneStackScale(height: number): number {
+  return (
+    between(PHONE_STACK.scale, PHONE_STACK.shortScale, shortness(height)) *
+    heroFit(height)
+  );
+}
 
 /** 一块板的四个角在板自己的坐标里（板的左上角是原点） */
 const PLATE_CORNERS = [
@@ -302,6 +313,7 @@ export function phonePlateXs(
   pull: number,
   reach: number,
   screenWidth: number,
+  stackScale: number = PHONE_STACK.scale,
 ): number[] {
   const plate = platePose(index, stack.gap, pull, reach);
   const half = STILL.size / 2;
@@ -324,7 +336,7 @@ export function phonePlateXs(
     const z3 = sinX * y2 + cosX * z1;
     const w = 1 - z3 / MOTION.perspective;
     const canvasX = STILL.center.x + x2 / w;
-    return screenWidth / 2 + (canvasX - STILL.center.x) * PHONE_STACK.scale;
+    return screenWidth / 2 + (canvasX - STILL.center.x) * stackScale;
   });
 }
 
@@ -337,10 +349,11 @@ export function phoneReach(
   stack: StackPose,
   pull: number,
   screenWidth: number,
+  stackScale: number = PHONE_STACK.scale,
 ): number {
   if (pull <= 0) return 1;
   const fits = (reach: number) => {
-    const xs = phonePlateXs(index, stack, pull, reach, screenWidth);
+    const xs = phonePlateXs(index, stack, pull, reach, screenWidth, stackScale);
     return Math.min(...xs) >= 0 && Math.max(...xs) <= screenWidth;
   };
   if (fits(1)) return 1;

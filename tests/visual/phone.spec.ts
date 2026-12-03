@@ -11,7 +11,12 @@ import {
 } from '@playwright/test';
 import { hideImages, settle, shoot, toPng, type FrameState } from './capture';
 import { compare, type Bitmap, type Difference } from './compare';
-import { PHONE_SCREENS, PHONE_VIEWPORT } from './phone';
+import {
+  PHONE_SCREENS,
+  PHONE_SHORT_SCREENS,
+  PHONE_SHORT_VIEWPORT,
+  PHONE_VIEWPORT,
+} from './phone';
 import { NUMBERS_ATTACHMENT, percent, type ScreenNumbers } from './reporter';
 import { DESIGN_ORIGIN, serveFromDisk, SITE_ORIGIN } from './routes';
 import { DESIGN_FRAME, LAYOUT, WITH_IMAGES } from './screens';
@@ -70,22 +75,53 @@ async function keep(
   }
 }
 
-for (const screen of PHONE_SCREENS) {
-  test(`手机 ${screen.name}`, async ({ context }, testInfo) => {
+/** 844 那一套 11 帧，加上矮屏 664 的 7 帧（P-02b） */
+const RUNS = [
+  ...PHONE_SCREENS.map((screen) => ({
+    screen,
+    viewport: PHONE_VIEWPORT,
+    title: `手机 ${screen.name}`,
+    file: screen.name,
+  })),
+  ...PHONE_SHORT_SCREENS.map((screen) => ({
+    screen,
+    viewport: PHONE_SHORT_VIEWPORT,
+    title: `手机 664 ${screen.name}`,
+    file: `${screen.name}-664`,
+  })),
+];
+
+for (const { screen, viewport, title, file } of RUNS) {
+  test(title, async ({ context }, testInfo) => {
     const traffic = await serveFromDisk(context);
     const maxLayoutPixels = screen.maxLayoutPixels ?? LAYOUT.maxPixels;
 
     // 站点：比一屏长的页把视口拉到整页那么高，固定在角落的部件就落在页面底下，和设计稿一样
     const sitePage = await context.newPage();
+    await sitePage.setViewportSize(viewport);
     await sitePage.goto(`${SITE_ORIGIN}${screen.path}`);
     await sitePage.waitForLoadState('load');
     const siteFrame = sitePage.locator(screen.selector);
-    let height = PHONE_VIEWPORT.height;
+    // 同一页别的屏先拿掉，这一屏排到页面最上面，和设计稿一样（P-02b）：版本墙静态帧里翻到一半的格子
+    // 是 3D 变换、单独合成，排在它后面又和它重叠的屏会被一起画进那一层，分块的原点和页面不一样，
+    // 圆和圆角的边上抗锯齿就对不上设计稿（664 高的达人屏、结尾差出几十个像素）
+    await siteFrame.evaluate((target) => {
+      for (const other of document.querySelectorAll<HTMLElement>(
+        '[data-screen]',
+      )) {
+        if (!other.contains(target) && !target.contains(other)) {
+          other.style.setProperty('display', 'none', 'important');
+        }
+      }
+      // 页面变短了、不一定会滚：让角落的圆点按现在压着的那一屏重新定颜色
+      window.dispatchEvent(new Event('resize'));
+    });
+    let height = viewport.height;
     if (screen.flow) {
       height = Math.ceil(
         await siteFrame.evaluate((root) => root.getBoundingClientRect().height),
       );
-      await sitePage.setViewportSize({ width: PHONE_VIEWPORT.width, height });
+      await sitePage.setViewportSize({ width: viewport.width, height });
     }
     if (screen.openMenu) {
       await sitePage.locator('[data-menu-button]').click();
@@ -98,10 +134,8 @@ for (const screen of PHONE_SCREENS) {
 
     // 设计稿：【待填】的块去掉；挪到和站点那一屏相同的页面位置；比一屏长的页拉到同样高
     const designPage = await context.newPage();
-    await designPage.setViewportSize({ width: PHONE_VIEWPORT.width, height });
-    await designPage.goto(
-      `${DESIGN_ORIGIN}/screens-mobile/${screen.name}.html`,
-    );
+    await designPage.setViewportSize({ width: viewport.width, height });
+    await designPage.goto(`${DESIGN_ORIGIN}/screens-mobile/${file}.html`);
     const designFrame = designPage.locator(DESIGN_FRAME);
     const removed = screen.removedInDesign ?? [];
     const missingRemoved: string[] = [];
@@ -120,8 +154,7 @@ for (const screen of PHONE_SCREENS) {
         content: `${DESIGN_FRAME} { height: ${height}px !important; }`,
       });
     }
-    // 设计稿那一帧留在页面最上面截（不像桌面那样挪到和站点相同的位置）：手机上站点那一屏的
-    // 圆点、菜单按钮是固定在窗口上的，挪下去以后转过角度的贴纸、圆的边上抗锯齿反而对不上
+    // 设计稿那一帧留在页面最上面截（站点那一屏也挪到了页面最上面，见上）
     const design = await shootFrame(designPage, designFrame, false);
     await designPage.close();
 
@@ -163,7 +196,7 @@ for (const screen of PHONE_SCREENS) {
     );
 
     const numbers: ScreenNumbers = {
-      screen: `手机 ${screen.name}`,
+      screen: title,
       layout: {
         differing: layout.differing,
         ratio: layout.ratio,

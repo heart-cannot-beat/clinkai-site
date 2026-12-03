@@ -52,6 +52,8 @@ export interface HeroStageOptions {
   layout?: SceneLayout;
   /** 手机上屏幕多宽（抽出来的板不能超出左右两边） */
   screenWidth?(): number;
+  /** 手机上那一摞现在缩到几倍（矮屏上随屏高变，hero-motion.ts 的 phoneStackScale）。不给就是 0.6 */
+  phoneStackScale?(): number;
   /** 等 ms 毫秒（手机上那句说明淡出以后再换字）。测试里换成假的 */
   wait?(ms: number, done: () => void): void;
 }
@@ -346,8 +348,9 @@ export function mountHero(
     styleOf(fade).opacity =
       appear < 1 ? String(Math.round(appear * 1000) / 1000) : '';
     const width = phone ? (options.screenWidth?.() ?? 0) : 0;
+    const stackScale = options.phoneStackScale?.();
     const reachOf = (index: number) =>
-      phone ? phoneReach(index, current, pulls[index]!, width) : 1;
+      phone ? phoneReach(index, current, pulls[index]!, width, stackScale) : 1;
     slabs.forEach((slab, index) => {
       const wanted = index === layer ? 1 : 0;
       pulls[index] = first

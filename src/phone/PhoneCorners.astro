@@ -257,10 +257,11 @@ const contacts = menuContactRows(CONTACT_TODO);
     transition-duration: 200ms;
   }
 
-  /* 稿子是 844 高画的；比这矮的屏幕上菜单自己能往下滚，隐私说明不会压到角落的按钮上 */
+  /* 稿子有 844、664 两帧（P-02b）：屏高在两者之间时各处的数照两帧过渡（--short-u，src/styles/short.css）；
+     比 664 矮的屏幕上照 664 那一帧排，菜单自己往下滚，隐私说明不会压到角落的按钮上 */
   .menu-page {
     position: relative;
-    min-height: max(100%, 760px);
+    min-height: max(100%, var(--m-short-height));
   }
 
   /* 页头那一行：离顶 14、高 44，只有标志（菜单开着时没有「预约沟通」胶囊） */
@@ -293,7 +294,7 @@ const contacts = menuContactRows(CONTACT_TODO);
     position: absolute;
     left: var(--m-page-margin);
     right: var(--m-page-margin);
-    top: 112px;
+    top: calc(112px - 16px * var(--short-u));
   }
 
   .menu-rows {
@@ -311,7 +312,7 @@ const contacts = menuContactRows(CONTACT_TODO);
     display: flex;
     align-items: center;
     gap: 16px;
-    min-height: 84px;
+    min-height: calc(84px - 8px * var(--short-u));
   }
 
   .menu-no {
@@ -322,14 +323,17 @@ const contacts = menuContactRows(CONTACT_TODO);
 
   .menu-label {
     flex: 1;
-    font-size: var(--m-menu-item);
+    font-size: calc(
+      var(--m-menu-item) + (var(--m-short-menu-item) - var(--m-menu-item)) *
+        var(--short-u)
+    );
     letter-spacing: 0.01em;
   }
 
   .menu-link[aria-current='page'] .menu-label {
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-underline-offset: 8px;
+    text-underline-offset: calc(8px - 1px * var(--short-u));
   }
 
   .menu-arrow {
@@ -337,12 +341,12 @@ const contacts = menuContactRows(CONTACT_TODO);
   }
 
   .menu-cta {
-    margin-top: 28px;
+    margin-top: calc(28px - 4px * var(--short-u));
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: 56px;
+    min-height: calc(56px - 4px * var(--short-u));
     border-radius: var(--radius-pill);
     background: var(--ink);
     color: var(--paper);
@@ -377,7 +381,7 @@ const contacts = menuContactRows(CONTACT_TODO);
     position: absolute;
     left: var(--m-page-margin);
     right: var(--m-page-margin);
-    top: 560px;
+    top: calc(560px - 124px * var(--short-u));
     margin: 0;
     display: flex;
     flex-direction: column;
@@ -403,7 +407,7 @@ const contacts = menuContactRows(CONTACT_TODO);
   .menu-privacy {
     position: absolute;
     left: var(--m-page-margin);
-    top: 650px;
+    top: calc(650px - 144px * var(--short-u));
     min-height: 44px;
     display: flex;
     align-items: center;
