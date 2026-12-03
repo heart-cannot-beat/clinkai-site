@@ -13,6 +13,14 @@ export function shortness(height: number): number {
   return Math.min(1, Math.max(0, (SHORT_FRAME.tall - height) / span));
 }
 
+/**
+ * 一屏量出来的高（固定层或画布的 clientHeight）离 844 那一帧有多远。量不到（还没排版，是 0）时
+ * 当成 844 那一帧
+ */
+export function measuredShortness(height: number): number {
+  return height > 0 ? shortness(height) : 0;
+}
+
 /** 844 那一帧的数 tall、664 那一帧的数 short，在 u 处取多少（u = 0 时正好是 tall） */
 export function between(tall: number, short: number, u: number): number {
   return u === 0 ? tall : tall + (short - tall) * u;

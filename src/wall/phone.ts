@@ -4,6 +4,7 @@
 // 所以三轮每格放什么，照旧读桌面那三轮（renew.ts 的 RenewingWall）。坐标是 390×844 画面上的像素。
 //
 // 和 renew.ts 一样只在构建时跑：核对、输出静态 HTML。
+import { phoneWallPoint, type PhoneWallShort } from './phone-short';
 import type {
   RenewingWall,
   RenewMotionData,
@@ -45,6 +46,13 @@ export interface DesignPhoneWall {
   counter: { left: number; top: number; width: number; height: number };
   /** 静态帧：格子中心离第 1 轮赢家中心 near 以内的已经是第 2 轮，near 到 far 停在翻的中途 */
   stillFrame: { near: number; far: number };
+  /** 矮屏（P-02b，12-03 加）：屏高 664 时整面墙缩到 scale、往上挪 translateY，以 transformOrigin 为原点 */
+  short: {
+    height: number;
+    scale: number;
+    translateY: number;
+    transformOrigin: number[];
+  };
 }
 
 /** 手机上的一格：位置，和桌面那一格放大缩小多少倍 */
@@ -66,6 +74,8 @@ export interface PhoneWall {
   stillFrame: { near: number; far: number };
   /** 画面多宽多高（390×844） */
   canvas: { width: number; height: number };
+  /** 矮屏上整面墙怎么缩（phone-short.ts） */
+  short: PhoneWallShort;
 }
 
 /** 比例允许差多少：mobile.json 的宽高写到两位小数 */
@@ -128,6 +138,14 @@ export function buildPhoneWall(
     ),
     stillFrame: design.stillFrame,
     canvas: design.canvas,
+    short: {
+      scale: design.short.scale,
+      translateY: design.short.translateY,
+      origin: {
+        x: design.short.transformOrigin[0] ?? 0,
+        y: design.short.transformOrigin[1] ?? 0,
+      },
+    },
   };
 }
 
@@ -250,20 +268,26 @@ export function renderPhoneStill(
 
 /**
  * 「胜出」标签的位置（right、top，相对 390×844 的画面）：抬起来以后那一格的右上角里面，离右、上各 10px，
- * 取整到像素（那一帧里是 right 82、top 436）
+ * 取整到像素（那一帧里是 right 82、top 436）。u 是矮屏上离 844 那一帧有多远（664 那一帧 u = 1，是 97、372）：
+ * 整面墙缩了，标签不跟着缩，只跟着抬起来那一格的右上角走（motion.md「手机版 · 矮屏」）
  */
 export function phoneBadgePosition(
   wall: PhoneWall,
   round: number,
+  u = 0,
 ): { right: number; top: number } {
   const index = wall.winners[round - 1]!;
   const slot = wall.tiles.find((tile) => tile.index === index)!;
   const [x, y] = center(slot);
-  const right = x + (slot.width * wall.liftScale) / 2;
-  const top = y - (slot.height * wall.liftScale) / 2;
+  const corner = phoneWallPoint(
+    wall.short,
+    u,
+    x + (slot.width * wall.liftScale) / 2,
+    y - (slot.height * wall.liftScale) / 2,
+  );
   return {
-    right: Math.round(wall.canvas.width - right + wall.badgeInset.right),
-    top: Math.round(top + wall.badgeInset.top),
+    right: Math.round(wall.canvas.width - corner.x + wall.badgeInset.right),
+    top: Math.round(corner.y + wall.badgeInset.top),
   };
 }
 
@@ -323,5 +347,9 @@ export function phoneRenewMotionData(
       },
     };
   });
-  return { winners, timing };
+  return {
+    winners,
+    timing,
+    phone: { short: wall.short, badgeInset: wall.badgeInset },
+  };
 }

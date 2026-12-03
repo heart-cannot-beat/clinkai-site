@@ -21,9 +21,11 @@ import {
   renewVersionsCaption,
 } from '../data/wall';
 import { phoneCorners } from '../phone/corners';
+import { measuredShortness } from '../phone/short';
 import { defineClockScene } from '../scenes/define';
 import { mountPauseKey } from '../scenes/pause';
 import { mountSoundToggle, sound } from '../scenes/sound';
+import { phoneLiveBadgePoint } from '../wall/phone-short';
 import type { RenewMotionData } from '../wall/renew';
 import {
   badgeTransform,
@@ -157,6 +159,24 @@ export default defineClockScene(({ sticky, clock, layout }) => {
     live.dataset.renew ?? 'null',
   ) as RenewMotionData | null;
   if (!data) throw new Error('第 2 屏的墙上没有记动效要读的数（data-renew）');
+
+  // 矮屏（P-02b）：手机那面墙整面缩了，动效版的「胜出」跟着那一格的右上角挪（标签不缩）。
+  // 屏高量固定层（和 CSS 的 --phone-screen 一样，比 664 矮时是 664），窗口大小变了再量
+  const view = sticky.ownerDocument.defaultView;
+  let shortU = phone ? measuredShortness(sticky.clientHeight) : 0;
+  const remeasure = () => {
+    shortU = measuredShortness(sticky.clientHeight);
+  };
+  if (phone) view?.addEventListener('resize', remeasure);
+  const badgePoint = (point: { right: number; top: number }) =>
+    phone && data.phone
+      ? phoneLiveBadgePoint(
+          data.phone.short,
+          data.phone.badgeInset,
+          shortU,
+          point,
+        )
+      : point;
 
   const tiles = [...live.querySelectorAll<HTMLElement>(':scope > [data-tile]')];
   const faces = tiles.map((tile) => [
@@ -319,8 +339,9 @@ export default defineClockScene(({ sticky, clock, layout }) => {
         badge.classList.toggle('ink', frame.badge.ink);
         badgeInk = frame.badge.ink;
       }
-      badgeStyle.set('left', `${frame.badge.right}px`);
-      badgeStyle.set('top', `${frame.badge.top}px`);
+      const point = badgePoint(frame.badge);
+      badgeStyle.set('left', `${point.right}px`);
+      badgeStyle.set('top', `${point.top}px`);
       badgeStyle.set('opacity', frame.badge.opacity.toFixed(3));
       badgeStyle.set('transform', badgeTransform(frame.badge.pop));
     } else {
@@ -384,6 +405,7 @@ export default defineClockScene(({ sticky, clock, layout }) => {
 
   // 退回静态帧：样式、文字、藏着的面都放回去，暂停键拿掉，开关换回圆点
   return () => {
+    view?.removeEventListener('resize', remeasure);
     unmountToggle();
     unmountPause();
     tiles.forEach((_, index) => {

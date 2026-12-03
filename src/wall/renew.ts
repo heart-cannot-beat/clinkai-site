@@ -6,6 +6,7 @@
 // 静态帧（退路，design/screens/02-wall-renew.html 那一帧）和动效版的墙（每格三面，同一时刻只显示一面）。
 // 动起来以后每一帧什么样在 src/home/wall-renew-motion.ts。
 
+import type { PhoneWallShort } from './phone-short';
 import {
   buildWall,
   tileData,
@@ -305,6 +306,14 @@ export const STILL_BADGE_OFFSET = 80;
 export interface RenewMotionData {
   winners: readonly RoundWinner[];
   timing: RenewTiming;
+  /**
+   * 只有手机那面墙有（P-02b）：矮屏上整面墙怎么缩、「胜出」离那一格右上角多远，
+   * 场景模块按屏高挪动效版的标签（phone-short.ts 的 phoneLiveBadgePoint）
+   */
+  phone?: {
+    short: PhoneWallShort;
+    badgeInset: { right: number; top: number };
+  };
 }
 
 export function renewMotionData(wall: RenewingWall): RenewMotionData {

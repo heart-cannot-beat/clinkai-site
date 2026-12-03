@@ -284,8 +284,12 @@ export function dotTransform(pose: DotPose): string {
  */
 export const PHONE_STACK = { scale: 0.6, shortScale: 0.47 } as const;
 
-/** 屏高 height 时手机上那一摞缩到几倍（和 HeroScreen.astro 里 .stack-frame 的 --s 一样） */
+/**
+ * 屏高 height 时手机上那一摞缩到几倍（和 HeroScreen.astro 里 .stack-frame 的 --s 一样）。
+ * 量不到高度（还没排版，是 0）时当成 844 那一帧
+ */
 export function phoneStackScale(height: number): number {
+  if (height <= 0) return PHONE_STACK.scale;
   return (
     between(PHONE_STACK.scale, PHONE_STACK.shortScale, shortness(height)) *
     heroFit(height)
