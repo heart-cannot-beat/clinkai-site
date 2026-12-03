@@ -197,6 +197,12 @@ const contacts = menuContactRows(CONTACT_TODO);
     z-index: 91;
   }
 
+  /* 圆点底下不是登记这个暂停键的那一屏时藏起来（corners.ts 记 hidden）。
+     .pause-key 自己写了 display: flex（SoundDot.astro），会把 hidden 盖掉，这里再写一次 */
+  .phone-corners :global(.pause-key[hidden]) {
+    display: none;
+  }
+
   /* 菜单开着时只留圆点和关闭按钮（screens-mobile/menu.html） */
   .phone-corners[data-menu-open] :global(.pause-key),
   .phone-corners[data-menu-open] :global(.sound-toggle) {
