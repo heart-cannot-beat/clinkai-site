@@ -1,6 +1,7 @@
 // 手机矮屏（P-02b，#97；design/motion.md「手机版 · 矮屏」）：不截图，只量。
 // - 754 高（两帧正中间）：几屏各量几个元素，位置和大小是 664 高、844 高时的平均（差 1px 以内）。
 //   664、844 两帧和设计稿逐像素比在 phone.spec.ts 里，这里只看中间是不是按比例过渡。
+//   文字撑出来的元素只比位置：Linux 上字形宽度按字号取整，字号过渡时文字的宽不是严格按比例的（CI 上差 1.5～2px）。
 // - 560 高：首屏那一块缩小、都在屏幕里；版本墙、达人、结尾、产品页第 2、3 屏是 664 高，页面能往下滚；
 //   展开的菜单能滚到隐私说明；产品页第 1 屏、增长服务这一屏变长，内容底下留 96。
 // - 932 高：和 P-02（#96）一样：离顶的不动，靠底的跟着底边走，居中的挪一半，首屏中间的按 392 ÷ 844。
@@ -8,13 +9,38 @@
 import { expect, test, type Page } from '@playwright/test';
 import { serveFromDisk, SITE_ORIGIN } from './routes';
 
-type Rect = { left: number; top: number; width: number; height: number };
+type Rect = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+
+type Key = keyof Rect;
+
+/**
+ * 要量的一个元素，和 754 高时要比哪几项。大小固定的盒子四项都比；文字撑出来的只比位置
+ * （靠哪边摆就量哪边）：字号在两帧之间过渡时，Linux 上字形宽度按字号取整，文字的宽不是严格按比例的
+ */
+interface Part {
+  selector: string;
+  keys: Key[];
+}
+
+const BOX: Key[] = ['left', 'top', 'width', 'height'];
+const box = (selector: string): Part => ({ selector, keys: BOX });
+const text = (selector: string, keys: Key[] = ['left', 'top']): Part => ({
+  selector,
+  keys,
+});
 
 /** 一屏里要量的元素：相对这一屏左上角的位置和大小 */
 interface Probe {
   path: string;
   screen: string;
-  parts: string[];
+  parts: Part[];
 }
 
 const PROBES: Probe[] = [
@@ -22,56 +48,67 @@ const PROBES: Probe[] = [
     path: '/',
     screen: '01-hero',
     parts: [
-      '.word-1',
-      '.word-2',
-      '.word-3',
-      '[data-hero-legend]',
-      '[data-hero-intro]',
-      '[data-hero-slab]',
+      text('.word-1'),
+      text('.word-2', ['right', 'top']),
+      text('.word-3'),
+      text('[data-hero-legend]', ['left', 'top', 'width']),
+      text('[data-hero-intro]'),
+      box('[data-hero-slab]'),
     ],
   },
   {
     path: '/',
     screen: '02-wall-renew',
     parts: [
-      '.counter-block',
-      '[data-counter-value]',
-      '.still-badge',
-      '[data-phone-wall-still] > div:first-child',
-      '[data-phone-wall-still] > div:last-child',
+      box('.counter-block'),
+      text('[data-counter-value]', ['left', 'bottom']),
+      text('.still-badge', ['right', 'top']),
+      box('[data-phone-wall-still] > div:first-child'),
+      box('[data-phone-wall-still] > div:last-child'),
     ],
   },
   {
     path: '/',
     screen: '04-creators',
-    parts: ['.p-main', '.p-sticker', '.p-handle', '.p-period', '.p-caption'],
+    parts: [
+      box('.p-main'),
+      text('.p-sticker'),
+      text('.p-handle', ['left', 'bottom']),
+      box('.p-period'),
+      text('.p-caption'),
+    ],
   },
   {
     path: '/',
     screen: '06-ending',
-    parts: ['.p-label', '.p-display', '.p-intro', '.p-actions'],
+    parts: [
+      text('.p-label'),
+      text('.p-display'),
+      text('.p-intro', ['left', 'top', 'width']),
+      box('.p-actions'),
+    ],
   },
   {
     path: '/products/',
     screen: 'page-products-ads',
     parts: [
-      '.product-name',
-      '.product-label',
-      '[data-ring-dots]',
-      '.example-note',
-      '[data-phone-ring] .front [data-ring-stack="3"] > :last-child',
-      '[data-phone-ring] .back [data-ring-stack="2"] > :last-child',
+      text('.product-name'),
+      text('.product-label'),
+      box('[data-ring-dots]'),
+      text('.example-note', ['left', 'top', 'width']),
+      box('[data-phone-ring] .front [data-ring-stack="3"] > :last-child'),
+      box('[data-phone-ring] .back [data-ring-stack="2"] > :last-child'),
     ],
   },
   {
     path: '/products/',
     screen: 'page-products-creators',
     parts: [
-      '.product-name',
-      '.product-label',
-      '[data-phone-deck] [data-deck-card]',
-      '[data-phone-deck] [data-deck-card]:nth-child(4)',
-      '[data-phone-deck] [data-deck-tag]',
+      text('.product-name'),
+      text('.product-label', ['left', 'top', 'width']),
+      box('[data-phone-deck] [data-deck-card]'),
+      box('[data-phone-deck] [data-deck-card]:nth-child(4)'),
+      text('[data-phone-deck] [data-deck-tag]'),
     ],
   },
 ];
@@ -86,23 +123,28 @@ async function open(page: Page, path: string, height: number) {
 /** 这一屏里各元素相对这一屏左上角的位置（第一个匹配的） */
 async function measure(page: Page, probe: Probe): Promise<Rect[]> {
   return page.evaluate(
-    ({ screen, parts }) => {
+    ({ screen, selectors }) => {
       const root = document.querySelector(`[data-screen="${screen}"]`);
       if (!root) throw new Error(`页面上没有 ${screen}`);
       const origin = root.getBoundingClientRect();
-      return parts.map((selector) => {
+      return selectors.map((selector) => {
         const element = root.querySelector(selector);
         if (!element) throw new Error(`${screen} 里没有 ${selector}`);
         const box = element.getBoundingClientRect();
         return {
           left: box.left - origin.left,
           top: box.top - origin.top,
+          right: box.right - origin.left,
+          bottom: box.bottom - origin.top,
           width: box.width,
           height: box.height,
         };
       });
     },
-    { screen: probe.screen, parts: probe.parts },
+    {
+      screen: probe.screen,
+      selectors: probe.parts.map((part) => part.selector),
+    },
   );
 }
 
@@ -117,11 +159,11 @@ for (const probe of PROBES) {
       await open(page, probe.path, height);
       at[height] = await measure(page, probe);
     }
-    probe.parts.forEach((selector, index) => {
+    probe.parts.forEach(({ selector, keys }, index) => {
       const short = at[664]![index]!;
       const tall = at[844]![index]!;
       const middle = at[754]![index]!;
-      for (const key of ['left', 'top', 'width', 'height'] as const) {
+      for (const key of keys) {
         const expected = (short[key] + tall[key]) / 2;
         expect
           .soft(
@@ -159,7 +201,7 @@ for (const { probe: name, parts } of TALL_SHIFT) {
     const tall = await measure(page, probe);
     await open(page, probe.path, 932);
     const taller = await measure(page, probe);
-    probe.parts.forEach((selector, index) => {
+    probe.parts.forEach(({ selector }, index) => {
       const shift = taller[index]!.top - tall[index]!.top;
       expect
         .soft(
@@ -187,7 +229,7 @@ test('560 高：首屏那一块缩小，三行大字、图例、那一句都在�
         .height,
   );
   expect(screen).toBe(560);
-  hero.parts.slice(0, 5).forEach((selector, index) => {
+  hero.parts.slice(0, 5).forEach(({ selector }, index) => {
     const box = rects[index]!;
     expect.soft(box.top, `${selector} 压到页头`).toBeGreaterThanOrEqual(58);
     expect
