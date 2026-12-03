@@ -452,3 +452,53 @@ export function ringTagStyle(
     opacity: String(Math.round(opacity * 1000) / 1000),
   };
 }
+
+// ---------- 手机（P-02，design/motion.md「手机版 · 产品页第 2 屏 ClinkAI Ads」） ----------
+
+/**
+ * 手机上那一圈：就是桌面那张表整体缩到 0.723 倍、中心挪到 (195, 430)：
+ * 横坐标 = 195 + (桌面横坐标 − 720) × 0.723，高 = 桌面的高 × 0.723，亮度不变；手机上不加模糊。
+ * 坐标是 390×844 画面上的像素
+ */
+export const RING_PHONE = {
+  scale: 0.723,
+  centerX: 195,
+  centerY: 430,
+  /** 桌面那一圈的中心横坐标 */
+  desktopCenterX: 720,
+  /** 手每移多少 px 转一格（桌面 298 × 0.723） */
+  dragStep: 215,
+} as const;
+
+/** 手机静态帧里看得见的三个位置：2、3、4（其余在屏幕外） */
+export const RING_PHONE_VISIBLE = [2, 3, 4] as const;
+
+/** 手机上某个位置上一叠的样子 */
+export function ringPhonePose(place: number): RingPose {
+  const pose = ringPose(place);
+  return {
+    x:
+      RING_PHONE.centerX +
+      (pose.x - RING_PHONE.desktopCenterX) * RING_PHONE.scale,
+    scale: pose.scale * RING_PHONE.scale,
+    brightness: pose.brightness,
+    blur: 0,
+    z: pose.z,
+  };
+}
+
+/** 手机上一叠外层的样式（写法和桌面的 ringStackStyle 一样，纵坐标是 430） */
+export function ringPhoneStackStyle(pose: RingPose): {
+  transform: string;
+  filter: string;
+  zIndex: string;
+} {
+  return {
+    transform: `translate(${pose.x.toFixed(1)}px,${RING_PHONE.centerY}px) scale(${pose.scale.toFixed(4)})`,
+    filter:
+      pose.brightness < 0.995
+        ? `brightness(${pose.brightness.toFixed(3)})`
+        : '',
+    zIndex: String(pose.z),
+  };
+}

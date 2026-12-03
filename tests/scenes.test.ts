@@ -173,7 +173,7 @@ describe('首页', () => {
 
   it('版本墙接入了场景 02-wall-renew（W-01），外层 1.5 个屏高，按时间自己播', () => {
     expect(home).toMatch(
-      /data-scene="02-wall-renew" data-scene-clock style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,
+      /data-scene="02-wall-renew" data-scene-clock(?: data-scene-phone="[a-z]+")? style="--scene-length: 1\.5"[\s\S]*data-scene-sticky[\s\S]*data-screen="02-wall-renew"/,
     );
     expect(home).toContain(sceneBootScript);
   });
@@ -212,9 +212,12 @@ describe('首页', () => {
     const ending = main.lastIndexOf('data-scene="');
 
     expect(main.slice(ending)).toMatch(/^data-scene="06-ending"/);
-    expect(home.slice(home.indexOf('</main>'))).not.toMatch(
-      /<(?:footer|section|div)\b/,
-    );
+    // </main> 后面只有手机上整页一个的角落部件（P-02）：固定在屏幕角落，菜单关着时藏着，不占页面的高
+    const after = home.slice(home.indexOf('</main>'));
+    const corners = after.indexOf('<div class="phone-corners"');
+    expect(corners).toBeGreaterThan(-1);
+    expect(after.slice(0, corners)).not.toMatch(/<(?:footer|section|div)\b/);
+    expect(after.match(/<(?:footer|section)\b/g)).toBeNull();
   });
 
   it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {

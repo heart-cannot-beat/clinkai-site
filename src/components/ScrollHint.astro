@@ -16,6 +16,7 @@ const { tone = 'ink', decorative = false } = Astro.props;
   class:list={['scroll-hint', tone]}
   aria-hidden={decorative ? 'true' : undefined}
   data-scroll-hint
+  data-phone="both"
 >
   {SCROLL_HINT}
 </span>
@@ -36,5 +37,14 @@ const { tone = 'ink', decorative = false } = Astro.props;
 
   .paper {
     color: var(--paper);
+  }
+
+  /* 手机（design/screens-mobile/）：12px，右 76、下 34，在固定的菜单按钮左边 */
+  @media (max-width: 767px) {
+    .scroll-hint {
+      right: 76px;
+      bottom: 34px;
+      font-size: var(--m-text-label);
+    }
   }
 </style>

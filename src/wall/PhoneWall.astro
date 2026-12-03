@@ -1,0 +1,210 @@
+---
+// 手机上的版本墙（P-02）：design/screens-mobile/02-wall-renew.html。27 格的排法在 design/wall/mobile.json，
+// 三轮每格放什么照旧读桌面那三轮（src/wall/phone.ts）。和桌面的 RenewingWall 一样输出两份：
+//
+// - 静态帧（退路）：翻到一半的那一刻，第 1 轮的赢家原地抬着，「胜出」在它右上角里面。
+//   微信内置浏览器、「减少动态效果」、没开脚本时显示它。
+// - 动效版：每格三面（三轮各一面，第 2、3 轮的两面先藏着），动效模式下只显示它，
+//   画面由 src/home/02-wall-renew.scene.ts 按这一屏自己的钟改（手机上按 WALL_PHONE 那一套距离）。
+//
+// 墙是 390×844 画的，比屏幕大的部分由画布裁掉；更宽、更窄、更高、更矮的手机上整面墙放在正中。
+// 手机这面墙是 27 格：进场时计数块数到 27（数的是墙上飞出来的），动效版的说明也写 27 个版本。
+// 桌面是 40。设计侧在 #95 确认（12-03）：手机上就数到 27，从墙上的数据数，不手写。
+// 只在手机上显示（所在的块带 data-phone="only"）：桌面上藏着，里面的图是延迟加载的，不会去下载。
+import { RENEW_STILL_LABEL, renewLiveLabel } from '../data/wall';
+import {
+  keyVisualStartTransform,
+  planWallMotion,
+  WALL_PHONE,
+} from '../home/wall-motion';
+import { phoneWall, phoneWallRounds, renewingWall } from './index';
+import {
+  phoneBadgePosition,
+  phoneRenewMotionData,
+  renderPhoneLiveTiles,
+  renderPhoneStill,
+} from './phone';
+
+const still = renderPhoneStill(phoneWall, phoneWallRounds);
+const live = renderPhoneLiveTiles(phoneWall, phoneWallRounds);
+const badge = phoneBadgePosition(phoneWall, 1);
+const motion = phoneRenewMotionData(phoneWall, renewingWall.timing);
+
+// 进场开始时母版在画面正中、大 24%：脚本接手之前先用样式摆成这样（和桌面一样）
+const first = renewingWall.rounds[0]!;
+const keyVisualStart = keyVisualStartTransform(
+  planWallMotion(
+    phoneWall.tiles.map((slot) => ({
+      left: slot.left,
+      top: slot.top,
+      width: slot.width,
+      height: slot.height,
+      ratio: first[slot.index]!.ratio,
+      language: first[slot.index]!.language,
+      keyVisual: first[slot.index]!.keyVisual,
+    })),
+    WALL_PHONE,
+  ),
+);
+---
+
+<div class="phone-wall">
+  <div
+    class="phone-wall-still"
+    role="img"
+    aria-label={RENEW_STILL_LABEL}
+    data-phone-wall-still
+  >
+    <Fragment set:html={still} />
+    <span
+      class:list={['phone-badge', phoneWall.badgeOnLight[0] && 'ink']}
+      style={`right: ${badge.right}px; top: ${badge.top}px`}
+    >
+      <span class="phone-badge-dot"></span>
+      {phoneWall.badgeText}
+    </span>
+  </div>
+  <div
+    class="phone-wall-depth"
+    data-phone-wall-depth
+    style={`--key-visual-start: ${keyVisualStart}`}
+  >
+    <div
+      class="phone-wall-live"
+      role="img"
+      aria-label={renewLiveLabel(phoneWall.tiles.length)}
+      data-phone-wall-live
+      data-renew={JSON.stringify(motion)}
+      set:html={live}
+    />
+    <span
+      class="phone-badge live-badge"
+      aria-hidden="true"
+      data-phone-wall-badge
+    >
+      <span class="phone-badge-dot"></span>
+      {phoneWall.badgeText}
+    </span>
+  </div>
+</div>
+
+<style>
+  /* 390×844 的画面放在屏幕正中（390 宽、844 高时正好铺满） */
+  .phone-wall {
+    position: absolute;
+    left: calc(50% - 195px);
+    top: calc(50% - 422px);
+    width: 390px;
+    height: 844px;
+    z-index: var(--z-back);
+  }
+
+  .phone-wall-still,
+  .phone-wall-depth,
+  .phone-wall-live {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 两份只显示一份：默认（静态帧）显示静态帧，动效模式下显示动效版（和桌面的 RenewingWall 一样） */
+  .phone-wall-depth {
+    display: none;
+  }
+
+  :global(:root[data-scene-mode='motion']) .phone-wall-still {
+    display: none;
+  }
+
+  :global(:root[data-scene-mode='motion']) .phone-wall-depth {
+    display: block;
+  }
+
+  /* 进场带纵深飞：镜头离墙面 1300 × 0.44 = 572px（距离按手机画面缩），略高于画面中心；
+     进场完了场景模块记上 data-wall-flat，墙变平 */
+  .phone-wall-depth {
+    perspective: 572px;
+    perspective-origin: 50% 48%;
+  }
+
+  .phone-wall-live {
+    transform-style: preserve-3d;
+  }
+
+  .phone-wall-live[data-wall-flat] {
+    transform-style: flat;
+  }
+
+  .phone-wall-live :global([data-tile]) {
+    position: absolute;
+    backface-visibility: hidden;
+  }
+
+  .phone-wall-live :global([data-face][hidden]) {
+    display: none;
+  }
+
+  .phone-wall-live :global([data-shade]) {
+    position: absolute;
+    inset: 0;
+    background: #111110;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 脚本接手之前（外层还没有 data-scene-ready）：先摆成进场开始的样子，只有母版，在画面正中 */
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='02-wall-renew']:not([data-scene-ready])
+      [data-phone-wall-live]
+      [data-tile]:not([data-key-visual])
+  ) {
+    visibility: hidden;
+  }
+
+  :global(
+    :root[data-scene-mode='motion']
+      [data-scene='02-wall-renew']:not([data-scene-ready])
+      [data-phone-wall-live]
+      [data-key-visual]
+  ) {
+    transform: var(--key-visual-start);
+  }
+
+  /* 「胜出」：13px，比桌面小一号（那一帧） */
+  .phone-badge {
+    position: absolute;
+    z-index: var(--z-type);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: var(--sample-card-cream);
+    color: var(--ink);
+    font-size: var(--m-text-nav);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .phone-badge.ink {
+    background: var(--ink);
+    color: var(--sample-card-cream);
+  }
+
+  .phone-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* 动效版的标签：位置是它的右上角，由场景模块写；平时收着、看不见 */
+  .live-badge {
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transform: translate(-100%, 10px) scale(0.7);
+    transform-origin: 100% 50%;
+    pointer-events: none;
+  }
+</style>

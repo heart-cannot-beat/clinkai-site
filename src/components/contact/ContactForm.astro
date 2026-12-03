@@ -137,4 +137,25 @@ function limits(name: string) {
       grid-template-columns: 1fr;
     }
   }
+
+  /* 手机（P-02，design/screens-mobile/page-contact.html）：控件之间隔 20；
+     隐私说明紧跟按钮（隔 16），13px、行高 1.6 */
+  @media (max-width: 767px) {
+    .contact-form {
+      gap: 20px;
+    }
+
+    .form-status:empty {
+      margin-top: -20px;
+    }
+
+    .privacy-note {
+      margin-top: -4px;
+      line-height: 1.6;
+    }
+
+    .privacy-note a {
+      text-underline-offset: 3px;
+    }
+  }
 </style>

@@ -46,9 +46,18 @@ export function displayWidth(
  * sizes 属性。屏幕按 1440 宽的画布排版：
  * - 视口不小于 1440 时，假定画布跟着视口等比放大，图宽 = 画布上的宽度 / 1440 × 100vw；
  * - 视口更窄时，假定画布不缩小，图宽就是画布上的像素数。
- * 手机稿（P-02）定了之后，手机上的写法在这里补一条。
+ * 手机那一份里的图（P-02）用 phoneSizesFor。
  */
 export function sizesFor(width: number): string {
   const vw = Math.round((width / CANVAS_WIDTH) * 100 * 100) / 100;
   return `(min-width: ${CANVAS_WIDTH}px) ${vw}vw, ${width}px`;
+}
+
+/**
+ * 只在手机上（767 以下）显示的图的 sizes（P-02）。手机稿按 390 宽画，比 390 窄或宽的手机
+ * 边距和字号不变、内容跟着宽度排，图的大小基本不变：图宽就是手机稿上的像素数。
+ * 桌面上这一份藏着（display: none），图是延迟加载的，不会去下载。
+ */
+export function phoneSizesFor(width: number): string {
+  return `${Math.round(width)}px`;
 }

@@ -6,7 +6,7 @@
 // 放在右上角、页头下面：那里没有别的可以点的东西，显示出来也不会盖住页头的链接。
 ---
 
-<div class="screen-controls" data-screen-controls></div>
+<div class="screen-controls" data-screen-controls data-phone="both"></div>
 
 <style>
   .screen-controls {
@@ -16,6 +16,14 @@
     display: flex;
     gap: 8px;
     z-index: var(--z-header);
+  }
+
+  /* 手机（P-02）：页头下面，右 20 */
+  @media (max-width: 767px) {
+    .screen-controls {
+      right: var(--m-page-margin);
+      top: 64px;
+    }
   }
 
   .screen-controls :global(button) {

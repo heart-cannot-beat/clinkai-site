@@ -17,6 +17,7 @@ import {
   renewLiveLabel,
 } from '../src/data/wall';
 import { versionWall } from '../src/wall';
+import { withoutPhoneCorners } from './phone-helpers';
 
 // 首页静态版（P-01）：每一屏就是 design/screens/ 里对应文件的那一帧。
 // 这里把站点渲染出来的每一屏和设计稿的 HTML 源对照：文字、无障碍说明、用到的图片和视频。
@@ -121,6 +122,10 @@ function withoutLive(html: string): string {
     '[data-wall-depth], template[data-hero-live]',
   )) {
     live.remove();
+  }
+  // 只在手机上显示的那一份（P-02）另外和 design/screens-mobile/ 比，见 tests/phone-home.test.ts
+  for (const phone of document.querySelectorAll('[data-phone="only"]')) {
+    phone.remove();
   }
   return document.body.innerHTML;
 }
@@ -236,9 +241,9 @@ describe('首页：屏的顺序和结构', () => {
   });
 
   it('菜单按钮照设计稿：结尾屏没有，其余每屏一个，只有首屏的进 Tab 顺序', () => {
-    const buttons = page.match(/<button\b[^>]*>/g) ?? [];
+    const buttons = withoutPhoneCorners(page).match(/<button\b[^>]*>/g) ?? [];
 
-    // 首屏、版本墙、达人三屏各一个
+    // 首屏、版本墙、达人三屏各一个（手机上整页一个的那个另算，见 tests/phone-menu.test.ts）
     expect(buttons).toHaveLength(3);
     expect(buttons.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(
       2,

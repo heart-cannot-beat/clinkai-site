@@ -9,7 +9,12 @@
 // 动效：场景 products-creators-deck，一个屏高，按时间自己播、不绑滚动进度（Scene 的 clock）：
 // 每 5.41 秒所有人往前走一步，八位达人轮流。动法在 products-creators-deck.scene.ts。
 // 后四位达人的卡片放在 <template> 里：静态帧里不渲染、不下载，场景模块用到时才放进来。
-// 手机、微信内置浏览器、「减少动态效果」、没开脚本时不播，就是这里写的这一帧。
+// 微信内置浏览器、「减少动态效果」、没开脚本时不播，就是这里写的这一帧。
+//
+// 手机（767 以下，P-02）另有一份卡片：design/screens-mobile/page-products-creators.html，
+// 三张小的在左边从上往下，最大的「收作品」在右边（creators-deck.ts 的 DECK_PHONE_PLACES）。
+// 产品名、小节标签、「预约演示」两边是同一份，换个位置。稿子是 844 高画的：卡片贴着页头往下排，
+// 产品名和小节标签跟着底边走。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { CREATORS_DECK_STILL_LABEL } from '../data/products';
@@ -50,13 +55,35 @@ const waiting = DECK_START.flatMap((place, creator) =>
       </template>
     </div>
 
+    {/* 手机那一份卡片（design/screens-mobile/page-products-creators.html） */}
+    <div class="phone-deck" data-phone="only">
+      <div class="p-glow" aria-hidden="true"></div>
+      <div
+        class="deck"
+        role="img"
+        aria-label={CREATORS_DECK_STILL_LABEL}
+        data-phone-deck
+      >
+        {onStage.map(({ creator, place }) => (
+          <CreatorCard creator={creator} place={place} layout="phone" />
+        ))}
+        <template data-deck-waiting>
+          {waiting.map((creator) => (
+            <CreatorCard creator={creator} place={null} layout="phone" />
+          ))}
+        </template>
+      </div>
+    </div>
+
     <SiteHeader tone="paper" current="products" decorative />
-    <h2 class="product-name" lang="en">
+    <h2 class="product-name" lang="en" data-phone="both">
       ClinkAI
       <br />
       Creators
     </h2>
-    <p class="product-label">02 / 达人合作 · 示例内容，账号和人物都是虚构的</p>
+    <p class="product-label" data-phone="both">
+      02 / 达人合作 · 示例内容，账号和人物都是虚构的
+    </p>
 
     <ScreenControls />
     <DemoButton />
@@ -125,5 +152,40 @@ const waiting = DECK_START.flatMap((place, creator) =>
     color: rgba(230, 228, 223, 0.7);
     pointer-events: none;
     z-index: var(--z-chrome);
+  }
+
+  /* ==================== 手机（P-02，design/screens-mobile/page-products-creators.html） ==================== */
+  .phone-deck {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 右上那一圈很淡的亮（手机稿里在 (290, 300)，半径 420）：跟着右边走 */
+  .p-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle 420px at calc(100% - 100px) 300px,
+      rgba(230, 228, 223, 0.07),
+      rgba(230, 228, 223, 0)
+    );
+  }
+
+  @media (max-width: 767px) {
+    /* 两行 92px，压在卡片上；比 390 窄时跟着宽度缩小 */
+    .product-name {
+      left: 14px;
+      top: calc(100% - 276px);
+      font-size: min(var(--m-display-product-stack), calc(100vw * 92 / 390));
+      z-index: 30;
+    }
+
+    .product-label {
+      left: var(--m-page-margin);
+      right: var(--m-page-margin);
+      top: calc(100% - 100px);
+      padding-left: 0;
+      z-index: 30;
+    }
   }
 </style>

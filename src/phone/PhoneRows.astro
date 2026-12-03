@@ -1,0 +1,91 @@
+---
+// 手机上「我们的产品」第 1 屏和「增长服务」的两行（P-02）：design/screens-mobile/page-products.html、page-services.html。
+// 每行：编号（12px 灰），下面一行英文大字（40px）跟一个中文小标签（13px 灰），再下面一句说明（15px）。
+// 上下一条细线，行内上 16、下 18。产品页的英文大字是链接（跳到本页第 2、3 屏）。
+interface Row {
+  no: string;
+  /** 英文大字 */
+  name: string;
+  /** 大字后面的中文 */
+  label: string;
+  /** 下面的说明 */
+  text: string;
+  /** 大字是链接时的地址 */
+  href?: string;
+}
+
+interface Props {
+  rows: readonly Row[];
+}
+
+const { rows } = Astro.props;
+---
+
+<ul class="phone-rows">
+  {rows.map((row) => (
+    <li class="row">
+      <span class="no">{row.no}</span>
+      <h2 class="name">
+        {row.href ? (
+          <a class="word" href={row.href} lang="en">
+            {row.name}
+          </a>
+        ) : (
+          <span class="word" lang="en">
+            {row.name}
+          </span>
+        )}
+        <span class="label">{row.label}</span>
+      </h2>
+      <p class="text">{row.text}</p>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .phone-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .row {
+    padding: 16px 0 18px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .no {
+    display: block;
+    font-size: var(--m-text-label);
+    color: var(--muted);
+  }
+
+  .name {
+    margin: 6px 0 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-weight: var(--weight);
+  }
+
+  /* 英文大字：纯拉丁字体栈（design/README.md 排版规则 1） */
+  .word {
+    font-family: var(--font-latin);
+    font-size: var(--m-display-row);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .label {
+    font-size: var(--m-text-nav);
+    color: var(--muted);
+  }
+
+  .text {
+    margin: 10px 0 0;
+    font-size: var(--m-text-body);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+</style>

@@ -36,6 +36,13 @@ const { tone = 'ink' } = Astro.props;
   .paper {
     background: var(--paper);
   }
+
+  /* 手机上圆点整页一个、固定在屏幕左下角（src/phone/PhoneCorners.astro），每屏自己的不显示 */
+  @media (max-width: 767px) {
+    .sound-dot {
+      display: none;
+    }
+  }
 </style>
 
 <style is:global>

@@ -38,6 +38,7 @@ const tabindex = decorative ? -1 : undefined;
 <header
   class:list={['site-header', variant, variant === 'plain' && tone]}
   aria-hidden={decorative ? 'true' : undefined}
+  data-phone="both"
 >
   <a class="logo" href={HOME_HREF} aria-label={LOGO_LABEL} tabindex={tabindex}>
     <span>{LOGO_TEXT}</span>
@@ -181,5 +182,68 @@ const tabindex = decorative ? -1 : undefined;
      胶囊右边留 6px，框外沿 5px，放得下 */
   .pill .cta:focus-visible {
     outline-color: var(--ink);
+  }
+
+  /* ---------- 手机（767 以下，P-02，design/screens-mobile/） ----------
+     页头只有标志和「预约沟通」，导航只在展开的菜单里（README「手机上的通用规则」第 2 条）。
+     离顶 14、高 44，左右边距 20；跟着页面滚走。版本墙那一屏照旧是浅色胶囊，离边 12 */
+  @media (max-width: 767px) {
+    .nav-link {
+      display: none;
+    }
+
+    .plain {
+      left: var(--m-page-margin);
+      right: var(--m-page-margin);
+      top: var(--m-header-top);
+      height: 44px;
+    }
+
+    .plain .logo {
+      font-size: var(--m-text-logo);
+    }
+
+    .plain .logo-dot {
+      width: 8px;
+      height: 8px;
+    }
+
+    .plain .cta {
+      box-sizing: border-box;
+      min-height: var(--tap-min);
+      padding: 0 16px;
+    }
+
+    .pill {
+      left: 12px;
+      right: 12px;
+      top: 12px;
+    }
+
+    /* 胶囊里的标志：一行字放在 44 高的胶囊正中，字和点照旧按基线对齐
+       （稿子是外面一层居中、里面一层按基线对齐；这里用一个换行的 flex 容器做同样的事） */
+    .pill .logo {
+      box-sizing: border-box;
+      min-height: var(--tap-min);
+      padding: 0 16px;
+      flex-wrap: wrap;
+      align-content: center;
+      font-size: 19px;
+    }
+
+    .pill .logo-dot {
+      width: 7px;
+      height: 7px;
+    }
+
+    .pill .nav {
+      padding: 4px;
+    }
+
+    .pill .cta {
+      box-sizing: border-box;
+      min-height: 36px;
+      padding: 0 14px;
+    }
   }
 </style>

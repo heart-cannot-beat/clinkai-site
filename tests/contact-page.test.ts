@@ -129,9 +129,13 @@ describe('预约沟通页', () => {
   it('普通页头，「预约沟通」标成当前页，链接是这一页的真实地址', () => {
     expect(CONTACT_CTA.href).toBe('/contact/');
     expect(page).toMatch(/class="[^"]*\bsite-header\b[^"]*\bplain\b/);
-    expect(page.match(/aria-current="page"/g)).toHaveLength(1);
+    // 页头的「预约沟通」，和手机上展开的菜单里那个（P-02）
+    expect(page.match(/aria-current="page"/g)).toHaveLength(2);
     expect(page).toMatch(
       /<a[^>]*class="cta[^"]*"[^>]*href="\/contact\/"[^>]*aria-current="page"/,
+    );
+    expect(page).toMatch(
+      /<a[^>]*class="menu-cta[^"]*"[^>]*href="\/contact\/"[^>]*aria-current="page"/,
     );
   });
 

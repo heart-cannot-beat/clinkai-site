@@ -28,6 +28,7 @@ import ProductsAdsScreen from '../src/products/ProductsAdsScreen.astro';
 import ProductsCreatorsScreen from '../src/products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../src/products/ProductsIntroScreen.astro';
 import { RING_PLACES } from '../src/products/ads-ring';
+import { desktopView, phoneView, withoutPhoneCorners } from './phone-helpers';
 import {
   DECK_CREATORS,
   DECK_PLACES,
@@ -183,6 +184,10 @@ function stillFrame(html: string): string {
   for (const template of document.querySelectorAll('template')) {
     template.remove();
   }
+  // 只在手机上显示的那一份（P-02）另外和 design/screens-mobile/ 比，见文末「手机」
+  for (const phone of document.querySelectorAll('[data-phone="only"]')) {
+    phone.remove();
+  }
   return document.body.innerHTML;
 }
 
@@ -252,9 +257,13 @@ describe('我们的产品：一页三屏', () => {
 
   it('只有一个一级标题，在第 1 屏；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(site('page-products'))?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(
+        desktopView(site('page-products')),
+      )?.[0] ?? '';
 
-    expect(productsPage.match(/<h1\b/g)).toHaveLength(1);
+    // 桌面、手机各一个，另一个藏着（P-02）
+    expect(desktopView(productsPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(productsPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['OUR OWN', 'TOOLS']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
@@ -263,7 +272,7 @@ describe('我们的产品：一页三屏', () => {
 
   it('第 1 屏的两行产品名跳到本页的第 2 屏和第 3 屏', () => {
     const links = [
-      ...site('page-products').matchAll(
+      ...desktopView(site('page-products')).matchAll(
         /<h2\b[^>]*>\s*<a\b[^>]*href="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g,
       ),
     ].map((match) => [match[1], match[2]]);
@@ -327,7 +336,8 @@ describe('我们的产品：一页三屏', () => {
   });
 
   it('角落部件照设计稿：SCROLL 只在第 1 屏，菜单按钮每屏一个、只有第 1 屏的进 Tab 顺序', () => {
-    const buttons = productsPage.match(/<button\b[^>]*>/g) ?? [];
+    const buttons =
+      withoutPhoneCorners(productsPage).match(/<button\b[^>]*>/g) ?? [];
 
     expect(buttons).toHaveLength(3);
     expect(buttons.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(
@@ -538,7 +548,7 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
   }
 
   it('整圈是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
-    const html = site('page-products-ads');
+    const html = desktopView(site('page-products-ads'));
     const label =
       /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
@@ -606,12 +616,14 @@ describe('我们的产品 · 第 2 屏：七个产品站成一圈', () => {
 
   it('「胜出」标签一共 7 处，跟着这一叠缩放：位置、大小、不透明度和设计稿算出来的一样', () => {
     const design = screenRing(designFrame('page-products-ads'), 'design');
-    const ours = screenRing(site('page-products-ads'), 'site');
+    const ours = screenRing(desktopView(site('page-products-ads')), 'site');
 
     expect(design.tags).toHaveLength(7);
     expect(ours.tags).toEqual(design.tags);
     expect(
-      textRuns(site('page-products-ads')).filter((run) => run === '胜出'),
+      textRuns(desktopView(site('page-products-ads'))).filter(
+        (run) => run === '胜出',
+      ),
     ).toHaveLength(7);
   });
 
@@ -730,7 +742,7 @@ describe('我们的产品 · 第 3 屏：四条达人画面', () => {
   }
 
   it('整屏的卡片是一个带说明的 role="img"，里面的图 alt 都留空；说明是静态帧那一句', () => {
-    const html = site('page-products-creators');
+    const html = desktopView(site('page-products-creators'));
     const label =
       /<div[^>]*role="img"[^>]*aria-label="([^"]+)"/.exec(html)?.[1] ?? '';
 
@@ -912,9 +924,10 @@ describe('关于我们', () => {
 
   it('只有一个一级标题；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(aboutPage)?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(desktopView(aboutPage))?.[0] ?? '';
 
-    expect(aboutPage.match(/<h1\b/g)).toHaveLength(1);
+    expect(desktopView(aboutPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(aboutPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['WHO', 'WE ARE']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
@@ -957,7 +970,9 @@ describe('关于我们', () => {
   it('角落部件：有圆点和菜单按钮，没有 SCROLL；这一页没有图', () => {
     expect(aboutPage).toContain('sound-dot');
     expect(
-      aboutPage.match(/<button\b[^>]*aria-label="打开菜单"/g),
+      withoutPhoneCorners(aboutPage).match(
+        /<button\b[^>]*aria-label="打开菜单"/g,
+      ),
     ).toHaveLength(1);
     expect(aboutPage).not.toContain('SCROLL');
     expect(aboutPage).not.toMatch(/<img\b/);
@@ -1016,9 +1031,11 @@ describe('增长服务（W-05，#83）', () => {
 
   it('只有一个一级标题；英文大标题标成英文，句号是装饰', () => {
     const heading =
-      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(servicesPage)?.[0] ?? '';
+      /<h1[^>]*lang="en"[\s\S]*?<\/h1>/.exec(desktopView(servicesPage))?.[0] ??
+      '';
 
-    expect(servicesPage.match(/<h1\b/g)).toHaveLength(1);
+    expect(desktopView(servicesPage).match(/<h1\b/g)).toHaveLength(1);
+    expect(phoneView(servicesPage).match(/<h1\b/g)).toHaveLength(1);
     expect(textRuns(heading)).toEqual(['WE RUN IT', 'FOR YOU']);
     expect(heading).toMatch(
       /<span[^>]*class="period[^"]*"[^>]*aria-hidden="true"/,
@@ -1059,7 +1076,9 @@ describe('增长服务（W-05，#83）', () => {
     expect(servicesPage).not.toContain('SCROLL');
     expect(servicesPage).toContain('sound-dot');
     expect(
-      servicesPage.match(/<button\b[^>]*aria-label="打开菜单"/g),
+      withoutPhoneCorners(servicesPage).match(
+        /<button\b[^>]*aria-label="打开菜单"/g,
+      ),
     ).toHaveLength(1);
     expect(servicesPage).not.toMatch(/<(img|video|picture)\b/);
   });
@@ -1176,8 +1195,10 @@ describe('子页面：图片走站点统一的图片管线', () => {
   it('第 1 屏只有字，下面两屏的图全部延迟加载', () => {
     expect(images(site('page-products'))).toHaveLength(0);
     // 第 3 屏八位各两个画面（#78），没露着的和后四位的在 <template> 里，也是延迟加载；
-    // @meili.mornings 的带货作品是视频，算的是垫在下面的封面图
-    expect(images(productsPage)).toHaveLength(21 + 16);
+    // @meili.mornings 的带货作品是视频，算的是垫在下面的封面图。
+    // 手机那一份（P-02）同样多：第 2 屏七叠、第 3 屏八位，也都是延迟加载
+    expect(images(desktopView(productsPage))).toHaveLength(21 + 16);
+    expect(images(productsPage)).toHaveLength(2 * (21 + 16));
     for (const { img } of images(productsPage)) {
       expect(img).toContain('loading="lazy"');
     }
@@ -1225,7 +1246,7 @@ describe('子页面：素材和文案的规则', () => {
   });
 
   it('第 3 屏只用达人画面，八位都在；清单里登记了账号名的，和卡片上的一致', () => {
-    const html = site('page-products-creators');
+    const html = desktopView(site('page-products-creators'));
     const cards = [
       ...html.matchAll(
         /<div\b[^>]*data-deck-card="\d"[^>]*>([\s\S]*?)<\/span>\s*<\/span>\s*<\/span>\s*<\/div>/g,
@@ -1250,7 +1271,10 @@ describe('子页面：素材和文案的规则', () => {
 
   it('产品页的静态帧里没有视频；唯一的视频是 @meili.mornings 的带货作品，在她卡片的 <template> 里，静音、不显示控制条、不自己加载、webm 在前（#78）', () => {
     expect(stillFrame(productsPage)).not.toMatch(/<video\b/);
-    const videos = productsPage.match(/<video\b[\s\S]*?<\/video>/g) ?? [];
+    // 手机那一份卡片里也有一份（P-02），同样在她卡片的 <template> 里
+    expect(productsPage.match(/<video\b[\s\S]*?<\/video>/g)).toHaveLength(2);
+    const videos =
+      desktopView(productsPage).match(/<video\b[\s\S]*?<\/video>/g) ?? [];
     expect(videos).toHaveLength(1);
     const [video = ''] = videos;
     const open = /<video\b[^>]*>/.exec(video)![0];

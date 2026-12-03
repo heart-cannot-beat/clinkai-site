@@ -4,10 +4,15 @@
 // 「示例内容」的标注必须保留。两侧的列是静态图，12-02 起其中两格是在播的视频（#78）：
 // 唇釉 creator-zhuhong、护肤 creator-dew，和别的格子一样暗、一样糊，是装饰（框对读屏隐藏）。
 // 视频的播放规则和三条退路在 ExampleVideo 里（design/motion.md「04 达人」，说明见 docs/media.md）：
-// 进入视口才加载并从头播，离开就暂停，永远静音；减少动态效果、手机、加载失败时只显示封面图。
-// 两侧那两格（play="on-cue"）只在动效里、场景说播的时候播；静态帧（手机、微信、减少动态效果）里只有封面图。
+// 进入视口才加载并从头播，离开就暂停，永远静音；减少动态效果、加载失败时只显示封面图。
+// 两侧那两格（play="on-cue"）只在动效里、场景说播的时候播；静态帧（微信、减少动态效果）里只有封面图。
 // 滚动动效（M-05）在 04-creators.scene.ts，版式和动法的数在 creators-feed.ts。
 // 动效模式下中间那条等场景说了才播（进度过 0.75）。data-feed-* 是给场景模块找东西用的，画面不变。
+//
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/04-creators.html。一个屏高，中间那条 280×498，
+// 两侧的列只露一条边、上下两截只露一点，底部一层渐暗，句号 110px。两侧不刷，两格视频只显示封面图。
+// 稿子是 390×844 画的：两侧的列贴着屏幕两边，中间那一列和句号对着屏幕正中，上下按屏幕高度居中；
+// 左下角的说明跟着底边走。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SectionLabel from '../components/SectionLabel.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -23,9 +28,27 @@ import {
   SIDE_SIZE,
 } from './creators-feed';
 import Screen from './Screen.astro';
+
+/** 手机上两侧的六格（只露一条边）：贴左边的三格、贴右边的三格，离顶的位置照稿子 */
+const PHONE_SIDES = [
+  { side: 'left', top: -60, file: 'ugc_zhuhong_video.jpg' },
+  { side: 'left', top: 298, file: 'ugc2_nook.jpg' },
+  { side: 'left', top: 656, file: 'ugc_acme.jpg' },
+  { side: 'right', top: -180, file: 'ugc_dew_video.jpg' },
+  { side: 'right', top: 178, file: 'ugc_dawn.jpg' },
+  { side: 'right', top: 536, file: 'ugc_halfmile.jpg' },
+] as const;
+const PHONE_SIDE_SIZE = { width: 196, height: 348 } as const;
+
+/** 手机上中间那一列：主视频上面和下面露出来的两截 */
+const PHONE_CENTERS = [
+  { top: -392, file: 'ugc2_halfmile.jpg' },
+  { top: 626, file: 'ugc2_nibbl.jpg' },
+] as const;
+const PHONE_MAIN_SIZE = { width: 280, height: 498 } as const;
 ---
 
-<Scene name="04-creators" length={CREATORS_SCENE_LENGTH}>
+<Scene name="04-creators" length={CREATORS_SCENE_LENGTH} phone="clock">
   <Screen name="04-creators" background="ink" text="paper">
     <SiteHeader tone="paper" decorative />
     {/* 两侧的四列：暗的、糊的。坐标是设计稿画布上的像素，上下伸到画布外面 */}
@@ -97,6 +120,72 @@ import Screen from './Screen.astro';
       <p>
         <span lang="en">INTO EVERY FEED.</span>
       </p>
+    </div>
+
+    {/* 手机那一份（design/screens-mobile/04-creators.html） */}
+    <div class="phone-feed" data-phone="only">
+      {PHONE_SIDES.map((frame) => (
+        <figure
+          class:list={['p-frame', 'p-side', frame.side]}
+          aria-hidden="true"
+          style={`--top: ${frame.top}px`}
+        >
+          <ExampleImage
+            file={frame.file}
+            {...PHONE_SIDE_SIZE}
+            phone
+            class="fill"
+          />
+        </figure>
+      ))}
+      {PHONE_CENTERS.map((frame) => (
+        <figure
+          class="p-frame p-center"
+          aria-hidden="true"
+          style={`--top: ${frame.top}px`}
+        >
+          <ExampleImage
+            file={frame.file}
+            {...PHONE_MAIN_SIZE}
+            phone
+            class="fill"
+          />
+        </figure>
+      ))}
+      <div class="p-fade" aria-hidden="true"></div>
+      <figure class="p-main" data-phone-feed-main>
+        <ExampleVideo
+          name="creator-pebble"
+          poster={MAIN_FRAME.file}
+          posterAlt="示例达人视频的封面：通勤列车上，达人把打开的耳机盒举在脸旁"
+          label="示例达人视频，8 秒，无声：通勤列车上，达人先举起耳机盒，再戴上耳机放松下来"
+          {...PHONE_MAIN_SIZE}
+          phone
+        />
+        <span class="p-sticker" lang="en">
+          rush hour,
+          <br />
+          but make it quiet
+        </span>
+        <div class="shade" aria-hidden="true"></div>
+        <figcaption class="p-handle">
+          <ExampleImage
+            file="avatar_pebble.jpg"
+            width={30}
+            height={30}
+            phone
+            class="p-avatar"
+          />
+          @noor.on.the.go
+        </figcaption>
+      </figure>
+      <span class="p-period" aria-hidden="true"></span>
+      <div class="p-caption">
+        <SectionLabel as="h2">04 / 达人营销 · 示例内容</SectionLabel>
+        <p>
+          <span lang="en">INTO EVERY FEED.</span>
+        </p>
+      </div>
     </div>
 
     <ScreenCorners scroll tone="paper" decorative />
@@ -239,5 +328,137 @@ import Screen from './Screen.astro';
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
     .period {
     visibility: hidden;
+  }
+
+  /* ==================== 手机（P-02，design/screens-mobile/04-creators.html） ==================== */
+  .phone-feed {
+    position: absolute;
+    inset: 0;
+    /* 稿子是 844 高画的：上下按屏幕高度居中 */
+    --dy: calc((100% - 844px) / 2);
+  }
+
+  .p-frame {
+    position: absolute;
+    top: calc(var(--top) + var(--dy));
+    margin: 0;
+    overflow: hidden;
+    transform: scaleY(1.06);
+    z-index: var(--z-back);
+  }
+
+  .p-side {
+    width: 196px;
+    height: 348px;
+    border-radius: 16px;
+    opacity: 0.3;
+    filter: blur(5px) grayscale(0.4);
+  }
+
+  .p-side.left {
+    left: -150px;
+  }
+
+  .p-side.right {
+    right: -150px;
+  }
+
+  .p-center {
+    left: calc(50% - 140px);
+    width: 280px;
+    height: 498px;
+    border-radius: 22px;
+    opacity: 0.45;
+    filter: blur(4px) grayscale(0.4);
+  }
+
+  /* 底部那层渐暗：小节标签压在图上也看得清（design/README.md 第 34 条，等用户确认） */
+  .p-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 250px;
+    background: linear-gradient(
+      180deg,
+      rgba(28, 28, 27, 0),
+      rgba(28, 28, 27, 0.92) 62%
+    );
+    z-index: var(--z-back);
+  }
+
+  .p-main {
+    position: absolute;
+    left: calc(50% - 140px);
+    top: calc(118px + var(--dy));
+    width: 280px;
+    height: 498px;
+    margin: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    z-index: var(--z-object);
+  }
+
+  .p-sticker {
+    position: absolute;
+    left: 16px;
+    top: 7%;
+    transform: rotate(-2deg);
+    padding: 6px 11px 7px;
+    border-radius: 6px;
+    background: var(--paper-light);
+    color: var(--ink);
+    /* 压在示例视频上的字，不是站点自己的字号（和桌面的贴纸一样） */
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  .p-handle {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--paper-light);
+    font-size: var(--m-text-body);
+  }
+
+  .p-handle :global(picture) {
+    display: flex;
+  }
+
+  .p-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--paper-light);
+  }
+
+  .p-period {
+    position: absolute;
+    left: calc(50% + 81px);
+    top: calc(548px + var(--dy));
+    width: var(--m-dot-hero);
+    height: var(--m-dot-hero);
+    border-radius: 50%;
+    background: var(--paper);
+    z-index: var(--z-card);
+  }
+
+  .p-caption {
+    position: absolute;
+    left: var(--m-page-margin);
+    top: calc(100% - 132px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: var(--z-chrome);
+  }
+
+  .p-caption p {
+    margin: 0;
+    font-size: var(--m-text-nav);
   }
 </style>

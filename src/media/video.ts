@@ -1,14 +1,9 @@
 // 示例视频的播放规则（design/motion.md 04 屏）。ExampleVideo 组件里的脚本按这里判断。
 import { SCENE_MODE_ATTRIBUTE } from '../scenes/mode';
+export { PHONE_LAYOUT_QUERY as PHONE_QUERY } from '../scenes/mode';
 
 /** 系统开了「减少动态效果」 */
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-/**
- * 手机。还没有手机稿（P-02），先按常见的竖屏手机宽度划一条线；
- * 手机稿定了之后，和滚动动效的「手机退路」用同一条。
- */
-export const PHONE_QUERY = '(max-width: 767px)';
 
 /** 视频露出多少才开始播：一半 */
 export const PLAY_THRESHOLD = 0.5;
@@ -42,14 +37,19 @@ export function heldByScene(video: Element, root: Element): boolean {
   return motion && video.closest(SCENE_SELECTOR) !== null && !cued;
 }
 
-/** 能不能播：开了减少动态效果、在手机上、场景让它等着，都只显示封面图 */
+/**
+ * 能不能播：开了减少动态效果、场景让它等着，都只显示封面图。
+ * 手机上 12-02 起也播（P-02，design/motion.md「04 达人」退路第 2 条）：手机上不显示的那一份
+ * 进不了视口，本来就不会播；手机那一份里中间那条由手机的场景说什么时候播
+ */
 export function canPlay(viewer: {
   reducedMotion: boolean;
-  phone: boolean;
+  /** 窗口 767 以下。现在不影响播不播，留着给调用的一方照原样传 */
+  phone?: boolean;
   /** 场景让它等着（heldByScene） */
   held?: boolean;
 }): boolean {
-  return !viewer.reducedMotion && !viewer.phone && !viewer.held;
+  return !viewer.reducedMotion && !viewer.held;
 }
 
 /** 视口里露出的比例够不够播。只看 isIntersecting 不够：露出不到一半时它也是 true */

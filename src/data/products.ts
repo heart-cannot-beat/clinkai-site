@@ -3,6 +3,12 @@
 /** 设计稿 screens/page-products.html 的 <title> */
 export const PRODUCTS_TITLE = 'ClinkAI 我们的产品';
 
+/**
+ * 手机上第 1 屏的大标题，一项一行（design/screens-mobile/page-products.html：88px 一行放不下，拆三行）。
+ * 字和桌面的 OUR OWN TOOLS 一样，只是拆法不同
+ */
+export const PRODUCTS_PHONE_HEADING = ['OUR', 'OWN', 'TOOLS'] as const;
+
 /** 第 1 屏大标题下面的那一句；也是这一页的描述 */
 export const PRODUCTS_INTRO = '我们团队每天跑项目用的两个工具。';
 
@@ -21,6 +27,13 @@ export const ADS_RING_LIVE_LABEL =
   '示例：七个不同产品的广告站成一圈，慢慢转。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；转到中间的最近、最大';
 export const ADS_RING_STILL_LABEL =
   '示例：七个不同产品的广告站成一圈。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；中间的最近、最大，越往两边越远、越小越暗';
+
+/**
+ * 手机上那一圈的无障碍说明（design/copy.md「手机版和桌面不一样的字」）：手机上只看得见三叠，
+ * 两边的只露出一半，可以左右滑。静态帧和动效版都用这一句
+ */
+export const ADS_RING_PHONE_LABEL =
+  '示例：七个不同产品的广告站成一圈。每个产品是一叠版本，最前面带「胜出」标记的那张是这一轮测出来赢的；中间的最近、最大，两边的只露出一半，左右滑可以换到中间';
 
 /** 第 3 屏整屏卡片的无障碍说明：动效版、静态帧（12-02 起说到两个画面，#78） */
 export const CREATORS_DECK_LIVE_LABEL =

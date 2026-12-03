@@ -4,6 +4,11 @@ import type { SceneDefinition } from './define';
 
 export interface SceneModule {
   default: SceneDefinition;
+  /**
+   * 手机上（767 以下）用的那一个（P-02）。不写就和桌面用同一个，场景模块自己看 layout 分；
+   * Scene 加了 phone="clock" 的屏必须写，而且是 defineClockScene
+   */
+  phone?: SceneDefinition;
 }
 
 export type SceneLoader = () => Promise<SceneModule>;

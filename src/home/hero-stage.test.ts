@@ -627,3 +627,94 @@ describe('画面不全时报错，不悄悄挂一半', () => {
     ).toThrow('data-hero-live');
   });
 });
+
+describe('手机（P-02）：全部照桌面，只换几处', () => {
+  function mountPhone() {
+    const page = new Window({ width: 390, height: 844 })
+      .document as unknown as Document;
+    page.body.innerHTML = `${html}<div data-phone-corners data-tone="ink"><span data-phone-dot></span><div data-phone-keys></div></div>`;
+    const phoneSticky = page.querySelector<HTMLElement>('[data-scene-sticky]')!;
+    const stillSticky = phoneSticky.innerHTML;
+    const waits: (() => void)[] = [];
+    const fake = fakeSound();
+    const phoneStage = mountHero(phoneSticky, {
+      sound: fake.sound,
+      now: 0,
+      scrollTo: () => {},
+      layout: 'phone',
+      screenWidth: () => 390,
+      wait: (_ms, done) => waits.push(done),
+    });
+    phoneStage.setProgress(0);
+    const intro = phoneSticky.querySelector<HTMLElement>('[data-hero-intro]')!;
+    const hint = phoneSticky.querySelector<HTMLElement>('[data-scroll-hint]')!;
+    return {
+      page,
+      sticky: phoneSticky,
+      stillSticky,
+      stage: phoneStage,
+      intro,
+      hint,
+      /** 淡出走完，换字 */
+      fadeOut: () => waits.splice(0).forEach((done) => done()),
+    };
+  }
+
+  it('声音开关、暂停键放在整页一个的圆点旁边，每屏自己的圆点不动', () => {
+    const phone = mountPhone();
+
+    expect(
+      phone.page.querySelector('[data-phone-corners] .sound-toggle'),
+    ).not.toBeNull();
+    expect(
+      phone.page
+        .querySelector('[data-phone-keys] .pause-key')!
+        .getAttribute('aria-label'),
+    ).toBe(HERO_PAUSE_LABEL);
+    expect(phone.sticky.querySelector('.sound-toggle, .pause-key')).toBeNull();
+  });
+
+  it('这一层的说明顶替「做你的海外市场部。」那一行：先淡出，淡出完换字再淡入；合成一块以后换回来', () => {
+    const phone = mountPhone();
+    const original = phone.intro.textContent;
+
+    phone.stage.setProgress(legendProgress(0));
+    expect(phone.intro.style.opacity).toBe('0');
+    expect(phone.intro.textContent).toBe(original);
+    phone.fadeOut();
+    expect(phone.intro.textContent).toBe('先看清市场和人群，再定目标和预算。');
+    expect(phone.intro.style.opacity).toBe('1');
+
+    phone.stage.setProgress(0.95);
+    phone.fadeOut();
+    expect(phone.intro.textContent).toBe(original);
+  });
+
+  it('计数出现在 SCROLL ↓ 的位置：有一层被抽出来时 SCROLL ↓ 那一块记上 data-hero-counting', () => {
+    const phone = mountPhone();
+    expect(phone.hint.hasAttribute('data-hero-counting')).toBe(false);
+
+    phone.stage.setProgress(legendProgress(3));
+    expect(phone.hint.hasAttribute('data-hero-counting')).toBe(true);
+    expect(phone.hint.querySelector('.hero-count')!.textContent).toBe(
+      '04 / 06',
+    );
+
+    phone.stage.setProgress(0.95);
+    expect(phone.hint.hasAttribute('data-hero-counting')).toBe(false);
+  });
+
+  it('拆下来：说明、计数、开关、暂停键都还原，HTML 和挂上去之前一字不差', () => {
+    const phone = mountPhone();
+    phone.stage.setProgress(legendProgress(2));
+    phone.fadeOut();
+    phone.stage.frame(16);
+
+    phone.stage.destroy();
+
+    expect(phone.sticky.innerHTML).toBe(phone.stillSticky);
+    expect(
+      phone.page.querySelectorAll('.sound-toggle, .pause-key'),
+    ).toHaveLength(0);
+  });
+});

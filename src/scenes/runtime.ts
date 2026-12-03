@@ -16,8 +16,8 @@ import {
   type SceneBuild,
   type SceneDefinition,
 } from './define';
-import { SCENE_MODE_ATTRIBUTE, type SceneMode } from './mode';
-import type { SceneLoader } from './registry';
+import { SCENE_MODE_ATTRIBUTE, type SceneLayout, type SceneMode } from './mode';
+import type { SceneLoader, SceneModule } from './registry';
 
 /** 场景的外层：高度是若干个屏高，滚过它的这一段就是进度 0 到 1 */
 export const SCENE_SELECTOR = '[data-scene]';
@@ -30,6 +30,16 @@ export const STICKY_SELECTOR = '[data-scene-sticky]';
 export const SCENE_READY_ATTRIBUTE = 'data-scene-ready';
 /** 按时间自己播的场景，外层上记着它（Scene.astro 的 clock）。运行时据此决定要不要加载 GSAP */
 export const SCENE_CLOCK_ATTRIBUTE = 'data-scene-clock';
+
+/**
+ * 手机上（767 以下）这一屏怎么办，记在外层上（Scene.astro 的 phone，P-02 加）：
+ * - same：和桌面同一种（绑滚动还是按时间自己播都照桌面），场景模块有 phone 导出就用它，没有就用默认导出；
+ * - clock：手机上换成按时间自己播、一个屏高，用场景模块的 phone 导出（defineClockScene）；
+ * - still：手机上不动，就是静态帧那一帧，占一屏（design/motion.md「手机版」）。
+ */
+export const SCENE_PHONE_ATTRIBUTE = 'data-scene-phone';
+
+export type ScenePhone = 'same' | 'clock' | 'still';
 
 export interface GsapBundle {
   gsap: Gsap;
@@ -46,7 +56,9 @@ export interface SceneRuntimeOptions {
   loaders: ReadonlyMap<string, SceneLoader>;
   /** 现在该是哪一种 */
   readMode(): SceneMode;
-  /** 环境变了（窗口拉窄到手机的宽度、开关「减少动态效果」）时调用 onChange */
+  /** 现在按哪一套排（767 以下是手机）。不给就当桌面 */
+  readLayout?(): SceneLayout;
+  /** 环境变了（窗口跨过 767/768、开关「减少动态效果」）时调用 onChange */
   watchMode(onChange: () => void): void;
   /** 加载 GSAP 和 ScrollTrigger。只在动效模式下、页面上有绑滚动的场景时才会被调用 */
   loadGsap(): Promise<GsapBundle>;
@@ -78,8 +90,37 @@ function sceneName(scene: HTMLElement): string {
   return scene.getAttribute('data-scene') ?? '';
 }
 
-const isClockShell = (scene: HTMLElement) =>
-  scene.hasAttribute(SCENE_CLOCK_ATTRIBUTE);
+/** 这一屏在手机上怎么办（Scene.astro 的 phone），没写就是 same */
+export function phoneKind(scene: HTMLElement): ScenePhone {
+  const value = scene.getAttribute(SCENE_PHONE_ATTRIBUTE);
+  return value === 'clock' || value === 'still' ? value : 'same';
+}
+
+/** 这一屏在这一套排法下是不是按时间自己播 */
+function isClockShell(scene: HTMLElement, layout: SceneLayout): boolean {
+  if (layout === 'phone' && phoneKind(scene) === 'clock') return true;
+  return scene.hasAttribute(SCENE_CLOCK_ATTRIBUTE);
+}
+
+/** 这一屏在这一套排法下动不动 */
+function runsIn(scene: HTMLElement, layout: SceneLayout): boolean {
+  return !(layout === 'phone' && phoneKind(scene) === 'still');
+}
+
+/** 这一套排法下用场景模块的哪一个导出 */
+function definitionFor(
+  scene: HTMLElement,
+  module: SceneModule,
+  layout: SceneLayout,
+): SceneDefinition {
+  if (layout !== 'phone') return module.default;
+  if (phoneKind(scene) === 'clock' && !module.phone) {
+    throw new Error(
+      `场景「${sceneName(scene)}」手机上是按时间自己播的（phone="clock"），场景模块要有 phone 导出`,
+    );
+  }
+  return module.phone ?? module.default;
+}
 
 function stickyOf(scene: HTMLElement): HTMLElement {
   const sticky = scene.querySelector<HTMLElement>(STICKY_SELECTOR);
@@ -92,11 +133,14 @@ function bindClockScene(
   scene: HTMLElement,
   definition: ClockScene,
   environment: ClockEnvironment | undefined,
+  layout: SceneLayout,
 ): () => void {
   const name = sceneName(scene);
-  if (!isClockShell(scene)) {
+  if (!isClockShell(scene, layout)) {
     throw new Error(
-      `场景「${name}」是按时间自己播的（defineClockScene），Scene 要加 clock`,
+      layout === 'phone'
+        ? `场景「${name}」手机上用的是按时间自己播的（defineClockScene），Scene 要加 clock 或 phone="clock"`
+        : `场景「${name}」是按时间自己播的（defineClockScene），Scene 要加 clock`,
     );
   }
   if (!environment) {
@@ -104,7 +148,11 @@ function bindClockScene(
   }
   const clock = createSceneClock(stickyOf(scene), environment);
   try {
-    const cleanup = definition.build({ sticky: stickyOf(scene), clock });
+    const cleanup = definition.build({
+      sticky: stickyOf(scene),
+      clock,
+      layout,
+    });
     return () => {
       clock.destroy();
       cleanup?.();
@@ -121,9 +169,10 @@ function bindScene(
   scene: HTMLElement,
   build: SceneBuild,
   environment: ClockEnvironment | undefined,
+  layout: SceneLayout,
 ): (() => void) | void {
   const name = sceneName(scene);
-  if (isClockShell(scene)) {
+  if (isClockShell(scene, layout)) {
     throw new Error(
       `场景「${name}」的 Scene 加了 clock，场景模块却是绑滚动进度的（defineScene）`,
     );
@@ -161,6 +210,7 @@ function bindScene(
       sticky,
       gsap,
       timeline,
+      layout,
       onProgress(render) {
         renders.push(render);
         render(state.progress);
@@ -203,14 +253,17 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
   let turn = 0;
   let teardown: (() => void) | undefined;
 
-  async function loadBuilds(): Promise<SceneDefinition[]> {
+  async function loadBuilds(
+    scenes: HTMLElement[],
+    layout: SceneLayout,
+  ): Promise<SceneDefinition[]> {
     return Promise.all(
-      options.scenes.map(async (scene) => {
+      scenes.map(async (scene) => {
         const name = sceneName(scene);
         const load = options.loaders.get(name);
         if (!load)
           throw new Error(`场景「${name}」没有对应的 ${name}.scene.ts`);
-        return (await load()).default;
+        return definitionFor(scene, await load(), layout);
       }),
     );
   }
@@ -221,15 +274,18 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
     teardown = undefined;
 
     const mode = options.readMode();
+    const layout = options.readLayout?.() ?? 'desktop';
     setMode(mode);
-    if (mode === 'static' || options.scenes.length === 0) return;
+    // 手机上不动的屏（phone="still"）不加载它的场景模块，照静态帧排
+    const scenes = options.scenes.filter((scene) => runsIn(scene, layout));
+    if (mode === 'static' || scenes.length === 0) return;
 
     try {
-      // 页面上全是按时间自己播的场景时不加载 GSAP
-      const needsGsap = options.scenes.some((scene) => !isClockShell(scene));
+      // 页面上要动的全是按时间自己播的场景时不加载 GSAP
+      const needsGsap = scenes.some((scene) => !isClockShell(scene, layout));
       const [bundle, builds] = await Promise.all([
         needsGsap ? options.loadGsap() : null,
-        loadBuilds(),
+        loadBuilds(scenes, layout),
       ]);
       if (current !== turn) return;
 
@@ -245,7 +301,7 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
         }
       };
       const bindAll = () => {
-        options.scenes.forEach((scene, index) => {
+        scenes.forEach((scene, index) => {
           const definition = builds[index]!;
           let cleanup: (() => void) | void;
           if (isClockScene(definition)) {
@@ -253,11 +309,12 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
               scene,
               definition,
               options.clockEnvironment,
+              layout,
             );
           } else {
             if (!bundle) {
               throw new Error(
-                `场景「${sceneName(scene)}」是绑滚动进度的（defineScene），Scene 却加了 clock`,
+                `场景「${sceneName(scene)}」是绑滚动进度的（defineScene），Scene 却加了 clock${layout === 'phone' ? ' 或 phone="clock"' : ''}`,
               );
             }
             cleanup = bindScene(
@@ -265,6 +322,7 @@ export function createSceneRuntime(options: SceneRuntimeOptions): SceneRuntime {
               scene,
               definition,
               options.clockEnvironment,
+              layout,
             );
           }
           if (cleanup) cleanups.push(cleanup);

@@ -3,10 +3,18 @@
 // WHO WE ARE 加一个平面的句号，左边一段介绍，右边六行清单。
 // 底部四项事实是【待填】，没补齐之前整块不渲染（AboutFacts、src/data/about.ts）。
 // 03 广告、04 达人两行的说明是设计侧新写的，等用户确认（design/README.md 已知问题第 12 条）。
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/page-about.html，六行清单放到介绍段下面，比一屏长。
+// 手机稿里这一列的无障碍名称写的是「全案的六层」（首屏图例的名称），和桌面的「我们做的六件事」不一样；
+// 设计侧在 #95 确认（12-03）：用桌面的，手机稿写错了，下次交接包改。
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { ABOUT_INTRO } from '../data/about';
+import {
+  ABOUT_INTRO,
+  ABOUT_PHONE_HEADING,
+  ABOUT_ROWS_LABEL,
+} from '../data/about';
 import Screen from '../home/Screen.astro';
+import PhoneTitle from '../phone/PhoneTitle.astro';
 import AboutFacts from './AboutFacts.astro';
 
 const ROWS = [
@@ -31,7 +39,7 @@ const ROWS = [
 ];
 ---
 
-<Screen name="page-about">
+<Screen name="page-about" phoneFlow>
   <SiteHeader current="about" />
 
   <h1 class="title" lang="en">
@@ -42,7 +50,7 @@ const ROWS = [
     </span>
   </h1>
   <p class="intro">{ABOUT_INTRO}</p>
-  <ul class="rows" aria-label="我们做的六件事">
+  <ul class="rows" aria-label={ABOUT_ROWS_LABEL}>
     {ROWS.map((row) => (
       <li class="row">
         <span class="no">{row.no}</span>
@@ -52,6 +60,22 @@ const ROWS = [
     ))}
   </ul>
   <AboutFacts />
+
+  {/* 手机那一份（design/screens-mobile/page-about.html） */}
+  <div class="phone" data-phone="only">
+    <PhoneTitle lines={ABOUT_PHONE_HEADING} />
+    <p class="phone-intro">{ABOUT_INTRO}</p>
+    <ul class="phone-rows" aria-label={ABOUT_ROWS_LABEL}>
+      {ROWS.map((row) => (
+        <li class="phone-row">
+          <span class="phone-no">{row.no}</span>
+          <h3 class="phone-name">{row.name}</h3>
+          <p class="phone-text">{row.text}</p>
+        </li>
+      ))}
+    </ul>
+    <AboutFacts layout="phone" />
+  </div>
 
   <ScreenCorners />
 </Screen>
@@ -138,5 +162,64 @@ const ROWS = [
     margin: 0;
     font-size: var(--text-body);
     line-height: 1.5;
+  }
+
+  /* ---------- 手机（design/screens-mobile/page-about.html） ----------
+     照稿子的位置：标题左 18、离顶 96；介绍段离顶 282；六行清单离顶 420，往下照常排（比一屏长）。
+     最后留 120，最后一行不会压在固定在角落的圆点和菜单按钮底下 */
+  .phone {
+    position: relative;
+    padding: 420px var(--m-page-margin) 120px;
+  }
+
+  .phone :global(.phone-title) {
+    position: absolute;
+    left: 18px;
+    top: 96px;
+  }
+
+  .phone-intro {
+    position: absolute;
+    left: var(--m-page-margin);
+    right: var(--m-page-margin);
+    top: 282px;
+    margin: 0;
+    font-size: var(--m-text-lead);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .phone-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .phone-row {
+    display: grid;
+    grid-template-columns: 30px 64px minmax(0, 1fr);
+    align-items: baseline;
+    padding: 18px 0;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .phone-no {
+    font-size: var(--m-text-label);
+    color: var(--muted);
+  }
+
+  .phone-name {
+    margin: 0;
+    font-size: var(--m-layer-name);
+    line-height: 1.1;
+    font-weight: var(--weight);
+  }
+
+  .phone-text {
+    margin: 0;
+    font-size: var(--m-text-small);
+    line-height: 1.5;
+    text-wrap: pretty;
   }
 </style>

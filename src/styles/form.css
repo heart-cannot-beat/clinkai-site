@@ -45,3 +45,16 @@ textarea.field-control {
 .field-error[hidden] {
   display: none;
 }
+
+/* ---------- 手机（767 以下，P-02，design/screens-mobile/page-contact.html） ----------
+   输入框、下拉 48 高，字号 16（iPhone 点进去不会自动放大）；补充说明四行高 */
+@media (max-width: 767px) {
+  .field-control {
+    min-height: var(--m-field-height);
+    font-size: var(--m-text-lead);
+  }
+
+  textarea.field-control {
+    height: calc(4lh + 26px);
+  }
+}

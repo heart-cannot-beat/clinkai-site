@@ -1,6 +1,7 @@
 ---
 // 首页。4 屏：首屏、版本墙、达人、结尾。每屏就是 design/screens/ 里对应文件的那一帧（静态帧），
-// 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）；手机版等手机稿。
+// 动效模式下每屏是一个场景（src/scenes/，说明见 docs/scenes.md）。
+// 手机（767 以下，P-02）每屏照 design/screens-mobile/ 的那一帧，动法见 design/motion.md「手机版」。
 // 版本墙（W-01）取代了原来的第 2 屏（铺满）和第 3 屏（测试、下一轮）。
 // 原来的第 5 屏「其余四层」12-02 拿掉了（#76）：它只是把首屏图例里的四句说明再说一遍。屏的编号不重排。
 // 页头的「增长服务」原来跳到首屏（#services），12-02 下午起去自己的页面 /services/（#83），
@@ -16,7 +17,7 @@ import WallRenewScreen from '../home/WallRenewScreen.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="ClinkAI">
+<BaseLayout title="ClinkAI" menu={{}}>
   {/* 每一屏是 1440×900 的画布，按页面宽度整体等比缩放；比例在 head 里用内联脚本算 */}
   <HomeScale slot="head" />
 
@@ -35,5 +36,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .home {
     width: calc(1440px * var(--home-scale, 1));
     margin: 0 auto;
+  }
+
+  /* 手机（767 以下，P-02）：一屏就是窗口那么宽 */
+  @media (max-width: 767px) {
+    .home {
+      width: auto;
+    }
   }
 </style>

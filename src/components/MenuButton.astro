@@ -1,6 +1,7 @@
 ---
 // 右下角菜单按钮，44×44，圆角 10。每一屏都有，深色屏上也是浅色按钮。
-// 菜单本身还没有设计稿，这里只有按钮；展开的菜单做出来时再加 aria-expanded 和 aria-controls。
+// 桌面的菜单还没有设计稿，这里只有按钮（design/README.md 第 36 条）。手机上展开的菜单（P-02）
+// 用的是整页一个的那个按钮（src/phone/PhoneCorners.astro），这个按钮在手机上不显示。
 // 同一页里重复出现时（首页静态版每屏一个）加 decorative：对读屏软件隐藏，不进 Tab 顺序。
 import { MENU_LABEL } from '../data/site';
 
@@ -44,5 +45,12 @@ const { decorative = false } = Astro.props;
     justify-content: center;
     cursor: pointer;
     z-index: var(--z-chrome);
+  }
+
+  /* 手机上菜单按钮整页一个、固定在屏幕右下角（src/phone/PhoneCorners.astro），每屏自己的不显示 */
+  @media (max-width: 767px) {
+    .menu-button {
+      display: none;
+    }
   }
 </style>

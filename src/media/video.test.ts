@@ -209,10 +209,10 @@ describe('ExampleVideo 组件', () => {
 });
 
 describe('什么时候播', () => {
-  it('只有桌面、没开减少动态效果时才播，其余只显示封面图', () => {
+  it('没开减少动态效果时就播，手机上也播（P-02，motion.md「04 达人」退路第 2 条）；开了只显示封面图', () => {
     expect(canPlay({ reducedMotion: false, phone: false })).toBe(true);
     expect(canPlay({ reducedMotion: true, phone: false })).toBe(false);
-    expect(canPlay({ reducedMotion: false, phone: true })).toBe(false);
+    expect(canPlay({ reducedMotion: false, phone: true })).toBe(true);
     expect(canPlay({ reducedMotion: true, phone: true })).toBe(false);
   });
 

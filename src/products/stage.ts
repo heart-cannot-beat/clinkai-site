@@ -1,6 +1,8 @@
 // 产品页第 2、3 屏的场景模块（#56）共用的几样：只写变了的样式、找不到东西就报错、
 // 图片什么时候到、键盘聚焦时才显示的按钮。都是往页面上写的，数和公式不在这里。
+import { phoneCorners } from '../phone/corners';
 import type { SceneClock } from '../scenes/clock';
+import type { SceneLayout } from '../scenes/mode';
 import { mountPauseKey } from '../scenes/pause';
 import { PRODUCTS_PAUSE_LABEL, PRODUCTS_RESUME_LABEL } from '../data/products';
 
@@ -75,6 +77,7 @@ export interface ControlButton {
  *   按下调 clock.pause()，再按 clock.resume()，名称跟着换；每次按下以后调 onPause。
  * - 别的按钮（第 2 屏的「上一个产品」「下一个产品」）放在按钮位（ScreenControls.astro）里，
  *   平时看不见，键盘聚焦到哪个哪个才显示。
+ * - 手机上（P-02）圆点整页一个、固定在左下角：暂停键放在它旁边，这一屏在圆点底下时才露出来（src/phone/corners.ts）。
  * 返回的函数把按钮都拿掉。
  */
 export function mountScreenControls(
@@ -82,16 +85,22 @@ export function mountScreenControls(
   clock: SceneClock,
   buttons: ControlButton[] = [],
   onPause: () => void = () => {},
+  layout: SceneLayout = 'desktop',
 ): () => void {
   const slot = need(
     sticky.querySelector<HTMLElement>('[data-screen-controls]'),
     '放按钮的位置',
   );
-  const dot = need(
-    sticky.querySelector<HTMLElement>('[data-sound-dot]'),
-    '左下角圆点',
-  );
   const document = slot.ownerDocument;
+  const labels = { pause: PRODUCTS_PAUSE_LABEL, resume: PRODUCTS_RESUME_LABEL };
+  const corners = layout === 'phone' ? phoneCorners(document) : null;
+  // 先找齐要用的东西再往页面上放按钮：找不到就报错，不留下半截
+  const screen = corners
+    ? need(sticky.querySelector('[data-screen]'), '这一屏')
+    : null;
+  const dot = corners
+    ? null
+    : need(sticky.querySelector<HTMLElement>('[data-sound-dot]'), '左下角圆点');
   const made = buttons.map(({ label, onPress }) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -100,12 +109,10 @@ export function mountScreenControls(
     slot.append(button);
     return button;
   });
-  const unmountPause = mountPauseKey(
-    dot,
-    clock,
-    { pause: PRODUCTS_PAUSE_LABEL, resume: PRODUCTS_RESUME_LABEL },
-    { onChange: onPause },
-  );
+  const unmountPause =
+    corners && screen
+      ? corners.addPauseKey(screen, clock, labels, onPause)
+      : mountPauseKey(dot!, clock, labels, { onChange: onPause });
   return () => {
     for (const button of made) button.remove();
     unmountPause();

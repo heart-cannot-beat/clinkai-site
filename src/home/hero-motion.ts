@@ -190,13 +190,22 @@ export function stackTarget(
   };
 }
 
-/** 第 index 块板（0 在最下面）：pull 是抽出来多少（0 到 1） */
-export function platePose(index: number, gap: number, pull: number): PlatePose {
+/**
+ * 第 index 块板（0 在最下面）：pull 是抽出来多少（0 到 1）。
+ * reach 是抽出来的程度再乘几（手机上抽出来的板不能超出屏幕左右两边，超出就按比例缩小，
+ * 不改方向，phoneReach 算；桌面是 1）。挪的距离和放大一起缩：缩到 0 就和没抽出来的板一样大、在同一个地方
+ */
+export function platePose(
+  index: number,
+  gap: number,
+  pull: number,
+  reach = 1,
+): PlatePose {
   return {
-    x: pull * MOTION.pull.x,
-    y: pull * MOTION.pull.y,
-    z: (index - (LAYER_COUNT - 1) / 2) * gap + pull * MOTION.pull.z,
-    scale: 1 + pull * MOTION.pull.scale,
+    x: pull * reach * MOTION.pull.x,
+    y: pull * reach * MOTION.pull.y,
+    z: (index - (LAYER_COUNT - 1) / 2) * gap + pull * reach * MOTION.pull.z,
+    scale: 1 + pull * reach * MOTION.pull.scale,
   };
 }
 
@@ -220,13 +229,16 @@ export function dotTarget(
   gap: number,
   pull: number,
   riding: boolean,
+  reach = 1,
 ): DotPose {
   const { dot } = MOTION;
   return {
-    x: pull * MOTION.pull.x,
-    y: pull * MOTION.pull.y,
+    x: pull * reach * MOTION.pull.x,
+    y: pull * reach * MOTION.pull.y,
     z:
-      (target - (LAYER_COUNT - 1) / 2) * gap + pull * MOTION.pull.z + dot.above,
+      (target - (LAYER_COUNT - 1) / 2) * gap +
+      pull * reach * MOTION.pull.z +
+      dot.above,
     dx: riding ? dot.ride : 0,
     dy: riding ? -dot.ride : 0,
     scale: riding ? dot.rideScale : 1,
@@ -259,4 +271,87 @@ export function plateTransform(pose: PlatePose): string {
 
 export function dotTransform(pose: DotPose): string {
   return `translate3d(${round(pose.x)}px, ${round(pose.y)}px, ${round(pose.z)}px) translate(${round(pose.dx)}px, ${round(pose.dy)}px) scale(${round(pose.scale)})`;
+}
+
+// ---------- 手机（P-02，design/motion.md「手机版 · 01 首屏」） ----------
+
+/**
+ * 手机上的一摞：桌面那一摞整体缩到 0.6 倍（--m-stack-scale），中心在屏幕正中。
+ * 画布上的横坐标 x 在屏幕上是 屏幕宽 ÷ 2 + (x − 720) × 0.6
+ */
+export const PHONE_STACK = { scale: 0.6 } as const;
+
+/** 一块板的四个角在板自己的坐标里（板的左上角是原点） */
+const PLATE_CORNERS = [
+  [0, 0],
+  [STILL.size, 0],
+  [0, STILL.size],
+  [STILL.size, STILL.size],
+] as const;
+
+const DEGREES = Math.PI / 180;
+
+/**
+ * 第 index 块板这一刻四个角在屏幕上的横坐标（手机上），照 CSS 的变换一步一步算：
+ * 板的 translate3d + scale（绕板的中心）→ 整摞的 perspective、translateY、rotateX、rotateZ、scale（绕整摞的中心）
+ * → 整摞的中心在画布的 (720, 410) → 手机上画布缩 0.6 倍、对着屏幕正中
+ */
+export function phonePlateXs(
+  index: number,
+  stack: StackPose,
+  pull: number,
+  reach: number,
+  screenWidth: number,
+): number[] {
+  const plate = platePose(index, stack.gap, pull, reach);
+  const half = STILL.size / 2;
+  const cosZ = Math.cos(stack.rotateZ * DEGREES);
+  const sinZ = Math.sin(stack.rotateZ * DEGREES);
+  const cosX = Math.cos(stack.rotateX * DEGREES);
+  const sinX = Math.sin(stack.rotateX * DEGREES);
+  return PLATE_CORNERS.map(([px, py]) => {
+    // 板：绕板的中心缩放，再挪
+    const x0 = plate.x + plate.scale * (px - half);
+    const y0 = plate.y + plate.scale * (py - half);
+    const z0 = plate.z;
+    // 整摞：先缩放（scale() 是平面的缩放，不动远近），再 rotateZ、rotateX，再往下浮 lift，最后透视
+    const x1 = stack.scale * x0;
+    const y1 = stack.scale * y0;
+    const z1 = z0;
+    const x2 = cosZ * x1 - sinZ * y1;
+    const y2 = sinZ * x1 + cosZ * y1;
+    // rotateX 只改竖着的那一维和远近：横坐标只受远近（透视）的影响
+    const z3 = sinX * y2 + cosX * z1;
+    const w = 1 - z3 / MOTION.perspective;
+    const canvasX = STILL.center.x + x2 / w;
+    return screenWidth / 2 + (canvasX - STILL.center.x) * PHONE_STACK.scale;
+  });
+}
+
+/**
+ * 手机上第 index 块板抽出来 pull 时，抽出的距离要乘几才不超出屏幕左右两边（1 是不用缩）。
+ * 照 motion.md：超出就把抽出的距离按比例缩小，不改方向。没抽出来时本来就在屏幕里，不管
+ */
+export function phoneReach(
+  index: number,
+  stack: StackPose,
+  pull: number,
+  screenWidth: number,
+): number {
+  if (pull <= 0) return 1;
+  const fits = (reach: number) => {
+    const xs = phonePlateXs(index, stack, pull, reach, screenWidth);
+    return Math.min(...xs) >= 0 && Math.max(...xs) <= screenWidth;
+  };
+  if (fits(1)) return 1;
+  // 二分：在 0 到 1 之间找最大的那个，不超出；连 0（和没抽出来一样）都放不下（屏幕太窄）就不抽出
+  let low = 0;
+  let high = 1;
+  if (!fits(low)) return 0;
+  for (let step = 0; step < 16; step += 1) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
 }

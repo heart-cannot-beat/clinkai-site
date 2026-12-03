@@ -18,9 +18,11 @@ interface Common {
   name: string;
   /** 封面图：src/assets/img/ 里的文件名，例如 ugc_pebble.jpg */
   poster: string;
-  /** 框在 1440 宽画布上的大小（像素），封面图按它挑尺寸 */
+  /** 框在 1440 宽画布上的大小（像素），封面图按它挑尺寸；phone 时是手机稿上的大小 */
   width: number;
   height: number;
+  /** 只在手机上显示的那一份（P-02）：封面图的 sizes 按手机写 */
+  phone?: boolean;
   /**
    * 什么时候播：in-view（默认）进了视口就播；on-cue 还要场景说播；by-scene 全由场景模块办。
    * 规则在 video.ts
@@ -45,7 +47,7 @@ interface Decorative extends Common {
 type Props = Described | Decorative;
 
 const props = Astro.props;
-const { name, poster, width, height, play = 'in-view' } = props;
+const { name, poster, width, height, play = 'in-view', phone } = props;
 const posterAlt = props.decorative ? '' : props.posterAlt;
 const label = props.decorative ? undefined : props.label;
 ---
@@ -55,6 +57,7 @@ const label = props.decorative ? undefined : props.label;
   alt={posterAlt}
   width={width}
   height={height}
+  phone={phone}
   class="example-video-fill"
 />
 <video

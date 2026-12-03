@@ -9,10 +9,17 @@
 // 视频本身永远不出声（ExampleVideo 一直 muted），这里不碰。
 // 两侧那两格视频（#78）：和中间那条同一刻（0.75）起让它们播，进没进屏幕由 ExampleVideo 自己看；
 // 按了暂停键收回，这两条也停（回到封面图，接着播时从头播）。跟着格子一起往上刷，不另外摆。
+//
+// 手机上（P-02，design/motion.md「手机版 · 04 达人」）是另一个导出 phone：一个屏高（Scene 的 phone="clock"），
+// 不做跟着滚动的快刷和句号落下，一上来就是静态帧那一刻；只有中间那条视频播。
+// 这一屏六成进了视口才加载和播放，离开就停（这一屏自己的钟在走时让它播，ExampleVideo 照 data-scene-cue 办）；
+// 静音、循环、不显示控制条，下面垫封面图。两侧不刷，两格视频只显示封面图。暂停键在整页一个的圆点旁边，
+// 停的是中间那条视频。这一屏不响。
 import { CREATORS_PAUSE_LABEL, CREATORS_RESUME_LABEL } from '../data/creators';
 import { SOUND_TOGGLE_LABEL } from '../data/site';
 import { SCENE_CUE_ATTRIBUTE, SCENE_ONLY_ATTRIBUTE } from '../media/video';
-import { defineScene } from '../scenes/define';
+import { phoneCorners } from '../phone/corners';
+import { defineClockScene, defineScene } from '../scenes/define';
 import { mountPauseKey } from '../scenes/pause';
 import {
   cueOnScroll,
@@ -217,5 +224,35 @@ export default defineScene(({ sticky, onProgress, createClock }) => {
     for (const element of moving) restore(element);
     video.removeAttribute(SCENE_CUE_ATTRIBUTE);
     for (const side of sideVideos) side.removeAttribute(SCENE_CUE_ATTRIBUTE);
+  };
+});
+
+/** 手机上（767 以下）：只让中间那条视频在这一屏的钟走着的时候播，暂停键停的就是它 */
+export const phone = defineClockScene(({ sticky, clock }) => {
+  const main = sticky.querySelector<HTMLElement>('[data-phone-feed-main]');
+  const video = main?.querySelector<HTMLVideoElement>(
+    'video[data-example-video]',
+  );
+  if (!video) throw new Error('第 4 屏手机那一份的画面不全：中间那条没有视频');
+  const screen = sticky.querySelector<HTMLElement>('[data-screen]');
+  const corners = phoneCorners(sticky.ownerDocument);
+  if (!screen || !corners) {
+    throw new Error('第 4 屏手机上找不到这一屏或整页一个的圆点');
+  }
+
+  // 钟在走（六成进了视口、页面看得见、没按暂停）：播；停了：停下，回到封面图
+  const cue = (running: boolean) =>
+    video.toggleAttribute(SCENE_CUE_ATTRIBUTE, running);
+  cue(clock.running);
+  clock.onRunChange(cue);
+
+  const unmountPause = corners.addPauseKey(screen, clock, {
+    pause: CREATORS_PAUSE_LABEL,
+    resume: CREATORS_RESUME_LABEL,
+  });
+
+  return () => {
+    unmountPause();
+    video.removeAttribute(SCENE_CUE_ATTRIBUTE);
   };
 });

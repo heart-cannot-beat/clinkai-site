@@ -9,7 +9,11 @@ import { CONTACT_HEADING, CONTACT_INTRO, CONTACT_TITLE } from '../data/contact';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title={CONTACT_TITLE} description={CONTACT_INTRO}>
+<BaseLayout
+  title={CONTACT_TITLE}
+  description={CONTACT_INTRO}
+  menu={{ current: 'contact' }}
+>
   <div class="contact-page">
     <SiteHeader current="contact" />
     <main class="contact-main">
@@ -119,6 +123,49 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     .contact-page :global(.site-header .nav-link) {
       display: none;
+    }
+  }
+
+  /* ---------- 手机（767 以下，P-02，design/screens-mobile/page-contact.html） ----------
+     还是同一张表单（只能有一份），只换排法：标题离顶 96、88px 拆两行，下面一句离顶 282，
+     表单离顶 368、单列；联系方式（【待填】，补齐了才显示）跟在表单后面，隔 48。比一屏长，正常往下滚 */
+  @media (max-width: 767px) {
+    /* 标题每行 79.2px 高，带小数：标题和下面一句照稿子按整数位置摆，表单从 368 开始往下排 */
+    .contact-main {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+      padding: 368px var(--m-page-margin) 120px;
+    }
+
+    h1 {
+      position: absolute;
+      left: 18px;
+      top: 96px;
+      font-size: min(var(--m-display-page), calc(100vw * 88 / 390));
+    }
+
+    .period {
+      width: calc(1em * 51 / 88);
+      height: calc(1em * 51 / 88);
+      margin-left: calc(1em * 6 / 88);
+    }
+
+    .intro {
+      position: absolute;
+      left: var(--m-page-margin);
+      right: var(--m-page-margin);
+      top: 282px;
+      width: auto;
+      margin: 0;
+      font-size: var(--m-text-lead);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+
+    .contact-main > :global(.contact-details) {
+      order: 1;
+      margin-top: 48px;
     }
   }
 </style>

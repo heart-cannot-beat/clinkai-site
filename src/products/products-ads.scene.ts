@@ -7,15 +7,24 @@
 // 用手转（design/motion.md「用手转」）：在这一圈上按住左右拖、点旁边的产品、键盘上的「上一个产品」「下一个产品」。
 // 用指针事件写，鼠标和触屏一套；竖着划交给页面滚动（touch-action: pan-y，样式在 ProductsAdsScreen.astro）。
 // 按了暂停以后只是不再自己转：钟停了，手的动作由这里另外推时间（只推到这一下动作走完）。
+//
+// 手机上（P-02，design/motion.md「手机版 · 产品页第 2 屏」）照桌面自己转、能用手转，只换几样：
+// 用的是手机那一圈（[data-phone-ring]），位置是桌面那张表缩到 0.723 倍（ringPhonePose），不加模糊；
+// 手每移 215px 转一格；静态帧里藏着的那四叠放出来；下面七个小圆点跟着中间那个产品换，
+// 换的那一刻和中间那叠亮起来同时；暂停键在整页一个的圆点旁边。说明一直是手机那一句（能左右滑）。
 import {
   ADS_NEXT_LABEL,
   ADS_PREVIOUS_LABEL,
   ADS_RING_LIVE_LABEL,
+  ADS_RING_PHONE_LABEL,
 } from '../data/products';
 import { defineClockScene } from '../scenes/define';
 import {
+  RING_PHONE,
   RING_PRODUCTS,
   ringFanTransform,
+  ringPhonePose,
+  ringPhoneStackStyle,
   ringPlaceOf,
   ringPose,
   ringStackStyle,
@@ -34,17 +43,36 @@ import {
   StyleWriter,
 } from './stage';
 
-/** 画布的宽：拖了多少像素先除掉画布的缩放 */
-const CANVAS_WIDTH = 1440;
+/** 画布的宽：拖了多少像素先除掉画布的缩放（手机那一圈就是 390 宽，不缩放） */
+const CANVAS_WIDTH = { desktop: 1440, phone: 390 } as const;
 /** 两帧之间最多算多少毫秒（和钟一样） */
 const MAX_STEP = 50;
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-export default defineClockScene(({ sticky, clock }) => {
-  const ring = need(sticky.querySelector<HTMLElement>('[data-ring]'), '那一圈');
+export default defineClockScene(({ sticky, clock, layout }) => {
+  const phone = layout === 'phone';
+  const ring = need(
+    sticky.querySelector<HTMLElement>(
+      phone ? '[data-phone-ring]' : '[data-ring]',
+    ),
+    '那一圈',
+  );
   const window = need(ring.ownerDocument.defaultView, '窗口');
   const count = RING_PRODUCTS.length;
+  const stackStyle = (place: number) =>
+    phone
+      ? ringPhoneStackStyle(ringPhonePose(place))
+      : ringStackStyle(ringPose(place));
+  const dragStep = phone ? RING_PHONE.dragStep : RING_DRAG_STEP;
+
+  // 手机：静态帧里屏幕外的那四叠藏着（不下载图）；场景建好以后样式把它们放出来（ProductsAdsScreen.astro）
+  // 手机：七个小圆点，中间那个产品对应的是纸色
+  const dots = phone
+    ? [...sticky.querySelectorAll<HTMLElement>('[data-ring-dots] > *')]
+    : [];
+  const dotsStill = dots.map((dot) => dot.className);
+  let dotOn: number | null = null;
 
   // 每个产品在两层里各有一叠：下面一层是后面的版本，上面一层是胜出的和标签
   const stacks = [...ring.querySelectorAll<HTMLElement>('[data-ring-stack]')];
@@ -87,8 +115,14 @@ export default defineClockScene(({ sticky, clock }) => {
   let now = 0;
 
   function draw() {
+    // 小圆点：换的那一刻和中间那叠亮起来同时（转的时候没有哪个亮着，圆点先不动）
+    const lit = turner.lit;
+    if (lit !== null && lit !== dotOn) {
+      dots.forEach((dot, index) => dot.classList.toggle('on', index === lit));
+      dotOn = lit;
+    }
     for (let index = 0; index < count; index += 1) {
-      const style = ringStackStyle(ringPose(ringPlaceOf(index, turner.turned)));
+      const style = stackStyle(ringPlaceOf(index, turner.turned));
       for (const stack of stacksOf[index]!) {
         stack.set('transform', style.transform);
         stack.set('filter', style.filter);
@@ -144,7 +178,8 @@ export default defineClockScene(({ sticky, clock }) => {
   };
 
   // ---- 拖、点 ----
-  const scale = () => ring.getBoundingClientRect().width / CANVAS_WIDTH || 1;
+  const scale = () =>
+    ring.getBoundingClientRect().width / CANVAS_WIDTH[layout] || 1;
   let pointer: {
     id: number;
     x0: number;
@@ -192,7 +227,7 @@ export default defineClockScene(({ sticky, clock }) => {
       (0.3 * (event.clientX - pointer.lastX)) / elapsed;
     pointer.lastX = event.clientX;
     pointer.lastT = event.timeStamp;
-    turner.dragBy((event.clientX - pointer.x0) / scale() / RING_DRAG_STEP);
+    turner.dragBy((event.clientX - pointer.x0) / scale() / dragStep);
     handMoved();
   };
 
@@ -203,7 +238,7 @@ export default defineClockScene(({ sticky, clock }) => {
     if (turner.dragging) {
       ring.classList.remove('dragging');
       turner.endDrag(
-        ((velocity / scale()) * RING_TIMING.fling) / RING_DRAG_STEP,
+        ((velocity / scale()) * RING_TIMING.fling) / dragStep,
         now,
       );
       handMoved();
@@ -226,7 +261,10 @@ export default defineClockScene(({ sticky, clock }) => {
 
   // ---- 读屏：动效版的说明 ----
   const stillLabel = ring.getAttribute('aria-label');
-  ring.setAttribute('aria-label', ADS_RING_LIVE_LABEL);
+  ring.setAttribute(
+    'aria-label',
+    phone ? ADS_RING_PHONE_LABEL : ADS_RING_LIVE_LABEL,
+  );
 
   // ---- 键盘：上一个、下一个产品，暂停（平时看不见，聚焦时才显示） ----
   const unmountControls = mountScreenControls(
@@ -252,6 +290,7 @@ export default defineClockScene(({ sticky, clock }) => {
     () => {
       if (now < handUntil) handMoved();
     },
+    layout,
   );
 
   // 退回静态帧：样式、说明放回去，按钮和监听拿掉
@@ -265,5 +304,8 @@ export default defineClockScene(({ sticky, clock }) => {
     ring.classList.remove('dragging');
     restoreAttribute(ring, 'aria-label', stillLabel);
     for (const writer of writers) writer.restore();
+    dots.forEach((dot, index) => {
+      dot.className = dotsStill[index]!;
+    });
   };
 });

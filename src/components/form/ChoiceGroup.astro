@@ -79,4 +79,20 @@ const { legend, name, options } = Astro.props;
     margin: 0;
     accent-color: var(--ink);
   }
+
+  /* 手机（P-02）：多选是 44 高的胶囊，15px，勾选框 16×16 */
+  @media (max-width: 767px) {
+    .choice {
+      box-sizing: border-box;
+      gap: 8px;
+      min-height: var(--m-chip-height);
+      padding: 0 16px;
+      font-size: var(--m-text-body);
+    }
+
+    input {
+      width: 16px;
+      height: 16px;
+    }
+  }
 </style>

@@ -4,6 +4,7 @@
 // 说明的左边位置照设计稿：一位数在 150px，两位数在 214px，即 86px + 每位 64px。
 // 动效模式下由场景模块换数字和说明（src/home/02-wall-renew.scene.ts），
 // 数字记着 data-counter-value，两行说明各记着 data-counter-line。
+// 手机（P-02，design/screens-mobile/02-wall-renew.html）：296×104 贴在左下角，数字 64px，说明 12px。
 interface Props {
   /** 块顶上的小节名，如「03 / 广告投放」 */
   label: string;
@@ -16,7 +17,7 @@ const { label, value, lines } = Astro.props;
 const digits = String(value).length;
 ---
 
-<section class="counter-block" style={`--digits: ${digits}`}>
+<section class="counter-block" style={`--digits: ${digits}`} data-phone="both">
   <h2 class="label">{label}</h2>
   <p class="value" data-counter-value>
     {value}
@@ -68,5 +69,33 @@ const digits = String(value).length;
     font-size: var(--text-body);
     line-height: 1.5;
     white-space: nowrap;
+  }
+
+  /* 手机：296×104，贴着左下角；数字 64px，说明 12px（mobile.json 的 counter） */
+  @media (max-width: 767px) {
+    .counter-block {
+      left: 0;
+      bottom: 0;
+      width: 296px;
+      height: 104px;
+    }
+
+    .label {
+      left: 48px;
+      top: 10px;
+      font-size: var(--m-text-label);
+    }
+
+    .value {
+      left: 46px;
+      bottom: 10px;
+      font-size: var(--m-display-counter);
+    }
+
+    .lines {
+      left: calc(46px + 44px * var(--digits));
+      bottom: 16px;
+      font-size: var(--m-text-label);
+    }
   }
 </style>

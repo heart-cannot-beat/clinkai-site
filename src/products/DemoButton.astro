@@ -4,7 +4,7 @@
 import { CONTACT_CTA } from '../data/site';
 ---
 
-<a class="demo-button" href={CONTACT_CTA.href}>
+<a class="demo-button" href={CONTACT_CTA.href} data-phone="both">
   预约演示<span aria-hidden="true">→</span>
 </a>
 
@@ -24,5 +24,15 @@ import { CONTACT_CTA } from '../data/site';
     gap: 8px;
     font-size: var(--text-body);
     z-index: var(--z-chrome);
+  }
+
+  /* 手机（P-02）：在固定的菜单按钮左边，右 76、下 20；14px */
+  @media (max-width: 767px) {
+    .demo-button {
+      right: 76px;
+      bottom: 20px;
+      padding: 0 18px;
+      font-size: var(--m-text-small);
+    }
   }
 </style>

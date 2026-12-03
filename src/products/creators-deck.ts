@@ -251,6 +251,8 @@ export interface DeckTagBox {
   left: number;
   top: number;
   fontSize: number;
+  /** 「步骤加状态」那一行的字号：手机上跟着位置变（P-02），桌面上不写（导航字号） */
+  stepSize?: number;
 }
 
 export function deckTagBox(place: number): DeckTagBox {
@@ -421,8 +423,24 @@ function lerpPose(a: DeckPose, b: DeckPose, move: number, fade: number) {
   };
 }
 
-const poseOf = (place: number): DeckPose => {
-  const { x, y, w, turn, grey, bright } = DECK_PLACES[place]!;
+/**
+ * 一套位置：桌面（1440 的画布）或手机（390 宽，P-02）。四个位置、进场和离开的样子、字的位置、卡片外框的写法
+ */
+export interface DeckGeometry {
+  places: readonly DeckPlace[];
+  enter: DeckPose;
+  exit: DeckPose;
+  tagBox(place: number): DeckTagBox;
+  cardStyle(pose: DeckPose): {
+    width: string;
+    height: string;
+    transform: string;
+    filter: string;
+  };
+}
+
+const poseOf = (geometry: DeckGeometry, place: number): DeckPose => {
+  const { x, y, w, turn, grey, bright } = geometry.places[place]!;
   return { x, y, w, turn, grey, bright };
 };
 
@@ -436,12 +454,16 @@ export function deckPush(creator: number, time: number): number {
   return 1 + (scale - 1) * DECK_PUSH_EASE(directed);
 }
 
-function waiting(creator: number, time: number): DeckCardFrame {
+function waiting(
+  geometry: DeckGeometry,
+  creator: number,
+  time: number,
+): DeckCardFrame {
   return {
-    pose: DECK_ENTER,
+    pose: geometry.enter,
     opacity: 0,
     z: 0,
-    tag: deckTagBox(0),
+    tag: geometry.tagBox(0),
     words: 0,
     rowOpacity: 1,
     push: deckPush(creator, time),
@@ -450,12 +472,17 @@ function waiting(creator: number, time: number): DeckCardFrame {
   };
 }
 
-function still(place: number, creator: number, time: number): DeckCardFrame {
+function still(
+  geometry: DeckGeometry,
+  place: number,
+  creator: number,
+  time: number,
+): DeckCardFrame {
   return {
-    pose: poseOf(place),
+    pose: poseOf(geometry, place),
     opacity: 1,
     z: place + 1,
-    tag: deckTagBox(place),
+    tag: geometry.tagBox(place),
     words: place,
     rowOpacity: 1,
     push: deckPush(creator, time),
@@ -464,18 +491,23 @@ function still(place: number, creator: number, time: number): DeckCardFrame {
   };
 }
 
-function moving(move: DeckMove, time: number): DeckCardFrame {
+function moving(
+  geometry: DeckGeometry,
+  move: DeckMove,
+  time: number,
+): DeckCardFrame {
   const { move: duration, fade, swapAt, swapFade, swapAfter } = DECK_TIMING;
   const u = time - move.start;
   const push = deckPush(move.creator, time);
   if (u < 0) {
     return move.from === null
-      ? waiting(move.creator, time)
-      : still(move.from, move.creator, time);
+      ? waiting(geometry, move.creator, time)
+      : still(geometry, move.from, move.creator, time);
   }
   const k = clamp01(u / duration);
-  const from = move.from === null ? DECK_ENTER : poseOf(move.from);
-  const to = move.to === 'out' ? DECK_EXIT : poseOf(move.to);
+  const from =
+    move.from === null ? geometry.enter : poseOf(geometry, move.from);
+  const to = move.to === 'out' ? geometry.exit : poseOf(geometry, move.to);
   const pose = lerpPose(from, to, DECK_MOVE_EASE(k), DECK_FADE_EASE(k));
 
   if (move.to === 'out') {
@@ -484,7 +516,7 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       pose,
       opacity: 1 - DECK_FADE_EASE(clamp01(u / fade)),
       z: 4,
-      tag: deckTagBox(3),
+      tag: geometry.tagBox(3),
       words: 3,
       rowOpacity: 1,
       push,
@@ -498,7 +530,7 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       pose,
       opacity: DECK_FADE_EASE(clamp01(u / fade)),
       z: 1,
-      tag: deckTagBox(0),
+      tag: geometry.tagBox(0),
       words: 0,
       rowOpacity: 1,
       push,
@@ -507,8 +539,8 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
     };
   }
   // 往前一个位置：账号名的字号和位置跟着卡片一起变；移动到 38% 时换「步骤加状态」那一行
-  const a = deckTagBox(move.from);
-  const b = deckTagBox(move.to);
+  const a = geometry.tagBox(move.from);
+  const b = geometry.tagBox(move.to);
   const t = DECK_MOVE_EASE(k);
   const swap = u - swapAt * duration;
   let words = move.from;
@@ -532,6 +564,9 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
       left: lerp(a.left, b.left, t),
       top: lerp(a.top, b.top, t),
       fontSize: lerp(a.fontSize, b.fontSize, t),
+      ...(a.stepSize === undefined || b.stepSize === undefined
+        ? {}
+        : { stepSize: lerp(a.stepSize, b.stepSize, t) }),
     },
     words,
     rowOpacity,
@@ -541,23 +576,165 @@ function moving(move: DeckMove, time: number): DeckCardFrame {
   };
 }
 
-/** 这一屏自己的时间 time 时，八张卡片各是什么样（下标是达人的出场顺序） */
+/**
+ * 这一屏自己的时间 time 时，八张卡片各是什么样（下标是达人的出场顺序）。
+ * geometry 是按哪一套位置（默认桌面；手机是 DECK_PHONE），走法和时间两边一样
+ */
 export function deckFrame(
   schedule: DeckSchedule,
   time: number,
+  geometry: DeckGeometry = DECK_DESKTOP,
 ): DeckCardFrame[] {
   if (time < DECK_TIMING.first) {
     return DECK_START.map((place, creator) =>
-      place === null ? waiting(creator, time) : still(place, creator, time),
+      place === null
+        ? waiting(geometry, creator, time)
+        : still(geometry, place, creator, time),
     );
   }
   const index = Math.floor((time - DECK_TIMING.first) / DECK_STEP);
   const step = schedule.step(index, time);
   return step.before.map((place, creator) => {
     const move = step.moves.find((m) => m.creator === creator);
-    if (move) return moving(move, time);
+    if (move) return moving(geometry, move, time);
     return place === null
-      ? waiting(creator, time)
-      : still(place, creator, time);
+      ? waiting(geometry, creator, time)
+      : still(geometry, place, creator, time);
   });
 }
+
+// ---------- 手机（P-02，design/motion.md「手机版 · 产品页第 3 屏 ClinkAI Creators」） ----------
+
+/** 手机上一个位置：比桌面多一个「步骤加状态」那一行的字号 */
+export interface DeckPhonePlace extends DeckPlace {
+  /** 「步骤加状态」那一行的字号 */
+  stepFs: number;
+}
+
+/**
+ * 手机上的四个位置：三张小的在左边从上往下，最大的在右边。坐标是 390 宽画面上的像素，
+ * 含义和桌面那张表一样（没转之前的左上角，绕中心转，高是宽的 16/9）。步骤、状态的字和桌面一样
+ */
+export const DECK_PHONE_PLACES: readonly DeckPhonePlace[] = [
+  {
+    ...DECK_PLACES[0]!,
+    x: 8,
+    y: 72,
+    w: 96,
+    turn: -3,
+    grey: 1,
+    bright: 0.6,
+    fs: 11,
+    stepFs: 10,
+  },
+  {
+    ...DECK_PLACES[1]!,
+    x: 46,
+    y: 150,
+    w: 112,
+    turn: 2,
+    grey: 0.45,
+    bright: 0.8,
+    fs: 12,
+    stepFs: 11,
+  },
+  {
+    ...DECK_PLACES[2]!,
+    x: 20,
+    y: 290,
+    w: 152,
+    turn: -2,
+    grey: 0,
+    bright: 0.95,
+    fs: 14,
+    stepFs: 12,
+  },
+  {
+    ...DECK_PLACES[3]!,
+    x: 184,
+    y: 72,
+    w: 206,
+    turn: 0,
+    grey: 0,
+    bright: 1,
+    fs: 18,
+    stepFs: 12,
+  },
+];
+
+/** 手机上进场：从左边屏幕外淡入，落到位置 0 */
+export const DECK_PHONE_ENTER: DeckPose = {
+  x: -120,
+  y: 100,
+  w: 70,
+  turn: -6,
+  grey: 1,
+  bright: 0.5,
+};
+
+/** 手机上离开：从位置 3 往右移到屏幕外，同时淡出 */
+export const DECK_PHONE_EXIT: DeckPose = {
+  x: 420,
+  y: 60,
+  w: 200,
+  turn: 3,
+  grey: 0,
+  bright: 1,
+};
+
+/**
+ * 手机上账号名和「步骤加状态」那一行在卡片里的位置，照 design/screens-mobile/page-products-creators.html 那一帧：
+ * 离左边、顶边 7、8、10、13；位置 3 放在卡片底部（离底 74，取整到 292）。
+ * motion.md 写的是「离卡片左边 max(7, 宽 × 0.065)」，按它算位置 1 是 7，那一帧里是 8。设计侧在 #95 确认（12-03）：
+ * 以那一帧为准，公式写错了，下次交接包直接写这四个数。
+ */
+const DECK_PHONE_TAG_EDGES = [7, 8, 10, 13] as const;
+
+/** 位置 3 的那一行离卡片底边多远 */
+export const DECK_PHONE_WORK_TAG_BOTTOM = 74;
+
+export function deckPhoneTagBox(place: number): DeckTagBox {
+  const { w, fs, stepFs } = DECK_PHONE_PLACES[place]!;
+  const edge = DECK_PHONE_TAG_EDGES[place]!;
+  return {
+    left: edge,
+    top:
+      place === DECK_WORK_PLACE
+        ? Math.round(deckCardHeight(w) - DECK_PHONE_WORK_TAG_BOTTOM)
+        : edge,
+    fontSize: fs,
+    stepSize: stepFs,
+  };
+}
+
+/** 手机上卡片外框的样式：高照那一帧写到一位小数（宽 × 16 ÷ 9） */
+export function deckPhoneCardStyle(pose: DeckPose): {
+  width: string;
+  height: string;
+  transform: string;
+  filter: string;
+} {
+  const style = deckCardStyle(pose);
+  return {
+    ...style,
+    height: `${Math.round(deckCardHeight(pose.w) * 10) / 10}px`,
+  };
+}
+
+/** 桌面那一套位置（1440 的画布） */
+export const DECK_DESKTOP: DeckGeometry = {
+  places: DECK_PLACES,
+  enter: DECK_ENTER,
+  exit: DECK_EXIT,
+  tagBox: deckTagBox,
+  cardStyle: deckCardStyle,
+};
+
+/** 手机那一套位置（390 宽，P-02） */
+export const DECK_PHONE: DeckGeometry = {
+  places: DECK_PHONE_PLACES,
+  enter: DECK_PHONE_ENTER,
+  exit: DECK_PHONE_EXIT,
+  tagBox: deckPhoneTagBox,
+  cardStyle: deckPhoneCardStyle,
+};

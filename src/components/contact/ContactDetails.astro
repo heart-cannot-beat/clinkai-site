@@ -61,4 +61,15 @@ const rows = [
       position: static;
     }
   }
+
+  /* 手机（P-02）：跟在表单后面（contact.astro 排顺序），15px，标签宽 40 */
+  @media (max-width: 767px) {
+    .row {
+      align-items: center;
+    }
+
+    dt {
+      width: 40px;
+    }
+  }
 </style>

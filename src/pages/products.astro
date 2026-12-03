@@ -11,7 +11,11 @@ import ProductsCreatorsScreen from '../products/ProductsCreatorsScreen.astro';
 import ProductsIntroScreen from '../products/ProductsIntroScreen.astro';
 ---
 
-<CanvasLayout title={PRODUCTS_TITLE} description={PRODUCTS_INTRO}>
+<CanvasLayout
+  title={PRODUCTS_TITLE}
+  description={PRODUCTS_INTRO}
+  current="products"
+>
   <ProductsIntroScreen />
   <div id="ads">
     <ProductsAdsScreen />

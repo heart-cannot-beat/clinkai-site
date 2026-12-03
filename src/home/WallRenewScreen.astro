@@ -5,7 +5,9 @@
 // 动效：场景 02-wall-renew，外层 1.5 个屏高。按时间自己播、不绑滚动进度（Scene 的 clock），
 // 动法在 02-wall-renew.scene.ts 和 wall-renew-motion.ts：固定层六成进了视口时开始，
 // 进场（原来第 2 屏的飞法，只播一次）→ 停 → 选出一张 → 其余翻成下一轮 → 收 → 下一轮，第 3 轮之后翻回第 1 轮。
-// 手机、微信内置浏览器、「减少动态效果」、没开脚本时不播，就是上面那一帧。
+// 微信内置浏览器、「减少动态效果」、没开脚本时不播，就是上面那一帧。
+// 手机（767 以下，P-02）：design/screens-mobile/02-wall-renew.html，墙重新排成竖的（PhoneWall，mobile.json），
+// 页头照旧是浅色胶囊，计数块缩成 296×104 贴在左下角。手机上照样自己翻新（同一个场景，换手机那面墙）。
 import CounterBlock from '../components/CounterBlock.astro';
 import ScreenCorners from '../components/ScreenCorners.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -18,6 +20,7 @@ import {
 import Scene from '../scenes/Scene.astro';
 import { versionWall } from '../wall';
 import RenewingWall from '../wall/RenewingWall.astro';
+import PhoneWall from '../wall/PhoneWall.astro';
 import WallCover from '../wall/WallCover.astro';
 import Screen from './Screen.astro';
 import { keyVisualStartTransform, planWallMotion } from './wall-motion';
@@ -40,6 +43,9 @@ const keyVisualStart = keyVisualStartTransform(
       lines={[RENEW_COUNTER_UNIT, RENEW_ROUNDS_CAPTION]}
     />
     <ScreenCorners decorative />
+    <div class="phone-only" data-phone="only">
+      <PhoneWall />
+    </div>
   </Screen>
 </Scene>
 

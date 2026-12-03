@@ -7,15 +7,21 @@
 // 两个画面包在 data-deck-shots 那一层里一起推近。
 // alt 都留空：整屏的卡片由外层的 role="img" 统一说明。
 // data-* 是给场景模块找东西用的，不影响画面。
+// layout="phone"（P-02）：手机那一份的卡片，位置、大小、字号照 design/screens-mobile/page-products-creators.html
+// （creators-deck.ts 的 DECK_PHONE_PLACES、deckPhoneTagBox），图按手机上最大的卡片挑尺寸。
 import StatusTag from '../components/StatusTag.astro';
 import CreatorShot from './CreatorShot.astro';
 import {
   DECK_CREATORS,
   DECK_ENTER,
+  DECK_PHONE_ENTER,
+  DECK_PHONE_PLACES,
   DECK_PLACES,
   DECK_WORK_PLACE,
   deckCardHeight,
   deckCardStyle,
+  deckPhoneCardStyle,
+  deckPhoneTagBox,
   deckShotOffsets,
   deckShotTransform,
   deckTagBox,
@@ -26,14 +32,21 @@ interface Props {
   creator: number;
   /** 在哪个位置；null 是在左边屏幕外等着（藏着） */
   place: number | null;
+  /** 桌面那一份，还是手机那一份 */
+  layout?: 'desktop' | 'phone';
 }
 
-const { creator, place } = Astro.props;
+const { creator, place, layout = 'desktop' } = Astro.props;
+const phone = layout === 'phone';
 const { handle, daily, work, video } = DECK_CREATORS[creator]!;
-const style = deckCardStyle(place === null ? DECK_ENTER : DECK_PLACES[place]!);
+const places = phone ? DECK_PHONE_PLACES : DECK_PLACES;
+const style = phone
+  ? deckPhoneCardStyle(place === null ? DECK_PHONE_ENTER : places[place]!)
+  : deckCardStyle(place === null ? DECK_ENTER : places[place]!);
 // 等着的那几位，字先写成位置 0 的（进场时就是它）
-const words = DECK_PLACES[place ?? 0]!;
-const tag = deckTagBox(place ?? 0);
+const words = places[place ?? 0]!;
+const tag = phone ? deckPhoneTagBox(place ?? 0) : deckTagBox(place ?? 0);
+const stepSize = phone ? DECK_PHONE_PLACES[place ?? 0]!.stepFs : undefined;
 const cardStyle = [
   `width: ${style.width}`,
   `height: ${style.height}`,
@@ -45,8 +58,8 @@ const cardStyle = [
   .filter(Boolean)
   .join('; ');
 
-// 卡片最大时（位置 3）宽 524：图按这个大小要，走到哪都不糊
-const LARGEST = Math.max(...DECK_PLACES.map((p) => p.w));
+// 卡片最大时（位置 3，桌面宽 524、手机宽 206）：图按这个大小要，走到哪都不糊
+const LARGEST = Math.max(...places.map((p) => p.w));
 const size = { width: LARGEST, height: Math.round(deckCardHeight(LARGEST)) };
 
 // 静态帧里露出哪个画面：在位置 3 的是带货作品，别的（包括等着进场的）是平时的内容
@@ -59,17 +72,23 @@ const [shown, later] =
   place === DECK_WORK_PLACE ? [shots[1], shots[0]] : [shots[0], shots[1]];
 ---
 
-<div class="creator-card" style={cardStyle} data-deck-card={creator}>
+<div
+  class:list={['creator-card', phone && 'phone']}
+  style={cardStyle}
+  data-deck-card={creator}
+>
   <div class="shots" data-deck-shots>
     <CreatorShot
       {...shown}
       {...size}
+      phone={phone}
       transform={deckShotTransform(offsets[shown.kind])}
     />
     <template data-deck-later>
       <CreatorShot
         {...later}
         {...size}
+        phone={phone}
         transform={deckShotTransform(offsets[later.kind])}
       />
     </template>
@@ -89,7 +108,11 @@ const [shown, later] =
     >
       {handle}
     </span>
-    <span class="row" data-deck-row>
+    <span
+      class="row"
+      style={stepSize ? `font-size: ${stepSize}px` : undefined}
+      data-deck-row
+    >
       <span data-deck-step>{words.step}</span>
       <StatusTag status={words.status}>{words.statusLabel}</StatusTag>
     </span>
@@ -160,5 +183,33 @@ const [shown, later] =
     gap: 7px;
     margin-top: 6px;
     font-size: var(--text-nav);
+  }
+
+  /* ---------- 手机那一份（P-02） ----------
+     圆角 7，投影小一号；字离右边 6，「步骤加状态」那一行离账号名 5、字号写在内联样式里，不换行；
+     状态小标签：点 6px，左右 7 */
+  .phone {
+    border-radius: 7px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .phone .card-tag {
+    right: 6px;
+  }
+
+  .phone .row {
+    gap: 6px;
+    margin-top: 5px;
+    white-space: nowrap;
+  }
+
+  .phone .row :global(.status-tag) {
+    gap: 5px;
+    padding: 1px 7px;
+  }
+
+  .phone .row :global(.status-tag .dot) {
+    width: 6px;
+    height: 6px;
   }
 </style>
