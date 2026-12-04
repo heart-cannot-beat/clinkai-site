@@ -99,7 +99,7 @@ const sections = privacySections({
     list-style: none;
   }
 
-  /* 列表项前面的小圆点，和首页结尾屏产品名前面的一样（7px 的墨色圆） */
+  /* 列表项前面的小圆点，和首页结尾屏产品名前面的一样（7px 的电光蓝圆） */
   li {
     position: relative;
     padding-left: 18px;
@@ -113,7 +113,7 @@ const sections = privacySections({
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--dot);
   }
 
   /* 描边按钮，和页头的「预约沟通」是同一个样子 */
@@ -124,8 +124,9 @@ const sections = privacySections({
     margin-top: 18px;
     padding: 10px 18px;
     border: 1px solid var(--outline-button);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
     font-size: var(--text-nav);
+    font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
   }
 

@@ -10,8 +10,8 @@
 interface Props {
   /** design/screens/ 里对应的文件名，如 01-hero */
   name: string;
-  /** 底色：纸色、深色，或首屏那种有光的纸色 */
-  background?: 'paper' | 'ink' | 'hero-light';
+  /** 底色：浅色（白）或深色。首屏原来的光和颗粒 12-04 换 A+ 配色时拿掉了 */
+  background?: 'paper' | 'ink';
   /** 画布上文字的默认颜色。深色底的 04 屏用 paper */
   text?: 'ink' | 'paper';
   /**
@@ -135,8 +135,7 @@ const hasBackdrop = Astro.slots.has('backdrop');
     pointer-events: none;
   }
 
-  .bg-paper,
-  .bg-hero-light {
+  .bg-paper {
     background: var(--paper);
   }
 
@@ -144,29 +143,13 @@ const hasBackdrop = Astro.slots.has('backdrop');
     background: var(--ink);
   }
 
-  .bg-hero-light .canvas {
-    background: var(--hero-light);
-  }
-
-  /* 首屏的光在动效模式下画在背景层上（铺满固定层），画布本身透明 */
-  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
-    > .bg-hero-light
-    > .has-backdrop {
-    background: transparent;
-  }
-
-  :global(:root[data-scene-mode='motion'] [data-scene-sticky])
-    > .bg-hero-light
-    > .canvas
-    > .backdrop {
-    background: var(--hero-light);
-  }
-
   .text-ink {
     color: var(--ink);
   }
 
+  /* 深色屏上圆点和句号是白的（--dot 默认电光蓝，见 src/styles/base.css） */
   .text-paper {
+    --dot: var(--paper);
     color: var(--paper);
   }
 
@@ -223,16 +206,6 @@ const hasBackdrop = Astro.slots.has('backdrop');
 
     .canvas > :global(:not([data-phone])) {
       display: none !important;
-    }
-
-    /* 首屏的光：手机稿里比桌面的更竖一点（design/screens-mobile/01-hero.html），颜色和 --hero-light 一样 */
-    .bg-hero-light .canvas {
-      background: radial-gradient(
-        150% 78% at 50% 46%,
-        #f0eee9 0%,
-        var(--paper) 50%,
-        #d6d3cc 100%
-      );
     }
   }
 

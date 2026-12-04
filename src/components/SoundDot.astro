@@ -29,8 +29,9 @@ const { tone = 'ink' } = Astro.props;
     z-index: var(--z-chrome);
   }
 
+  /* 浅色屏电光蓝，深色屏白色（README「配色和字重」第 2 条） */
   .ink {
-    background: var(--ink);
+    background: var(--accent);
   }
 
   .paper {
@@ -61,7 +62,7 @@ const { tone = 'ink' } = Astro.props;
     border: 0;
     border-radius: 6px;
     background: none;
-    color: var(--ink);
+    color: var(--accent);
     cursor: pointer;
     z-index: var(--z-chrome);
   }
@@ -103,7 +104,7 @@ const { tone = 'ink' } = Astro.props;
     border: 0;
     border-radius: 6px;
     background: none;
-    color: var(--ink);
+    color: var(--accent);
     cursor: pointer;
     z-index: var(--z-chrome);
   }

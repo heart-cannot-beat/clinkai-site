@@ -2,33 +2,57 @@
    数值照抄 design/tokens.css（设计交接包），不在这里改设计；交接包更新时同步这份文件。
    tests/tokens.test.ts 会比对两边的每一个 CSS 变量，对不上就失败。 */
 :root {
-  /* ---------- 颜色：站点本身只有墨色和纸色 ---------- */
-  --ink: #1c1c1b; /* 正文、深色底（04 屏）、实心按钮 */
-  --paper: #e6e4df; /* 页面底色；深色底上的文字 */
-  --paper-light: #f4f2ee; /* 输入框底、列表行底、贴纸 */
-  --paper-raised: #eeece7; /* 子页面卡片底 */
-  --paper-button: #eeede9; /* 菜单按钮底 */
-  --muted: #5c5a55; /* 次要文字、表单标签、编号 */
-  --hairline: rgba(28, 28, 27, 0.28); /* 分隔线、图例细线 */
-  --hairline-soft: rgba(28, 28, 27, 0.12); /* 卡片描边 */
-  --outline-button: rgba(28, 28, 27, 0.35); /* 描边按钮 */
+  /* ---------- 颜色：白底、深墨色，加一个强调色电光蓝（A+，12-04） ----------
+     变量名沿用原来的（ink、paper……），值换了。首屏不再有中间亮四周暗的光和颗粒，纯白底（原来的 --hero-light 拿掉了）。 */
+  --ink: #0b0b0f; /* 正文；深色屏的底（版本墙、达人、产品页第 2、3 屏）；版本墙页头白色块里的实心按钮 */
+  --paper: #ffffff; /* 页面底色；深色底上的文字；描边按钮的底；版本墙页头和计数块的底 */
+  --paper-light: #f7f7f8; /* 输入框底 */
+  --paper-raised: #f7f7f8; /* 子页面卡片底（现在的稿子里没用到） */
+  --paper-button: #ffffff; /* 菜单按钮底 */
+  --muted: #5f5f66; /* 次要文字、表单标签、编号 */
+  --hairline: rgba(11, 11, 15, 0.14); /* 分隔线、图例细线 */
+  --hairline-soft: rgba(11, 11, 15, 0.12); /* 卡片描边 */
+  --outline-button: rgba(
+    11,
+    11,
+    15,
+    0.35
+  ); /* 描边按钮：页头的「预约沟通」、结尾的「看我们的产品」。深色屏上是白色 40%（页头）和实白（产品页右下角的「预约演示」），照 A+ 之前 */
+  --outline-menu: rgba(11, 11, 15, 0.2); /* 菜单按钮的边 */
+  --field-border: rgba(
+    11,
+    11,
+    15,
+    0.45
+  ); /* 输入框、下拉、文本域、多选项的边：和白底对比 3:1 */
 
-  /* 首屏背景的光：中间亮、四周暗，再叠一层细颗粒（见 screens/01-hero.html） */
-  --hero-light: radial-gradient(
-    120% 92% at 50% 44%,
-    #f0eee9 0%,
-    #e6e4df 46%,
-    #d6d3cc 100%
-  );
+  /* 唯一的强调色。用在两处：
+     一、浅色屏的圆点和句号：标志的点、标题后的大句号、左下角圆点、列表小点、小节标签的点。深色屏上的圆点和句号一律用 --paper（白）。
+     二、三个「最后一步」的实心按钮（12-04 用户定）：结尾的「预约沟通」、展开的菜单里的「预约沟通」、表单提交，字用 --paper。别的按钮不用它。 */
+  --accent: #2a2aff;
+
+  /* ---------- 画面里的颜色：不跟站点换色 ----------
+     首屏那一摞板（板面、板上的字和细线、板的阴影）、版本墙和产品页第 2 屏示例广告里的字、
+     达人屏的贴纸、产品页第 3 屏卡片上的账号名和状态小胶囊，都还是 A+ 之前的墨色和纸色。
+     它们是画面（示意图、示例广告），不是站点的界面。 */
+  --art-ink: #1c1c1b;
+  --art-paper: #e6e4df;
+  --art-paper-light: #f4f2ee;
+  --art-label-on-image: rgba(
+    28,
+    28,
+    27,
+    0.6
+  ); /* 产品页第 3 屏卡片上状态小胶囊的底 */
 
   /* ---------- 状态小标签（产品页） ---------- */
   --status-ok-bg: rgba(30, 122, 63, 0.13);
   --status-ok-ink: #1e6b39;
   --status-wait-bg: rgba(214, 140, 0, 0.16);
   --status-wait-ink: #7a4800;
-  --status-unknown-bg: rgba(28, 28, 27, 0.08);
-  --status-unknown-ink: #5c5a55;
-  /* 深色底上的状态（产品页第 3 屏的星图）：一个 7px 的小圆点加文字，不用底色块 */
+  --status-unknown-bg: rgba(11, 11, 15, 0.08);
+  --status-unknown-ink: #5f5f66;
+  /* 深色底上的状态（产品页第 3 屏卡片上的小胶囊）：一个 7px 的小圆点加文字。这三个属于画面，A+ 不改 */
   --status-ok-on-dark: #7fd39a;
   --status-wait-on-dark: #e6b450;
   --status-unknown-on-dark: rgba(230, 228, 223, 0.55);
@@ -47,11 +71,16 @@
   --sample-card-dark: #2a2a28; /* 示例广告图片加载前的底色 */
   --sample-card-cream: #f3eee2; /* 咖啡袋抠图那张的底色；「胜出」小标签的底色 */
 
-  /* ---------- 字体：全站只有一种字重 ---------- */
+  /* ---------- 字体：三种字重（12-04 起，原来全站只有 400） ----------
+     40px 以上的大字 600，字距在原来的基础上再收 0.012em（下面字号的说明里写的是收过以后的数）；
+     24–39px 的标题（不含正文段落）500；标志 600；导航、按钮、小标题、图例 500；正文、说明、表单 400。 */
   --font-sans: 'Inter Tight', 'Noto Sans SC', system-ui, sans-serif;
   --font-latin:
     'Inter Tight', 'Helvetica Neue', Arial, sans-serif; /* 英文大标题专用，见 README 排版规则 1 */
-  --weight: 400;
+  --weight: 400; /* 正文 */
+  --weight-medium: 500; /* 导航、按钮、小标题、24–39px 的标题 */
+  --weight-display: 600; /* 40px 以上的大字、标志 */
+  --display-tracking-shift: -0.012em; /* 大字相对 A+ 之前的字距再收这么多 */
 
   /* ---------- 字号（px，按 1440 宽的画布） ---------- */
   --text-label: 12px; /* 示例标签、状态标签 */
@@ -62,29 +91,31 @@
   --text-lead: 17px;
   --text-desc: 19px; /* 每行右边的说明（产品页第 1 屏；原来还有 05 屏） */
   --text-intro: 22px; /* 关于我们的介绍段 */
-  --text-logo: 24px;
+  --text-logo: 24px; /* 600，字距 -0.02em */
   --text-card-title: 30px;
-  --display-counter: 100px; /* 计数块里的数字，字距 -0.04em，行高 0.9 */
-  --display-hero: 120px; /* 首屏三行大字，字距 -0.025em，行高 1 */
+  --display-counter: 100px; /* 计数块里的数字，600，字距 -0.052em，行高 0.9 */
+  --display-hero: 120px; /* 首屏三行大字，600，字距 -0.037em，行高 1 */
   --display-zh: 124px; /* 原 05 屏的中文大字，字距 0.02em（05 屏 12-02 拿掉，现在没有地方用） */
-  --display-row: 92px; /* 产品页第 1 屏的两行产品名，字距 -0.035em */
-  --display-product: 132px; /* 产品页第 2 屏的产品名（一行），字距 -0.04em，行高 1 */
-  --display-product-stack: 176px; /* 产品页第 3 屏的产品名（两行，压在达人画面上），字距 -0.045em，行高 0.88（11-30 加） */
-  --display-page: 190px; /* 我们的产品、关于我们的标题，和预约沟通同一个写法：字距 -0.04em，行高 0.9（11-28 之前是 140px） */
-  --display-contact: 190px; /* 预约沟通标题，字距 -0.04em，行高 0.9 */
+  --display-row: 92px; /* 产品页第 1 屏的两行产品名、增长服务的 YOU / US，600，字距 -0.047em */
+  --display-product: 132px; /* 产品页第 2 屏的产品名（一行），600，字距 -0.052em，行高 1 */
+  --display-product-stack: 176px; /* 产品页第 3 屏的产品名（两行，压在达人画面上），600，字距 -0.057em，行高 0.88（11-30 加） */
+  --display-page: 190px; /* 我们的产品、关于我们、增长服务的标题，和预约沟通同一个写法：600，字距 -0.052em，行高 0.9（11-28 之前是 140px） */
+  --display-contact: 190px; /* 预约沟通标题，600，字距 -0.052em，行高 0.9 */
   --display-card: 250px; /* 03 屏大卡片里的 Mute，字距 -0.045em */
-  --display-ending: 300px; /* 结尾两行 */
+  --display-ending: 300px; /* 结尾两行，600，字距 -0.062em */
 
   /* ---------- 圆角 ---------- */
-  --radius-pill: 999px; /* 按钮、胶囊页头、多选项 */
+  --radius-pill: 999px; /* 多选项、状态小胶囊、「胜出」标签。按钮 12-04 起不再用胶囊 */
+  --radius-button: 8px; /* 所有按钮（预约沟通、预约演示、提交、次按钮）；版本墙页头的白色块 */
+  --radius-button-inner: 6px; /* 手机版本墙页头：白色块里面那个黑色按钮 */
   --radius-field: 8px; /* 输入框、列表行 */
-  --radius-menu: 10px; /* 菜单按钮 */
+  --radius-menu: 8px; /* 菜单按钮（12-04 之前是 10px） */
   --radius-card: 12px; /* 子页面卡片 */
   --radius-video: 26px; /* 达人屏主视频；旁边的小视频 22px */
   --radius-tag: 4px; /* 示例标签 */
 
   /* ---------- 版式 ---------- */
-  --page-margin: 40px; /* 左右边距；胶囊页头是 20px */
+  --page-margin: 40px; /* 左右边距；版本墙的页头是 20px */
   --header-top: 26px;
   --tap-min: 44px; /* 可点区域的最小边 */
 
@@ -97,40 +128,41 @@
   --z-header: 6;
 }
 
-/* 首屏三行大字压在叠板上时反色：白字加差值混合。只在首屏用。 */
+/* 首屏三行大字压在叠板上时反色：白字加差值混合。只在首屏用。白底上差值混合出来正好是黑字。 */
 .hero-word {
   color: #fff;
   mix-blend-mode: difference;
   font-family: var(--font-latin);
   font-size: var(--display-hero);
+  font-weight: var(--weight-display);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.037em;
   white-space: nowrap;
 }
 
 /* ---------- 手机（窗口 767 以下，12-02 加，见 screens-mobile/） ----------
-   颜色、字体、圆角、层级和上面一样，只有版式和字号换一套。按 390 宽的画面给的数；
+   颜色、字体、字重、圆角、层级和上面一样，只有版式和字号换一套。按 390 宽的画面给的数；
    比 390 窄或宽的手机，边距和字号不变，内容跟着宽度排（大标题见 README「手机版」那一节）。 */
 :root {
-  --m-page-margin: 20px; /* 左右边距；版本墙的胶囊页头是 12px */
+  --m-page-margin: 20px; /* 左右边距；版本墙的页头白色块是 12px */
   --m-header-top: 14px; /* 页头离顶；页头高 44 */
-  --m-text-logo: 20px; /* 标志；版本墙胶囊里是 19px */
+  --m-text-logo: 20px; /* 标志，600；版本墙页头白色块里是 19px */
   --m-text-label: 12px; /* 示例说明、计数块的小字、编号 */
-  --m-text-nav: 13px; /* 「预约沟通」胶囊、小节标签、图例、表单标签 */
+  --m-text-nav: 13px; /* 「预约沟通」按钮、小节标签、图例、表单标签 */
   --m-text-small: 14px; /* 结尾的产品名、关于我们六层的说明 */
   --m-text-body: 15px; /* 列表的说明、首屏副标题 */
   --m-text-lead: 16px; /* 子页面标题下面那一句、表单输入框（不能小于 16，iPhone 会放大） */
   --m-text-intro: 24px; /* 结尾「两个 AI 工具」那两行 */
   --m-menu-item: 32px; /* 展开的菜单里的三行导航 */
   --m-layer-name: 26px; /* 关于我们六层的中文名 */
-  --m-display-row: 40px; /* 产品页第 1 屏、增长服务的两行名字，字距 -0.035em */
-  --m-display-hero: 64px; /* 首屏三行大字，字距 -0.025em */
-  --m-display-counter: 64px; /* 版本墙计数块的数字 */
-  --m-display-product: 72px; /* 产品页第 2 屏「ClinkAI Ads」，字距 -0.04em */
-  --m-display-page: 88px; /* 我们的产品、增长服务、关于我们、预约沟通的标题，行高 0.9，字距 -0.04em；句号 51px */
-  --m-display-ending: 90px; /* 结尾两行，行高 0.84，字距 -0.05em；句号 56px */
-  --m-display-product-stack: 92px; /* 产品页第 3 屏「ClinkAI / Creators」，行高 0.88，字距 -0.045em */
-  --m-dot-hero: 110px; /* 达人屏压在视频右下角的纸色句号 */
+  --m-display-row: 40px; /* 产品页第 1 屏、增长服务的两行名字，600，字距 -0.047em */
+  --m-display-hero: 64px; /* 首屏三行大字，600，字距 -0.037em */
+  --m-display-counter: 64px; /* 版本墙计数块的数字，600 */
+  --m-display-product: 72px; /* 产品页第 2 屏「ClinkAI Ads」，600，字距 -0.052em */
+  --m-display-page: 88px; /* 我们的产品、增长服务、关于我们、预约沟通的标题，600，行高 0.9，字距 -0.052em；句号 51px */
+  --m-display-ending: 90px; /* 结尾两行，600，行高 0.84，字距 -0.062em；句号 56px */
+  --m-display-product-stack: 92px; /* 产品页第 3 屏「ClinkAI / Creators」，600，行高 0.88，字距 -0.057em */
+  --m-dot-hero: 110px; /* 达人屏压在视频右下角的白色句号 */
   --m-field-height: 48px; /* 输入框、下拉 */
   --m-chip-height: 44px; /* 多选胶囊 */
   --m-button-height: 52px; /* 结尾两个按钮、提交按钮；菜单里的「预约沟通」是 56 */
@@ -146,7 +178,7 @@
   --m-short-stack-scale: 0.47; /* 首屏那一摞相对桌面的缩放 */
   --m-short-display-counter: 56px; /* 版本墙计数块的数字；计数块高 84 */
   --m-short-wall-scale: 0.88; /* 手机那面墙再缩的倍数 */
-  --m-short-dot-hero: 92px; /* 达人屏的纸色句号 */
+  --m-short-dot-hero: 92px; /* 达人屏的白色句号 */
   --m-short-menu-item: 30px; /* 菜单三行导航；每行 76 高 */
   --m-short-display-product: 60px; /* 产品页第 2 屏「ClinkAI Ads」 */
   --m-short-ring-scale: 0.6; /* 产品页第 2 屏那一圈相对桌面的缩放 */

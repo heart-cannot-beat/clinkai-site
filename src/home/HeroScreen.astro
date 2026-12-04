@@ -69,13 +69,9 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 ---
 
 <Scene name="01-hero" length={7.2} phoneHeight="100svh">
-  <Screen name="01-hero" background="hero-light">
-    {/* 动效模式下的细颗粒：铺满整个固定层，颗粒大小不跟画布缩放（静态帧用画布里的那一层） */}
-    <div slot="backdrop" class="grain grain-full"></div>
-
+  <Screen name="01-hero">
     <SiteHeader />
 
-    <div class="grain grain-canvas" aria-hidden="true" data-phone="both"></div>
     {/* 桌面上这一层不占位置（display: contents），手机上把影子和整摞一起缩到 0.6 倍 */}
     <div class="stack-frame" data-phone="both">
       <div class="shadow shadow-wide" aria-hidden="true"></div>
@@ -239,29 +235,9 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 </Scene>
 
 <style>
-  /* 背景的细颗粒：一张内联的 SVG 噪点，不是外部资源。
-     静态帧里在画布上（grain-canvas）；动效模式下换成铺满固定层的那一层（grain-full），画布上的藏起来 */
-  .grain {
-    position: absolute;
-    inset: 0;
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27240%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200.6%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E');
-    background-size: 240px 240px;
-    opacity: 0.1;
-    mix-blend-mode: multiply;
-    pointer-events: none;
-  }
+  /* 底色纯白，没有光和颗粒（12-04 换 A+ 配色时拿掉，design/README.md「配色和字重」第 7 条） */
 
-  .grain-canvas {
-    z-index: var(--z-back);
-  }
-
-  /* 背景层在缩放过的画布里：颗粒按屏幕上的 240px 铺，和静态帧看起来一样细 */
-  .grain-full {
-    background-size: calc(240px / var(--scene-scale, 1))
-      calc(240px / var(--scene-scale, 1));
-  }
-
-  /* 叠板落在地上的影子：一大片淡的，中间一小片深的 */
+  /* 叠板落在地上的影子：一大片淡的，中间一小片深的（12-04 收紧：模糊 44→16、18→7） */
   .shadow {
     position: absolute;
     border-radius: 50%;
@@ -273,8 +249,8 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     top: 676px;
     width: 720px;
     height: 96px;
-    background: rgba(28, 28, 27, 0.14);
-    filter: blur(44px);
+    background: rgba(11, 11, 15, 0.1);
+    filter: blur(16px);
   }
 
   .shadow-core {
@@ -282,8 +258,8 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     top: 700px;
     width: 440px;
     height: 44px;
-    background: rgba(28, 28, 27, 0.26);
-    filter: blur(18px);
+    background: rgba(11, 11, 15, 0.22);
+    filter: blur(7px);
   }
 
   /* 叠板：CSS 3D 变换，没有透视。六块板沿 Z 轴排开，层间距 72px */
@@ -298,16 +274,18 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     z-index: var(--z-object);
   }
 
+  /* 板是画面，不跟站点换色：板面、板上的字和细线、阴影都还是 A+ 之前的墨色和纸色（--art-*，
+     design/README.md「配色和字重」第 8 条）。板的描边是原来的 --hairline-soft（墨色 12%），照抄原来的数 */
   .slab {
     position: absolute;
     inset: 0;
     border-radius: 8px;
     overflow: hidden;
-    background: var(--paper-light);
-    color: var(--ink);
+    background: var(--art-paper-light);
+    color: var(--art-ink);
     transform: translateZ(calc((var(--i) - 2.5) * 72px));
     box-shadow:
-      0 0 0 1px var(--hairline-soft),
+      0 0 0 1px rgba(28, 28, 27, 0.12),
       0 20px 40px rgba(28, 28, 27, 0.12);
   }
 
@@ -323,7 +301,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   .slab-02,
   .slab-03,
   .slab-04 {
-    color: var(--paper-light);
+    color: var(--art-paper-light);
   }
 
   .slab-image {
@@ -376,7 +354,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
   .bars span {
     width: 26px;
-    background: var(--ink);
+    background: var(--art-ink);
   }
 
   /* 图例照小样：左边竖直居中的一列字，从上往下 01 到 06，字是次要文字的灰色（#62，取代连到板上的细线） */
@@ -566,13 +544,6 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
 
   /* ==================== 动效模式（M-02） ==================== */
 
-  /* 动效模式下桌面的细颗粒画在铺满固定层的背景层上；手机上没有背景层，照旧用画布上这一层 */
-  @media (min-width: 768px) {
-    :global(:root[data-scene-mode='motion']) .grain-canvas {
-      display: none;
-    }
-  }
-
   /* 进场淡入用的一层（#66）：动效挂上去时由 hero-stage.ts 临时套在整摞外面，铺满画布，
      层级和整摞一样；不接点击，下面的链接和按钮照常点得到 */
   :global([data-hero-fade]) {
@@ -738,7 +709,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     left: calc(18px * var(--k));
     height: calc(7px * var(--k));
     border-radius: calc(4px * var(--k));
-    background: var(--ink);
+    background: var(--art-ink);
     transform: scaleX(0);
     transform-origin: left;
     animation: hero-write 4.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
@@ -799,7 +770,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     display: block;
     width: 100%;
     height: 100%;
-    background: var(--paper-light);
+    background: var(--art-paper-light);
     transform: scaleX(0);
     transform-origin: left;
   }
@@ -812,7 +783,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     display: flex;
     align-items: center;
     gap: calc(8px * var(--k));
-    color: var(--paper-light);
+    color: var(--art-paper-light);
     font-size: calc(13px * var(--k));
   }
 
@@ -828,7 +799,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     inset: 0;
     width: 100%;
     height: 100%;
-    border: calc(1.5px * var(--k)) solid var(--paper-light);
+    border: calc(1.5px * var(--k)) solid var(--art-paper-light);
     border-radius: 50%;
     object-fit: cover;
   }
@@ -882,7 +853,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   .live-bars i {
     width: calc(28px * var(--k));
     height: 100%;
-    background: var(--ink);
+    background: var(--art-ink);
     transform-origin: bottom;
     animation: hero-grow 4.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
   }

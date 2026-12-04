@@ -80,12 +80,6 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
                     style={`background: var(${token.name})`}
                   />
                 )}
-                {token.name === '--hero-light' && (
-                  <span
-                    class="swatch wide"
-                    style={`background: var(${token.name})`}
-                  />
-                )}
                 {isRadius(token.name) && (
                   <span
                     class="radius-sample"
@@ -120,7 +114,7 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
           <SiteHeader current="products" />
         </div>
       </div>
-      <p class="note">04 屏深色底：文字和描边换成纸色。</p>
+      <p class="note">04 屏深色底：文字、描边和标志的点换成白色。</p>
       <div class="stage" data-stage style="--w: 1440; --h: 96">
         <div class="frame dark">
           <SiteHeader tone="paper" />
@@ -132,7 +126,7 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
       <h2 id="header-pill">页头 · 胶囊</h2>
       <p class="note">
         02、03、03b
-        屏。背后是图片墙，所以标志和导航各自放在浅色胶囊里（下面的色块只是占位，代替图片）。
+        屏。背后是图片墙，所以标志和导航各自放在白色块里（下面的色块只是占位，代替图片）。
       </p>
       <div class="stage" data-stage style="--w: 1440; --h: 96">
         <div class="frame busy">
@@ -152,7 +146,7 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
           <ScreenCorners scroll />
         </div>
       </div>
-      <p class="note">04 屏深色底：圆点和 SCROLL 换成纸色，菜单按钮不变。</p>
+      <p class="note">04 屏深色底：圆点和 SCROLL 换成白色，菜单按钮不变。</p>
       <div class="stage" data-stage style="--w: 1440; --h: 110">
         <div class="frame dark">
           <ScreenCorners scroll tone="paper" />
@@ -402,10 +396,6 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
     box-shadow: inset 0 0 0 1px var(--hairline-soft);
   }
 
-  .swatch.wide {
-    width: 120px;
-  }
-
   .radius-sample {
     flex: none;
     width: 40px;
@@ -440,6 +430,7 @@ const SERVICES = ['策略', '品牌', '广告', '达人', '内容', '结果分�
   }
 
   .dark {
+    --dot: var(--paper);
     background: var(--ink);
     color: var(--paper);
   }

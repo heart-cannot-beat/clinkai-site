@@ -196,7 +196,7 @@ const keyVisualStart = keyVisualStartTransform(
     transform: var(--key-visual-start);
   }
 
-  /* 「胜出」：13px，比桌面小一号（那一帧） */
+  /* 「胜出」：13px，比桌面小一号（那一帧）。和桌面一样不跟站点换色（--art-ink） */
   .phone-badge {
     position: absolute;
     z-index: var(--z-type);
@@ -206,14 +206,14 @@ const keyVisualStart = keyVisualStartTransform(
     padding: 5px 11px;
     border-radius: var(--radius-pill);
     background: var(--sample-card-cream);
-    color: var(--ink);
+    color: var(--art-ink);
     font-size: var(--m-text-nav);
     line-height: 1.5;
     white-space: nowrap;
   }
 
   .phone-badge.ink {
-    background: var(--ink);
+    background: var(--art-ink);
     color: var(--sample-card-cream);
   }
 

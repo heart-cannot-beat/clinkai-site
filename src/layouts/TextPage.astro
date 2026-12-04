@@ -92,14 +92,15 @@ const wide = Astro.slots.has('default');
 
   /* 英文大标题用纯拉丁字体栈（design/README.md 排版规则 1）。
      字号和「关于我们」是同一个变量（--display-page，11-28 起是 190px）；行距和字距是 P-06 照当时
-     140px 的「关于我们」定的，两行的顶边相隔 1em 加 10/140em，没有跟着 11-28 的改版换成行高 0.9、字距 -0.04em */
+     140px 的「关于我们」定的，两行的顶边相隔 1em 加 10/140em，没有跟着 11-28 的改版换成行高 0.9、字距 -0.04em。
+     12-04（A+）起字重 600，字距在原来 -0.035em 的基础上再收 0.012em（design/README.md「配色和字重」第 4 条） */
   h1 {
     margin: 0;
     font-family: var(--font-latin);
     font-size: var(--display-page);
+    font-weight: var(--weight-display);
     line-height: 1;
-    font-weight: var(--weight);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.047em;
   }
 
   .line {
@@ -126,7 +127,7 @@ const wide = Astro.slots.has('default');
     height: calc(1em * 110 / 190);
     margin-left: calc(1em * 14 / 190);
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--dot);
     letter-spacing: 0;
   }
 
@@ -178,7 +179,7 @@ const wide = Astro.slots.has('default');
       margin-left: -2px;
       font-size: min(var(--m-display-page), calc(100vw * 88 / 390));
       line-height: 0.9;
-      letter-spacing: -0.04em;
+      letter-spacing: -0.052em;
     }
 
     .line + .line {

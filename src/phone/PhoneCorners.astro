@@ -147,18 +147,19 @@ const contacts = menuContactRows(CONTACT_TODO);
 </script>
 
 <style>
-  /* 768 以上不显示：桌面每屏有自己的圆点和菜单按钮 */
+  /* 768 以上不显示：桌面每屏有自己的圆点和菜单按钮。
+     圆点（和跟它同色的暂停键、声音开关）浅色屏电光蓝、深色屏白色（README「配色和字重」第 2 条） */
   .phone-corners {
-    color: var(--ink);
+    color: var(--accent);
   }
 
   .phone-corners[data-tone='paper'] {
     color: var(--paper);
   }
 
-  /* 菜单开着时盖在纸色上，圆点是墨色 */
+  /* 菜单开着时盖在白色上，圆点是电光蓝 */
   .phone-corners[data-menu-open] {
-    color: var(--ink);
+    color: var(--accent);
   }
 
   @media (min-width: 768px) {
@@ -217,7 +218,7 @@ const contacts = menuContactRows(CONTACT_TODO);
     height: var(--tap-min);
     padding: 0;
     border-radius: var(--radius-menu);
-    border: 1px solid rgba(28, 28, 27, 0.25);
+    border: 1px solid var(--outline-menu);
     background: var(--paper-button);
     color: var(--ink);
     display: flex;
@@ -286,14 +287,15 @@ const contacts = menuContactRows(CONTACT_TODO);
     align-items: baseline;
     gap: 3px;
     font-size: var(--m-text-logo);
-    letter-spacing: -0.01em;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.02em;
   }
 
   .menu-logo-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: currentColor;
+    background: var(--accent);
   }
 
   .menu-nav {
@@ -333,6 +335,7 @@ const contacts = menuContactRows(CONTACT_TODO);
       var(--m-menu-item) + (var(--m-short-menu-item) - var(--m-menu-item)) *
         var(--short-u)
     );
+    font-weight: var(--weight-medium);
     letter-spacing: 0.01em;
   }
 
@@ -353,15 +356,16 @@ const contacts = menuContactRows(CONTACT_TODO);
     justify-content: center;
     gap: 10px;
     min-height: calc(56px - 4px * var(--short-u));
-    border-radius: var(--radius-pill);
-    background: var(--ink);
+    border-radius: var(--radius-button);
+    background: var(--accent);
     color: var(--paper);
     font-size: 17px;
+    font-weight: var(--weight-medium);
   }
 
-  /* 墨色实心、纸色字的按钮：焦点框换成墨色（Issue #49） */
+  /* 电光蓝实心、白字的按钮：白框落在白底上看不见，换成电光蓝，成了「蓝框、白缝、蓝按钮」（Issue #49 的做法） */
   .menu-cta:focus-visible {
-    outline-color: var(--ink);
+    outline-color: var(--accent);
   }
 
   /* 打开时三行导航和下面的按钮依次往上 8px 淡入，每个隔 40ms */

@@ -1,9 +1,12 @@
 ---
 // 全站页面外壳：自托管字体、设计规范变量、基础样式，每个页面的标题、描述和分享卡片，
 // 以及访问统计的那一小段脚本（P-06）。
-// 字体只有 Inter Tight 400（经 npm 打包，按 unicode-range 分包按需下载）；
+// 字体只有 Inter Tight 400、500、600 三个字重（经 npm 打包，按 unicode-range 分包按需下载；
+// 字重怎么用见 design/README.md「配色和字重」）；
 // 中文不加载网络字体，按 tokens.css 的字体栈落到系统字体。
 import '@fontsource/inter-tight/400.css';
+import '@fontsource/inter-tight/500.css';
+import '@fontsource/inter-tight/600.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/short.css';
