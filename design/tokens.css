@@ -136,7 +136,7 @@
   --m-text-body: 15px;            /* 列表的说明、首屏副标题 */
   --m-text-lead: 16px;            /* 子页面标题下面那一句、表单输入框（不能小于 16，iPhone 会放大） */
   --m-text-intro: 24px;           /* 结尾「两个 AI 工具」那两行 */
-  --m-menu-item: 32px;            /* 展开的菜单里的三行导航 */
+  --m-menu-item: 32px;            /* 展开的菜单里的四行导航（12-04 起四行） */
   --m-layer-name: 26px;           /* 关于我们六层的中文名 */
   --m-display-row: 40px;          /* 产品页第 1 屏、增长服务的两行名字，600，字距 -0.047em */
   --m-display-hero: 64px;         /* 首屏三行大字，600，字距 -0.037em */
@@ -162,7 +162,7 @@
   --m-short-display-counter: 56px;       /* 版本墙计数块的数字；计数块高 84 */
   --m-short-wall-scale: 0.88;            /* 手机那面墙再缩的倍数 */
   --m-short-dot-hero: 92px;              /* 达人屏的白色句号 */
-  --m-short-menu-item: 30px;             /* 菜单三行导航；每行 76 高 */
+  --m-short-menu-item: 30px;             /* 菜单四行导航；每行 72 高（12-04 前三行时是 76） */
   --m-short-display-product: 60px;       /* 产品页第 2 屏「ClinkAI Ads」 */
   --m-short-ring-scale: 0.6;             /* 产品页第 2 屏那一圈相对桌面的缩放 */
   --m-short-display-product-stack: 76px; /* 产品页第 3 屏「ClinkAI / Creators」 */
