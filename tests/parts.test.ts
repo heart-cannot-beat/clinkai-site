@@ -94,6 +94,32 @@ describe('页头', () => {
     expect(html).not.toContain('tabindex');
   });
 
+  it('默认「预约沟通」是描边的，不带 accent', async () => {
+    const html = await container.renderToString(SiteHeader);
+
+    expect(html).toMatch(/<a\b[^>]*class="cta"/);
+    expect(html).not.toContain('accent');
+  });
+
+  it('accentCta：浅色普通页头的「预约沟通」加 accent（首屏用，W-07，#112）', async () => {
+    const html = await container.renderToString(SiteHeader, {
+      props: { accentCta: true },
+    });
+
+    expect(html).toMatch(/<a\b[^>]*class="cta accent"[^>]*href="\/contact\/"/);
+  });
+
+  it.each([
+    ['深色底', { tone: 'paper' }],
+    ['白色块', { variant: 'pill' }],
+  ] as const)('accentCta 在%s的页头上不起作用', async (_name, props) => {
+    const html = await container.renderToString(SiteHeader, {
+      props: { ...props, accentCta: true },
+    });
+
+    expect(html).not.toContain('accent');
+  });
+
   it('同一页里重复出现的页头：对读屏隐藏，5 个链接都不进 Tab 顺序', async () => {
     const html = await container.renderToString(SiteHeader, {
       props: { variant: 'pill', decorative: true },

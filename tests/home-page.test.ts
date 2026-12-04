@@ -251,6 +251,34 @@ describe('首页：屏的顺序和结构', () => {
     expect(site('06-ending')).not.toMatch(/<button\b/);
   });
 
+  it.each(NAMES)(
+    '%s：页头的「预约沟通」实心电光蓝还是描边，照设计稿（W-07，#112：只有首屏是蓝的）',
+    (name) => {
+      const designHeader =
+        /<header\b[\s\S]*?<\/header>/.exec(designFrame(name))?.[0] ?? '';
+      const designCta =
+        /<a href="#pilot" style="([^"]*)"/.exec(designHeader)?.[1] ?? '';
+      const siteHeader =
+        /<header\b[\s\S]*?<\/header>/.exec(site(name))?.[0] ?? '';
+      const siteCta = /<a\b[^>]*class="(cta\b[^"]*)"/.exec(siteHeader)?.[1];
+
+      expect(designCta, `设计稿 ${name} 的页头里没找到「预约沟通」`).not.toBe(
+        '',
+      );
+      expect(siteCta, `站点 ${name} 的页头里没找到「预约沟通」`).toBeDefined();
+      expect(siteCta!.split(/\s+/).includes('accent'), name).toBe(
+        /background:\s*#2A2AFF/i.test(designCta),
+      );
+    },
+  );
+
+  it('整页只有首屏页头那一个「预约沟通」是蓝的', () => {
+    const accents = page.match(/<a\b[^>]*class="cta accent\b/g) ?? [];
+
+    expect(accents).toHaveLength(1);
+    expect(site('01-hero')).toMatch(/<a\b[^>]*class="cta accent\b/);
+  });
+
   it('画布的缩放比例在 <head> 里用内联脚本算，不引外部脚本', () => {
     const head = page.slice(0, page.indexOf('</head>'));
 

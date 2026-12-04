@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 // 全站的键盘焦点框（src/styles/base.css）跟着文字颜色走。实心按钮配白字（--paper）时，框就是白的，
 // 画在按钮外面、落在白底上，等于看不见（Issue #49）。这类按钮要在自己的样式里把框换成按钮的底色：
 // 外移的那一圈缝露出白底，成了「墨色框、白缝、墨色按钮」或「蓝框、白缝、蓝按钮」。
-// 12-04（A+，#105）起实心按钮有两种底色：墨色（版本墙页头、404），电光蓝（三个「最后一步」的按钮）。
+// 12-04（A+，#105）起实心按钮有两种底色：墨色（版本墙页头、404），电光蓝（三个「最后一步」的按钮，
+// 和首屏页头的「预约沟通」，W-07，#112）。
 // 这里按规则找：凡是背景墨色或电光蓝、文字白色的样式，同一个文件里都要有对应的 :focus-visible，
 // 把框换成和背景一样的颜色。
 
@@ -90,6 +91,8 @@ describe('实心白字按钮的焦点框', () => {
         '../src/home/EndingScreen.astro .p-solid var(--accent)',
         '../src/phone/PhoneCorners.astro .menu-cta var(--accent)',
         '../src/components/form/SubmitButton.astro .submit-button var(--accent)',
+        // 首屏页头的「预约沟通」（W-07，#112）
+        '../src/components/SiteHeader.astro .plain .cta.accent var(--accent)',
         // 墨色的
         '../src/pages/404.astro .home-link var(--ink)',
         '../src/components/SiteHeader.astro .pill .cta var(--ink)',
