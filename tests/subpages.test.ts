@@ -918,7 +918,7 @@ describe('关于我们', () => {
         aboutPage,
       )?.[1] ?? '';
 
-    expect(description).toMatch(/^ClinkAI 是一支帮品牌做海外市场的增长团队，/);
+    expect(description).toMatch(/^ClinkAI 是一支做海外市场的团队，/);
     expect(textRuns(site('page-about'))).toContain(description);
   });
 

@@ -20,7 +20,7 @@ export const SITE_LOCALE = 'zh_CN';
  * 照抄 design/copy.md「01 首屏」的中文说明；
  * tests/page-meta.test.ts 会和 copy.md 比对。
  */
-export const DEFAULT_DESCRIPTION = '做你的海外市场部。';
+export const DEFAULT_DESCRIPTION = '做你的海外市场部';
 
 /**
  * 分享图：纸色底上一个标志，全站共用一张。图上没有示例素材，所以不用标「示例」。

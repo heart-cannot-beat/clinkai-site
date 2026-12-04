@@ -7,7 +7,7 @@
 //
 // 手机上（P-02，design/motion.md「手机版 · 01 首屏」）全部照桌面，只换几处：声音开关、暂停键放在整页一个的圆点旁边；
 // 抽出来的板不超出屏幕左右两边（超出就按比例缩小抽出的距离，hero-motion.ts 的 phoneReach）；
-// 这一层的那句说明临时顶替「做你的海外市场部。」那一行（淡出淡入各 200ms），合成一块以后换回来；
+// 这一层的那句说明临时顶替「做你的海外市场部」那一行（淡出淡入各 200ms），合成一块以后换回来；
 // 计数出现在 SCROLL ↓ 的位置（样式在 HeroScreen.astro）。
 import {
   HERO_LAYER_NOTES,
@@ -235,7 +235,7 @@ export function mountHero(
   counter.hidden = true;
   hint.prepend(counter);
 
-  // ---------- 手机：这一层的那句说明顶替「做你的海外市场部。」那一行 ----------
+  // ---------- 手机：这一层的那句说明顶替「做你的海外市场部」那一行 ----------
   const introText = intro.textContent ?? '';
   const wait =
     options.wait ??

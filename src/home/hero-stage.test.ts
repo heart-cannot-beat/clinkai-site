@@ -674,7 +674,7 @@ describe('手机（P-02）：全部照桌面，只换几处', () => {
     expect(phone.sticky.querySelector('.sound-toggle, .pause-key')).toBeNull();
   });
 
-  it('这一层的说明顶替「做你的海外市场部。」那一行：先淡出，淡出完换字再淡入；合成一块以后换回来', () => {
+  it('这一层的说明顶替「做你的海外市场部」那一行：先淡出，淡出完换字再淡入；合成一块以后换回来', () => {
     const phone = mountPhone();
     const original = phone.intro.textContent;
 
