@@ -229,7 +229,7 @@ const tabindex = decorative ? -1 : undefined;
 
     /* 白色块里的标志：一行字放在 44 高的白色块正中，字和点照旧按基线对齐
        （稿子是外面一层居中、里面一层按基线对齐；这里用一个换行的 flex 容器做同样的事）。
-       字距照手机稿是 -0.01em，和别处的标志（-0.02em）不一样 */
+       字距和别处的标志一样是 -0.02em（#105 设计侧答复） */
     .pill .logo {
       box-sizing: border-box;
       min-height: var(--tap-min);
@@ -237,7 +237,6 @@ const tabindex = decorative ? -1 : undefined;
       flex-wrap: wrap;
       align-content: center;
       font-size: 19px;
-      letter-spacing: -0.01em;
     }
 
     .pill .logo-dot {
