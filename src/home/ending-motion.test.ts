@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ENDING_DESKTOP,
   ENDING_TIMING,
+  endingPhone,
   FOOTER_RISE,
   footerShown,
   lineShown,
   lineStyle,
   PERIOD_BOUNCE,
   PERIOD_FALL,
+  periodDrop,
   periodOffset,
   periodWaiting,
   shadowScale,
@@ -201,5 +204,32 @@ describe('下面三样', () => {
   it('出现时往上走的距离不大', () => {
     expect(FOOTER_RISE).toBeGreaterThan(0);
     expect(FOOTER_RISE).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('手机（#101）：落多高、弹多高、影子多近、往上走多少', () => {
+  it('桌面照旧：720、44、360、24；不给 drop 和给桌面的一样', () => {
+    expect(ENDING_DESKTOP).toEqual({
+      fall: PERIOD_FALL,
+      bounce: PERIOD_BOUNCE,
+      shadowReach: SHADOW_REACH,
+      footerRise: FOOTER_RISE,
+    });
+    for (const progress of [0.3, 0.45, 0.55, 0.58, 0.7]) {
+      expect(periodDrop(progress, ENDING_DESKTOP)).toBe(periodOffset(progress));
+    }
+  });
+
+  it('手机：落下高度是屏高的 0.8（量不到按 844），弹起高度和影子的范围按句号直径 56 ÷ 186 换算，往上走 16', () => {
+    expect(endingPhone(844).fall).toBeCloseTo(675.2, 6);
+    expect(endingPhone(664).fall).toBeCloseTo(531.2, 6);
+    expect(endingPhone(0).fall).toBeCloseTo(675.2, 6);
+    const phone = endingPhone(844);
+    expect(phone.bounce).toBeCloseTo((PERIOD_BOUNCE * 56) / 186, 6);
+    expect(phone.shadowReach).toBeCloseTo((SHADOW_REACH * 56) / 186, 6);
+    expect(phone.footerRise).toBe(16);
+    // 离地 shadowReach 以上没有影子
+    expect(shadowStrength(-phone.shadowReach, phone.shadowReach)).toBe(0);
+    expect(shadowStrength(0, phone.shadowReach)).toBe(1);
   });
 });

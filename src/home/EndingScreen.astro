@@ -3,8 +3,9 @@
 // 设计稿这一屏没有左下角圆点和菜单按钮，这里照设计稿。文案照抄 design/copy.md。
 // 动效（M-06）：场景 06-ending，两行大字进场、句号落下、下面依次出现，写在 06-ending.scene.ts。
 // HTML 照旧是静态帧（也就是动效的结束画面）；data-ending-* 是给场景模块找元素用的。
-// 手机（767 以下，P-02）另有一份：design/screens-mobile/06-ending.html，手机上不动（Scene 的 phone="still"），
+// 手机（767 以下，P-02）另有一份：design/screens-mobile/06-ending.html，
 // 两行大字 90px（比 390 窄时跟着宽度缩小），两个按钮并排。圆点和菜单按钮手机上整页一个，这一屏也在。
+// 12-03 起手机上也照桌面跟着滚动（#101）：同一个场景、同样 2.5 个屏高，data-phone-ending-* 是给场景模块找东西用的。
 // 屏高 664 到 844 之间照 844、664 两帧过渡（P-02b，design/screens-mobile/06-ending-664.html），比 664 矮照 664；
 // 比 844 高时整块在页头下面和角落部件上面之间，照稿子上下留白的比例摆。
 import SectionLabel from '../components/SectionLabel.astro';
@@ -19,7 +20,7 @@ const productsHref =
   NAV_ITEMS.find((item) => item.key === 'products')?.href ?? '#products';
 ---
 
-<Scene name="06-ending" length={ENDING_SCENE_LENGTH} phone="still">
+<Scene name="06-ending" length={ENDING_SCENE_LENGTH}>
   <Screen name="06-ending">
     <SiteHeader decorative />
 
@@ -67,26 +68,26 @@ const productsHref =
     </div>
 
     {/* 手机那一份（design/screens-mobile/06-ending.html） */}
-    <div class="phone-ending" data-phone="only">
+    <div class="phone-ending" data-phone="only" data-phone-ending>
       <div class="p-label">
         <SectionLabel>工具 / 我们的产品</SectionLabel>
       </div>
       <div class="p-display" lang="en">
-        <div>MAKE IT</div>
-        <div>
+        <div data-phone-ending-line>MAKE IT</div>
+        <div data-phone-ending-line>
           COUNT
           <span class="p-period" aria-hidden="true">
-            <span class="period-dot"></span>
-            <span class="p-shadow"></span>
+            <span class="period-dot" data-phone-ending-dot></span>
+            <span class="p-shadow" data-phone-ending-shadow></span>
           </span>
         </div>
       </div>
-      <h2 class="p-intro">
+      <h2 class="p-intro" data-phone-ending-intro>
         两个 AI 工具，
         <br />
         我们自己做，自己每天用。
       </h2>
-      <ul class="p-products">
+      <ul class="p-products" data-phone-ending-products>
         <li>
           <span class="p-bullet" aria-hidden="true"></span>ClinkAI Ads ·
           广告测试
@@ -96,7 +97,7 @@ const productsHref =
           达人合作
         </li>
       </ul>
-      <div class="p-actions">
+      <div class="p-actions" data-phone-ending-actions>
         <a class="p-button p-outline" href={productsHref}>
           看我们的产品<span aria-hidden="true">↗</span>
         </a>
@@ -241,7 +242,15 @@ const productsHref =
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
     .display,
   :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
-    .footer {
+    .footer,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-display,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-intro,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-products,
+  :global(:root[data-scene-mode='motion'] [data-scene]:not([data-scene-ready]))
+    .p-actions {
     visibility: hidden;
   }
 

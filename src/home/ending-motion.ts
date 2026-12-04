@@ -93,24 +93,74 @@ export function lineStyle(
 }
 
 /**
+ * 句号怎么落：从多高落下、弹多高、离地多近影子才出现、下面三样往上走多少。
+ * 桌面是画布像素（ENDING_DESKTOP）；手机按屏高和句号大小换算（endingPhone）
+ */
+export interface EndingDrop {
+  fall: number;
+  bounce: number;
+  shadowReach: number;
+  footerRise: number;
+}
+
+export const ENDING_DESKTOP: EndingDrop = {
+  fall: PERIOD_FALL,
+  bounce: PERIOD_BOUNCE,
+  shadowReach: SHADOW_REACH,
+  footerRise: FOOTER_RISE,
+};
+
+/** 桌面那颗句号的直径（画布像素） */
+const DESKTOP_PERIOD = 186;
+
+/** 手机上那颗句号的直径（design/screens-mobile/06-ending.html，844、664 两帧一样） */
+export const PHONE_ENDING_PERIOD = 56;
+
+/** 手机上下面三样往上走多少（实现时定的：桌面 24，手机的字小一号） */
+export const PHONE_FOOTER_RISE = 16;
+
+/**
+ * 手机上（#101）：落下的高度是屏高的 0.8（桌面画布 900 落 720），弹多高、影子多近按句号直径换算。
+ * screenHeight 量不到（0）时按 844
+ */
+export function endingPhone(screenHeight: number): EndingDrop {
+  const height = screenHeight > 0 ? screenHeight : 844;
+  const ratio = PHONE_ENDING_PERIOD / DESKTOP_PERIOD;
+  return {
+    fall: (PERIOD_FALL / 900) * height,
+    bounce: PERIOD_BOUNCE * ratio,
+    shadowReach: SHADOW_REACH * ratio,
+    footerRise: PHONE_FOOTER_RISE,
+  };
+}
+
+/**
  * 句号在这个进度往下错开多少画布像素（负数是在上面，0 就是静态帧的位置）。
  * 先加速落下（二次方），落地后弹起 PERIOD_BOUNCE 再落回去，只弹一次。
  */
 export function periodOffset(progress: number): number {
+  return periodDrop(progress, ENDING_DESKTOP);
+}
+
+/** 同 periodOffset，落下高度和弹起高度另给（手机，endingPhone） */
+export function periodDrop(
+  progress: number,
+  drop: Pick<EndingDrop, 'fall' | 'bounce'>,
+): number {
   const { start, land, bounce, settle } = ENDING_TIMING.period;
-  if (progress <= start) return -PERIOD_FALL;
+  if (progress <= start) return -drop.fall;
   if (progress < land) {
     const fall = segment(progress, { start, end: land });
-    return -PERIOD_FALL * (1 - fall ** 2);
+    return -drop.fall * (1 - fall ** 2);
   }
   // 「|| 0」：落地那一刻算出来是 -0，写成 0
   if (progress < bounce) {
     const rise = segment(progress, { start: land, end: bounce });
-    return -PERIOD_BOUNCE * (1 - (1 - rise) ** 2) || 0;
+    return -drop.bounce * (1 - (1 - rise) ** 2) || 0;
   }
   if (progress < settle) {
-    const drop = segment(progress, { start: bounce, end: settle });
-    return -PERIOD_BOUNCE * (1 - drop ** 2) || 0;
+    const fallBack = segment(progress, { start: bounce, end: settle });
+    return -drop.bounce * (1 - fallBack ** 2) || 0;
   }
   return 0;
 }
@@ -120,9 +170,9 @@ export function periodWaiting(progress: number): boolean {
   return progress <= ENDING_TIMING.period.start;
 }
 
-/** 地上的影子有多实：句号离地 SHADOW_REACH 以上是 0，落在地上是 1（就是静态帧） */
-export function shadowStrength(offset: number): number {
-  return clamp01(1 + offset / SHADOW_REACH);
+/** 地上的影子有多实：句号离地 reach（桌面 SHADOW_REACH）以上是 0，落在地上是 1（就是静态帧） */
+export function shadowStrength(offset: number, reach = SHADOW_REACH): number {
+  return clamp01(1 + offset / reach);
 }
 
 /** 影子有多大：跟着有多实，从 SHADOW_MIN_SCALE 到原大 */

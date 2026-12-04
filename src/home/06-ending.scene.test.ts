@@ -20,7 +20,14 @@ import {
 import { DOT_CLINK, sound } from '../scenes/sound';
 import endingScene from './06-ending.scene';
 import EndingScreen from './EndingScreen.astro';
-import { ENDING_CLINK, ENDING_TIMING, periodOffset } from './ending-motion';
+import {
+  ENDING_CLINK,
+  ENDING_TIMING,
+  endingPhone,
+  periodDrop,
+  periodOffset,
+  PHONE_FOOTER_RISE,
+} from './ending-motion';
 
 // 第 6 屏的场景模块（M-06）接到骨架的运行时上：真的 EndingScreen、真的 GSAP 内核，
 // ScrollTrigger 换成假的（和 src/scenes/runtime.test.ts 一样），测试自己把时间线拨到某个进度代替滚动。
@@ -387,5 +394,151 @@ describe('声音（M-10）', () => {
 
     expect(sound.on).toBe(false);
     expect(clink).not.toHaveBeenCalled();
+  });
+});
+
+describe('手机（#101）：照桌面跟着滚动，画手机那一份', () => {
+  async function openPhone() {
+    const window = new Window({ width: 390, height: 844 });
+    const document = window.document as unknown as Document;
+    document.body.innerHTML = html;
+    const scene = document.querySelector<HTMLElement>(SCENE_SELECTOR)!;
+    const sticky = document.querySelector<HTMLElement>(STICKY_SELECTOR)!;
+    const stillSticky = sticky.innerHTML;
+    let mode: SceneMode = 'motion';
+    let notify = () => {};
+    const report = vi.fn();
+    const runtime = createSceneRuntime({
+      root: document.documentElement,
+      scenes: [scene],
+      loaders: new Map([['06-ending', async () => ({ default: endingScene })]]),
+      readMode: () => mode,
+      readLayout: () => 'phone',
+      watchMode: (onChange) => {
+        notify = onChange;
+      },
+      loadGsap: async () => ({ gsap, ScrollTrigger }),
+      report,
+    });
+    await runtime.apply();
+    const phone = sticky.querySelector<HTMLElement>('[data-phone-ending]')!;
+    const find = (name: string) =>
+      phone.querySelector<HTMLElement>(`[data-phone-ending-${name}]`)!;
+    const actions = find('actions');
+    return {
+      scene,
+      sticky,
+      stillSticky,
+      report,
+      lines: [
+        ...phone.querySelectorAll<HTMLElement>('[data-phone-ending-line]'),
+      ],
+      dot: find('dot'),
+      shadow: find('shadow'),
+      footer: [find('intro'), find('products'), actions],
+      actions,
+      desktop: [
+        ...sticky.querySelectorAll<HTMLElement>(
+          '[data-ending-line], [data-ending-dot], [data-ending-intro]',
+        ),
+      ],
+      scrub(progress: number) {
+        timelines[0]!.progress(progress);
+      },
+      async switchTo(next: SceneMode) {
+        mode = next;
+        notify();
+        await settle();
+      },
+    };
+  }
+
+  /** 这一格现在往下错开多少像素 */
+  const shift = (element: HTMLElement) =>
+    Number(
+      /translate3d\(0, (-?[\d.]+)px, 0\)/.exec(element.style.transform)?.[1] ??
+        0,
+    );
+
+  it('同一个场景、外层 2.5 个屏高（不再是 phone="still"）；桌面那一份不动', async () => {
+    const page = await openPhone();
+    page.scrub(0.3);
+
+    expect(page.report).not.toHaveBeenCalled();
+    expect(page.scene.hasAttribute('data-scene-phone')).toBe(false);
+    expect(page.scene.getAttribute('style')).toContain('--scene-length: 2.5');
+    expect(page.scene.hasAttribute(SCENE_READY_ATTRIBUTE)).toBe(true);
+    for (const element of page.desktop) {
+      expect(element.hasAttribute('style')).toBe(false);
+    }
+  });
+
+  it('进度 0：两行藏在各自的底边下面，句号藏着，下面三样藏着', async () => {
+    const page = await openPhone();
+    page.scrub(0);
+    for (const line of page.lines) {
+      expect(line.style.transform).toBe('translate3d(0, 100.000%, 0)');
+    }
+    expect(page.dot.style.visibility).toBe('hidden');
+    for (const element of page.footer) {
+      expect(element.style.visibility).toBe('hidden');
+    }
+  });
+
+  it('句号从屏高 0.8 的地方落下，弹起高度按句号大小换算（56 ÷ 186 × 44）', async () => {
+    const page = await openPhone();
+    const drop = endingPhone(0);
+    expect(drop.fall).toBeCloseTo(844 * 0.8, 6);
+    expect(drop.bounce).toBeCloseTo((44 * 56) / 186, 6);
+
+    page.scrub(0.45);
+    expect(shift(page.dot)).toBeCloseTo(periodDrop(0.45, drop), 1);
+    page.scrub(ENDING_TIMING.period.bounce);
+    expect(shift(page.dot)).toBeCloseTo(-drop.bounce, 1);
+    page.scrub(ENDING_TIMING.period.settle);
+    expect(page.dot.hasAttribute('style')).toBe(false);
+    expect(page.shadow.hasAttribute('style')).toBe(false);
+  });
+
+  it('下面三样依次出现、往上走 16：介绍先，按钮最后', async () => {
+    const page = await openPhone();
+    page.scrub(ENDING_TIMING.intro.start);
+    for (const element of page.footer) {
+      expect(element.style.visibility).toBe('hidden');
+    }
+    page.scrub(ENDING_TIMING.products.start);
+    const [intro, products, actions] = page.footer;
+    expect(intro!.style.visibility).toBe('');
+    expect(shift(intro!)).toBeGreaterThan(0);
+    expect(shift(intro!)).toBeLessThan(PHONE_FOOTER_RISE);
+    expect(products!.style.visibility).toBe('hidden');
+    expect(actions!.style.visibility).toBe('hidden');
+  });
+
+  it('进度 1：和渲染出来的静态帧一模一样；退回静态帧也一样', async () => {
+    const page = await openPhone();
+    page.scrub(0.5);
+    page.scrub(1);
+    expect(page.sticky.innerHTML).toBe(page.stillSticky);
+
+    page.scrub(0.3);
+    await page.switchTo('static');
+    expect(page.sticky.innerHTML).toBe(page.stillSticky);
+  });
+
+  it('开着声音往下滚：句号落定（0.6）那一下响一声', async () => {
+    const page = await openPhone();
+    vi.spyOn(sound, 'on', 'get').mockReturnValue(true);
+    vi.spyOn(page.sticky, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      bottom: 844,
+    } as DOMRect);
+    const clink = vi.spyOn(sound, 'clink').mockImplementation(() => {});
+    for (let step = 1; step <= 100; step++) page.scrub(step / 100);
+
+    expect(clink).toHaveBeenCalledTimes(1);
+    expect(clink).toHaveBeenCalledWith(DOT_CLINK.pitch, DOT_CLINK.volume);
+    expect(ENDING_CLINK.at).toBe(ENDING_TIMING.period.settle);
+    vi.restoreAllMocks();
   });
 });

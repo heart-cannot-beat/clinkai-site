@@ -37,6 +37,7 @@ npm run test:visual               # 先构建，再比
 | `tests/visual/phone.spec.ts`        | 手机每一帧一条测试                                                                                 |
 | `tests/visual/phone-widths.spec.ts` | 手机 360、390、430 宽 × 664、844 高下每一页没有横向滚动条、大标题不出界（不截图）                  |
 | `tests/visual/phone-short.spec.ts`  | 手机矮屏：754 高是两帧的平均，560 高、932 高怎么摆（不截图）                                       |
+| `tests/visual/phone-keys.spec.ts`   | 手机动效模式下，圆点旁边只露圆点底下那一屏的暂停键（不截图）                                       |
 | `tests/visual/phone-copies.spec.ts` | 每屏的两份里藏起来的那一份不下载、读屏不念两遍（不截图）                                           |
 | `tests/visual/phone-mode.spec.ts`   | 767、768 两边，768 以上的手指设备、微信、「减少动态效果」：动效还是静态帧、请不请求 GSAP（不截图） |
 | `tests/visual/routes.ts`            | 浏览器的请求全部从磁盘上答：站点、设计稿、字体；视频不给；站外地址拦掉                             |
