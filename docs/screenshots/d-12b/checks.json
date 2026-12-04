@@ -1,0 +1,189 @@
+{
+  "desktop": {
+    "1440x900": {
+      "mode": "motion",
+      "scale": "1",
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 900
+      },
+      "sheetScrolls": false,
+      "closeVsScreenMenuButton": 0,
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": -5.5
+      },
+      "privacyBottom": 824,
+      "ctaBottom": 633
+    },
+    "1920x1080": {
+      "mode": "motion",
+      "scale": "1.2",
+      "canvas": {
+        "x": 95.99993896484375,
+        "y": 0,
+        "w": 1728,
+        "h": 1080
+      },
+      "sheetScrolls": false,
+      "closeVsScreenMenuButton": 0.00933837890625,
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": -6.6
+      },
+      "privacyBottom": 988.8,
+      "ctaBottom": 759.6
+    },
+    "1280x1024": {
+      "mode": "motion",
+      "scale": "0.8888888888888888",
+      "canvas": {
+        "x": 0,
+        "y": 112,
+        "w": 1280,
+        "h": 800
+      },
+      "sheetScrolls": false,
+      "closeVsScreenMenuButton": 0.0086669921875,
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": -4.89
+      },
+      "privacyBottom": 844.4,
+      "ctaBottom": 674.7
+    },
+    "1024x768": {
+      "mode": "motion",
+      "scale": "0.7111111111111111",
+      "canvas": {
+        "x": 0,
+        "y": 64,
+        "w": 1024,
+        "h": 640
+      },
+      "sheetScrolls": false,
+      "closeVsScreenMenuButton": 0.0069580078125,
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": -3.91
+      },
+      "privacyBottom": 650,
+      "ctaBottom": 514.1
+    }
+  },
+  "behaviour": {
+    "homeScreensWithButton": {
+      "01-hero": true,
+      "02-wall-renew": true,
+      "04-creators": true
+    },
+    "afterOpen": {
+      "open": true,
+      "focus": "a.menu-link",
+      "openerExpanded": "true",
+      "dialog": "dialog"
+    },
+    "tabCycle": [
+      "02增长服务↗",
+      "03我们的产品↗",
+      "04关于我们↗",
+      "预约沟通→",
+      "隐私说明",
+      "关闭菜单",
+      "CLINKAI",
+      "01首页↗",
+      "02增长服务↗",
+      "03我们的产品↗",
+      "04关于我们↗",
+      "预约沟通→"
+    ],
+    "afterEscape": {
+      "open": false,
+      "focusIsHeroOpener": true,
+      "openerExpanded": "false"
+    },
+    "afterClose": {
+      "open": false,
+      "focusIsHeroOpener": true
+    },
+    "home-首页": {
+      "openedBeforeClick": true,
+      "homeRowAriaCurrent": "page",
+      "open": false,
+      "scrollY": 0,
+      "reloaded": false
+    },
+    "home-标志": {
+      "openedBeforeClick": true,
+      "homeRowAriaCurrent": "page",
+      "open": false,
+      "scrollY": 0,
+      "reloaded": false
+    },
+    "current/services/": {
+      "current": ["02增长服务↗"],
+      "decoration": "underline"
+    },
+    "current/products/": {
+      "current": ["03我们的产品↗"],
+      "decoration": "underline"
+    },
+    "current/about/": {
+      "current": ["04关于我们↗"],
+      "decoration": "underline"
+    },
+    "homeFromAbout": "/",
+    "contact": {
+      "open": true,
+      "current": ["预约沟通→"]
+    },
+    "contactScrolled": {
+      "scrollY": 0,
+      "openerTop": 824,
+      "openerInView": true,
+      "position": "absolute"
+    }
+  },
+  "phone": {
+    "390x844": {
+      "rows": [
+        "01首页↗ 112–197",
+        "02增长服务↗ 197–282",
+        "03我们的产品↗ 282–367",
+        "04关于我们↗ 367–452"
+      ],
+      "cta": ["481–537"],
+      "privacy": ["664–708"],
+      "overlaps": [],
+      "sheetScrolls": false
+    },
+    "390x664": {
+      "rows": [
+        "01首页↗ 96–169",
+        "02增长服务↗ 169–242",
+        "03我们的产品↗ 242–315",
+        "04关于我们↗ 315–388"
+      ],
+      "cta": ["409–461"],
+      "privacy": ["552–596"],
+      "overlaps": [],
+      "sheetScrolls": false
+    },
+    "390x560": {
+      "rows": [
+        "01首页↗ 96–169",
+        "02增长服务↗ 169–242",
+        "03我们的产品↗ 242–315",
+        "04关于我们↗ 315–388"
+      ],
+      "cta": ["409–461"],
+      "privacy": ["552–596"],
+      "overlaps": [],
+      "sheetScrolls": true
+    }
+  },
+  "externalRequests": [],
+  "problems": []
+}

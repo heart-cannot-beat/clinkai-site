@@ -46,7 +46,7 @@ M-01 搭了骨架，带一个示例场景（`/parts/scene/`）。首页已经接
 - **整页缩放的脚本**（`--home-scale`，`src/home/scale.ts`）767 以下不算，跨过去时拿掉、拉宽回来再算。
 - **场景。** `Scene` 的 `phone` 说这一屏手机上怎么办：`same`（默认）和桌面同一种、同样多的屏高；`clock` 换成按时间自己播、一个屏高，用场景模块的 `phone` 导出（`export const phone = defineClockScene(...)`）；`still` 不动，就是静态帧那一帧。场景模块从 `layout`（`phone` 或 `desktop`）知道现在按哪一套排；窗口跨过 767/768 时运行时拆掉重建。手机上要动的全是按时间自己播的屏时，不加载 GSAP。
 - **角落部件。** 手机上圆点和菜单按钮整页一个、固定在屏幕角落（`src/phone/PhoneCorners.astro`，每屏自己的不显示）。深色屏（`Screen` 的 `phoneTone`，默认跟着 `text`）在圆点底下时圆点换成纸色。场景模块在手机上用 `phoneCorners(document)` 拿到它，暂停键放 `addPauseKey(这一屏, 钟, 名称)`（这一屏在圆点底下时才露出来），声音开关放 `addSoundToggle`；桌面上它是 `null`，照旧放在每屏自己的圆点旁边。
-- **展开的菜单**（D-12）也在 `PhoneCorners.astro` 里，开关和焦点在 `src/phone/menu.ts`。
+- **展开的菜单**（D-12）也在 `PhoneCorners.astro` 里，开关和焦点在 `src/phone/menu.ts`。桌面每屏右下角的菜单按钮（`MenuButton`，带 `data-menu-opener`）打开的也是它（D-12b，#108）：桌面上是一张 1440×900 的画布，照「屏幕不是 16:10 时」那一条按「放得下」的比例缩放、居中（`--menu-scale`，`src/phone/start-menu.ts` 算），和动效模式下每一屏的画布一样，菜单永远不用滚。
 
 手机上各屏怎么动（design/motion.md「手机版」）：
 

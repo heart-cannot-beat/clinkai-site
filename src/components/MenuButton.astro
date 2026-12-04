@@ -1,8 +1,9 @@
 ---
-// 右下角菜单按钮，44×44，圆角 10。每一屏都有，深色屏上也是浅色按钮。
-// 桌面的菜单还没有设计稿，这里只有按钮（design/README.md 第 36 条）。手机上展开的菜单（P-02）
-// 用的是整页一个的那个按钮（src/phone/PhoneCorners.astro），这个按钮在手机上不显示。
-// 同一页里重复出现时（首页静态版每屏一个）加 decorative：对读屏软件隐藏，不进 Tab 顺序。
+// 右下角菜单按钮，44×44，圆角 8。每一屏都有，深色屏上也是白底按钮。
+// 桌面上点了打开展开的菜单（#108，design/screens/menu.html）：菜单在 src/phone/PhoneCorners.astro，
+// 带 data-menu-opener 的按钮都能打开它（src/phone/menu.ts），关上以后焦点回到点的那一个。
+// 手机上用的是整页一个的那个按钮（PhoneCorners.astro），这个按钮在手机上不显示。
+// 同一页里重复出现时（首页静态版每屏一个）加 decorative：对读屏软件隐藏，不进 Tab 顺序，鼠标照样能点开。
 import { MENU_LABEL } from '../data/site';
 
 interface Props {
@@ -16,8 +17,11 @@ const { decorative = false } = Astro.props;
   type="button"
   class="menu-button"
   aria-label={MENU_LABEL}
+  aria-expanded="false"
+  aria-controls="site-menu"
   aria-hidden={decorative ? 'true' : undefined}
   tabindex={decorative ? -1 : undefined}
+  data-menu-opener
 >
   <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">
     <path

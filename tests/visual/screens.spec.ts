@@ -43,11 +43,19 @@ interface DesignAdjustments {
   moveFrameTo: Position;
   /** 这几块占的区域不比（screens.ts 的 skippedAreas） */
   skip: string[];
+  /** 这几块去掉、后面的往前排（screens.ts 的 removedInDesign） */
+  remove: string[];
+}
+
+/** 只对站点做的调整 */
+interface SiteAdjustments {
+  /** 截之前先点开展开的菜单（screens.ts 的 openMenu） */
+  openMenu: boolean;
 }
 
 /**
  * 打开页面，给里面的一屏截两张图。hide 是截图前藏起来的几块
- * （站点那边是 screens.ts 的 hiddenOnSite，设计稿那边是 hiddenInDesign）。design 只在渲染设计稿时给
+ * （站点那边是 screens.ts 的 hiddenOnSite，设计稿那边是 hiddenInDesign）。design 只在渲染设计稿时给，site 只在截站点时给
  */
 async function capture(
   page: Page,
@@ -55,10 +63,25 @@ async function capture(
   selector: string,
   hide: string[],
   design?: DesignAdjustments,
+  site?: SiteAdjustments,
 ): Promise<Shots> {
   await page.goto(url);
   const frame = page.locator(selector);
+  if (site?.openMenu) {
+    await page.locator('[data-menu-opener]:visible').first().click();
+    // 「减少动态效果」下没有过渡，点了就是打开的样子
+    await expect(frame).toBeVisible();
+  }
   if (design) await moveTo(page, design.moveFrameTo);
+  const missingRemoved: string[] = [];
+  for (const part of design?.remove ?? []) {
+    if ((await frame.locator(part).count()) === 0) missingRemoved.push(part);
+  }
+  if (design && design.remove.length > 0) {
+    await page.addStyleTag({
+      content: `${design.remove.join(', ')} { display: none !important; }`,
+    });
+  }
   const missingHidden = await hideParts(page, frame, hide);
   const state = await settle(page, frame);
   const position = await positionOf(frame);
@@ -72,7 +95,7 @@ async function capture(
     withImages,
     layout,
     skipped: skipped.areas,
-    missingParts: [...missingHidden, ...skipped.missing],
+    missingParts: [...missingRemoved, ...missingHidden, ...skipped.missing],
   };
 }
 
@@ -108,6 +131,8 @@ for (const screen of SCREENS) {
       `${SITE_ORIGIN}${screen.path}`,
       screen.selector,
       (screen.hiddenOnSite ?? []).map((part) => part.selector),
+      undefined,
+      { openMenu: screen.openMenu ?? false },
     );
     await sitePage.close();
 
@@ -120,6 +145,7 @@ for (const screen of SCREENS) {
       {
         moveFrameTo: site.position,
         skip: (screen.skippedAreas ?? []).map((part) => part.selector),
+        remove: (screen.removedInDesign ?? []).map((part) => part.selector),
       },
     );
     await designPage.close();
