@@ -17,7 +17,7 @@ import WallRenewScreen from '../home/WallRenewScreen.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="ClinkAI" menu={{}}>
+<BaseLayout title="ClinkAI" menu={{ current: 'home' }}>
   {/* 每一屏是 1440×900 的画布，按页面宽度整体等比缩放；比例在 head 里用内联脚本算 */}
   <HomeScale slot="head" />
 

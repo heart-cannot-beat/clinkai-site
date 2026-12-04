@@ -41,6 +41,14 @@ export interface Screen {
    * 只在站点和设计稿有一处已知的、已经报给对应工单的小差别时放宽，旁边写明差在哪。
    */
   maxLayoutPixels?: number;
+  /** 截站点之前先点开展开的菜单（design/screens/menu.html）：点页面上第一个看得见的菜单按钮 */
+  openMenu?: boolean;
+  /**
+   * 渲染基准图时去掉的东西（display: none，后面的东西跟着往前排）：设计稿里【待填】的占位，
+   * 站点在真实信息补齐之前不渲染，排在它后面的东西也跟着挪过去（和 hiddenInDesign 不一样，那里位置还占着）。
+   * 补齐、站点开始显示那一块时，对比会失败：那时把这一项删掉。
+   */
+  removedInDesign?: Exception[];
 }
 
 /** 设计稿每个文件里的那一帧：<body> 下唯一的那个 1440×900 的块 */
@@ -147,5 +155,22 @@ export const SCREENS: Screen[] = [
     // 标题后面的句号：站点上是 109.984px 见方（用 em 算出来的，被浏览器截到 1/64px），设计稿是 110px，
     // 圆的边上因此差 26 个像素（最大差值 11）。已在 PR 里报给 P-04，修好以后删掉这一行
     maxLayoutPixels: 40,
+  },
+
+  // 展开的菜单（D-12b，#108）：在首页打开，和稿子画的一样（「01 首页」那一行加下划线）
+  {
+    name: 'menu',
+    path: '/',
+    // 整屏的那一层（固定在窗口上，1440×900 时画布正好铺满），圆点和关闭的叉叠在它上面一起截进来
+    selector: '[data-menu-sheet]',
+    openMenu: true,
+    maxRatioWithImages: percent(0.002), // 没有图片
+    removedInDesign: [
+      {
+        selector: 'dl',
+        reason:
+          '邮箱、微信都是【待填】，没补齐之前不显示，这一行只剩隐私说明（design/copy.md「展开的菜单」）',
+      },
+    ],
   },
 ];

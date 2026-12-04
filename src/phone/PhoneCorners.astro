@@ -1,10 +1,13 @@
 ---
-// 手机上（767 以下）整页一个的角落部件和展开的菜单（P-02）。
+// 手机上（767 以下）整页一个的角落部件，和展开的菜单（P-02；桌面 D-12b，#108）。
 // - 左下角圆点、右下角菜单按钮固定在屏幕角落，离边 20（design/README.md「手机上的通用规则」第 3 条）。
-//   深色屏上圆点换成纸色；正在播的屏露在屏幕上时圆点右边有暂停键（src/phone/corners.ts）。
+//   深色屏上圆点换成白色；正在播的屏露在屏幕上时圆点右边有暂停键（src/phone/corners.ts）。
 // - 菜单按钮打开展开的菜单（D-12）：画面 design/screens-mobile/menu.html，文字 src/data/menu.ts，
 //   开关、焦点、Esc、锁住页面滚动照 design/motion.md「手机版 · 展开的菜单」（src/phone/menu.ts）。
-// 768 以上整块不显示（桌面每屏有自己的角落部件，桌面的菜单这一单不接）。
+// - 桌面（768 以上）：每屏有自己的圆点和菜单按钮（MenuButton.astro），这一层的圆点和按钮平时不显示；
+//   点了每屏的菜单按钮，打开的是同一个菜单，画面照 design/screens/menu.html：一张 1440×900 的画布，
+//   当作一屏按「放得下」的比例缩放、居中，白底铺满窗口（motion.md「展开的菜单（桌面）」）。
+//   这时这一层的圆点和按钮（关闭的叉）露出来，落在画布的左下角、右下角。
 // 放在 <body> 的最后（BaseLayout 的 menu）：菜单打开时页面别的部分加 inert。
 import { CONTACT_TODO } from '../data/contact';
 import {
@@ -16,9 +19,10 @@ import {
   MENU_ROWS,
   menuContactRows,
 } from '../data/menu';
-import { HOME_HREF, LOGO_LABEL, LOGO_TEXT, type NavKey } from '../data/site';
+import type { MenuKey } from '../data/menu';
+import { HOME_HREF, LOGO_LABEL, LOGO_TEXT } from '../data/site';
 
-export type PhoneCurrent = NavKey | 'contact' | 'privacy';
+export type PhoneCurrent = MenuKey | 'contact' | 'privacy';
 
 interface Props {
   /** 当前所在的页面：菜单里那一行加下划线（aria-current="page"） */
@@ -69,23 +73,26 @@ const contacts = menuContactRows(CONTACT_TODO);
           <span aria-hidden="true">{MENU_CTA.arrow}</span>
         </a>
       </nav>
-      {contacts.length > 0 && (
-        <dl class="menu-contacts">
-          {contacts.map((row) => (
-            <div class="menu-contact">
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <a
-        class="menu-privacy"
-        href={MENU_PRIVACY.href}
-        aria-current={pageCurrent('privacy')}
-      >
-        {MENU_PRIVACY.label}
-      </a>
+      {/* 联系方式和隐私说明：手机上各自定位（这一层不占地方），桌面上排成一行 */}
+      <div class="menu-foot">
+        {contacts.length > 0 && (
+          <dl class="menu-contacts">
+            {contacts.map((row) => (
+              <div class="menu-contact">
+                <dt>{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <a
+          class="menu-privacy"
+          href={MENU_PRIVACY.href}
+          aria-current={pageCurrent('privacy')}
+        >
+          {MENU_PRIVACY.label}
+        </a>
+      </div>
     </div>
   </div>
 
@@ -132,8 +139,13 @@ const contacts = menuContactRows(CONTACT_TODO);
 </div>
 
 <script>
-  // 只在手机上（767 以下）才加载角落部件和菜单的代码（start.ts）：768 以上这一块不显示，
-  // 桌面上除了这一小段什么都不下载、不跑。窗口从桌面拉窄到手机时再加载。
+  // 展开的菜单手机和桌面都有（桌面每屏右下角的按钮也能打开它），每个正式页面都接上
+  import { startMenu } from './start-menu';
+
+  startMenu();
+
+  // 角落部件的代码（start.ts）只在手机上（767 以下）才加载：768 以上那几样不显示，
+  // 桌面上不下载、不跑。窗口从桌面拉窄到手机时再加载。
   // 这里的媒体查询就是 src/scenes/mode.ts 的 PHONE_LAYOUT_QUERY（写成字面量，免得桌面上多下载一个文件；
   // tests/phone-menu.test.ts 会比对）
   const phone = window.matchMedia('(max-width: 767px)');
@@ -147,8 +159,7 @@ const contacts = menuContactRows(CONTACT_TODO);
 </script>
 
 <style>
-  /* 768 以上不显示：桌面每屏有自己的圆点和菜单按钮。
-     圆点（和跟它同色的暂停键、声音开关）浅色屏电光蓝、深色屏白色（README「配色和字重」第 2 条） */
+  /* 圆点（和跟它同色的暂停键、声音开关）浅色屏电光蓝、深色屏白色（README「配色和字重」第 2 条） */
   .phone-corners {
     color: var(--accent);
   }
@@ -160,12 +171,6 @@ const contacts = menuContactRows(CONTACT_TODO);
   /* 菜单开着时盖在白色上，圆点是电光蓝 */
   .phone-corners[data-menu-open] {
     color: var(--accent);
-  }
-
-  @media (min-width: 768px) {
-    .phone-corners {
-      display: none;
-    }
   }
 
   /* ---------- 圆点、暂停键、声音开关、菜单按钮：固定在屏幕角落 ---------- */
@@ -228,7 +233,7 @@ const contacts = menuContactRows(CONTACT_TODO);
     z-index: 92;
   }
 
-  /* 深色屏上按钮还是浅色的，焦点框用墨色才看得见（Issue #49 的做法） */
+  /* 深色屏上按钮还是白底的，焦点框用墨色才看得见（Issue #49 的做法） */
   .phone-menu-button:focus-visible {
     outline-color: var(--ink);
   }
@@ -316,11 +321,12 @@ const contacts = menuContactRows(CONTACT_TODO);
     border-top: 1px solid var(--hairline);
   }
 
+  /* 四行（12-04 加「首页」）：844 那一帧每行 84 高，664 那一帧 72 */
   .menu-link {
     display: flex;
     align-items: center;
     gap: 16px;
-    min-height: calc(84px - 8px * var(--short-u));
+    min-height: calc(84px - 12px * var(--short-u));
   }
 
   .menu-no {
@@ -350,7 +356,7 @@ const contacts = menuContactRows(CONTACT_TODO);
   }
 
   .menu-cta {
-    margin-top: calc(28px - 4px * var(--short-u));
+    margin-top: calc(28px - 8px * var(--short-u));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -368,7 +374,11 @@ const contacts = menuContactRows(CONTACT_TODO);
     outline-color: var(--accent);
   }
 
-  /* 打开时三行导航和下面的按钮依次往上 8px 淡入，每个隔 40ms */
+  /* 打开时四行导航和下面的按钮依次往上淡入，每个隔 40ms。往上的距离手机 8px，桌面 12px（画布上的像素） */
+  .phone-corners {
+    --menu-rise: 8px;
+  }
+
   .phone-corners[data-menu-open] .menu-row,
   .phone-corners[data-menu-open] .menu-cta {
     animation: menu-rise 200ms ease both;
@@ -378,7 +388,7 @@ const contacts = menuContactRows(CONTACT_TODO);
   @keyframes menu-rise {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(var(--menu-rise));
     }
 
     to {
@@ -387,11 +397,16 @@ const contacts = menuContactRows(CONTACT_TODO);
     }
   }
 
+  /* 联系方式和隐私说明的外层：手机上不占地方，两样各自照稿子定位 */
+  .menu-foot {
+    display: contents;
+  }
+
   .menu-contacts {
     position: absolute;
     left: var(--m-page-margin);
     right: var(--m-page-margin);
-    top: calc(560px - 124px * var(--short-u));
+    top: calc(576px - 88px * var(--short-u));
     margin: 0;
     display: flex;
     flex-direction: column;
@@ -417,7 +432,7 @@ const contacts = menuContactRows(CONTACT_TODO);
   .menu-privacy {
     position: absolute;
     left: var(--m-page-margin);
-    top: calc(650px - 144px * var(--short-u));
+    top: calc(664px - 112px * var(--short-u));
     min-height: 44px;
     display: flex;
     align-items: center;
@@ -427,9 +442,171 @@ const contacts = menuContactRows(CONTACT_TODO);
     text-underline-offset: 4px;
   }
 
+  /* ---------- 桌面（768 以上）：design/screens/menu.html ----------
+     菜单当作一屏（motion.md「展开的菜单（桌面）」）：画布 1440×900，里面的数照稿子，
+     整块按「放得下」的比例缩放（--menu-scale，start-menu.ts 按这一层的大小算）、居中，白底铺满窗口，
+     永远不用滚。和动效模式下每一屏的画布（Screen.astro）一样以中心为原点缩放。
+     每屏有自己的圆点和菜单按钮，这一层的平时不显示；菜单开着时圆点和关闭的叉露出来，
+     落在画布的左下角（离左 40、离底 40）和右下角（离右 40、离底 32） */
+  @media (min-width: 768px) {
+    .phone-corners {
+      --menu-scale: 1;
+      --menu-rise: 12px;
+    }
+
+    .phone-dot,
+    .phone-keys,
+    .phone-menu-button,
+    .phone-corners :global(.sound-toggle),
+    .phone-corners :global(.pause-key) {
+      display: none;
+    }
+
+    /* 圆点、叉固定在窗口上，位置换算到画布：画布左边离窗口 (窗口宽 − 1440 × 比例) ÷ 2，上下同理 */
+    .phone-corners[data-menu-open] .phone-dot {
+      display: block;
+      left: calc(
+        (100% - 1440px * var(--menu-scale)) / 2 + 40px * var(--menu-scale)
+      );
+      bottom: calc(
+        (100% - 900px * var(--menu-scale)) / 2 + 40px * var(--menu-scale)
+      );
+      transform: scale(var(--menu-scale));
+      transform-origin: 0 100%;
+    }
+
+    .phone-corners[data-menu-open] .phone-menu-button {
+      display: flex;
+      right: calc(
+        (100% - 1440px * var(--menu-scale)) / 2 + 40px * var(--menu-scale)
+      );
+      bottom: calc(
+        (100% - 900px * var(--menu-scale)) / 2 + 32px * var(--menu-scale)
+      );
+      transform: scale(var(--menu-scale));
+      transform-origin: 100% 100%;
+    }
+
+    .menu-sheet {
+      overflow: hidden;
+    }
+
+    .menu-page {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1440px;
+      height: 900px;
+      min-height: 0;
+      margin: -450px 0 0 -720px;
+      transform: scale(var(--menu-scale));
+      transform-origin: 50% 50%;
+    }
+
+    /* 标志：和页头一样，离左 40、离顶 26 */
+    .menu-head {
+      left: var(--page-margin);
+      right: var(--page-margin);
+      top: var(--header-top);
+      height: auto;
+    }
+
+    .menu-logo {
+      font-size: var(--text-logo);
+    }
+
+    .menu-logo-dot {
+      width: 9px;
+      height: 9px;
+    }
+
+    /* 四行从离顶 112 开始，每行 104 高，编号一栏 96 宽 */
+    .menu-nav {
+      left: var(--page-margin);
+      right: var(--page-margin);
+      top: 112px;
+    }
+
+    .menu-link {
+      gap: 0;
+      min-height: 104px;
+    }
+
+    .menu-no {
+      width: 96px;
+      font-size: 15px;
+    }
+
+    .menu-label {
+      font-size: 52px;
+      line-height: 1.2;
+      font-weight: var(--weight-display);
+      letter-spacing: normal;
+    }
+
+    .menu-link[aria-current='page'] .menu-label {
+      text-decoration-thickness: 2px;
+      text-underline-offset: 12px;
+    }
+
+    .menu-arrow {
+      font-size: 32px;
+    }
+
+    /* 「预约沟通 →」：左对齐的短按钮，不拉满一行，在列表下面 40 */
+    .menu-cta {
+      margin-top: 40px;
+      display: inline-flex;
+      box-sizing: border-box;
+      min-height: 60px;
+      padding: 0 28px;
+      font-size: 19px;
+    }
+
+    /* 邮箱、微信、隐私说明排成一行，离底 76。【待填】没补齐之前只剩隐私说明，还在这一行的开头 */
+    .menu-foot {
+      position: absolute;
+      left: var(--page-margin);
+      bottom: 76px;
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      font-size: 14px;
+    }
+
+    .menu-contacts {
+      position: static;
+      flex-direction: row;
+      align-items: center;
+      gap: 40px;
+      font-size: inherit;
+    }
+
+    .menu-contact dt {
+      width: auto;
+    }
+
+    .menu-privacy {
+      position: static;
+      font-size: inherit;
+    }
+  }
+
+  /* 鼠标移到一行上：这一行的 ↗ 往右上挪 4px（150ms），字不变色（motion.md「展开的菜单（桌面）」） */
+  @media (min-width: 768px) and (hover: hover) {
+    .menu-arrow {
+      transition: transform 150ms ease;
+    }
+
+    .menu-link:hover .menu-arrow {
+      transform: translate(4px, -4px);
+    }
+  }
+
   /* 「减少动态效果」：没有过渡，直接出现、消失 */
   @media (prefers-reduced-motion: reduce) {
-    .menu-sheet {
+    .menu-sheet,
+    .menu-arrow {
       transition: none;
     }
 

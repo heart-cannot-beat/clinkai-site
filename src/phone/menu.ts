@@ -1,14 +1,18 @@
-// 展开的菜单（D-12，P-02）。画面在 design/screens-mobile/menu.html，规则照 design/motion.md「手机版 · 展开的菜单」：
-// - 点右下角的菜单按钮打开：整屏纸色盖住页面，页面不能滚；按钮原地变成关闭（叉），
+// 展开的菜单（D-12，P-02；桌面 D-12b，#108）。画面：手机 design/screens-mobile/menu.html，桌面 design/screens/menu.html；
+// 规则照 design/motion.md「手机版 · 展开的菜单」和「展开的菜单（桌面）」，桌面和手机是同一个菜单、同样的行为：
+// - 点右下角的菜单按钮打开：整屏白色盖住页面，页面不能滚；手机上按钮原地变成关闭（叉），
 //   名称换成「关闭菜单」，aria-expanded 跟着变。
-// - 打开：淡入 200ms，三行导航和下面的按钮依次往上 8px 淡入，每个隔 40ms；关闭：淡出 150ms。
+// - 打开：淡入 200ms，四行导航和下面的按钮依次往上淡入（手机 8px，桌面 12px），每个隔 40ms；关闭：淡出 150ms。
 //   「减少动态效果」下没有过渡（样式在 PhoneCorners.astro）。
 // - 是一个对话框（role="dialog"、aria-modal="true"、名称「菜单」）：打开后焦点到第一行，Tab 只在菜单里转，
 //   Esc 关闭，关闭后焦点回到菜单按钮。点任何一个链接就跳过去，菜单跟着关。
+// - 「首页」和标志都回首页首屏；在首页打开菜单时点它们，不重新载入页面：菜单关上、滚回首屏。
 //
 // 「按钮原地变成关闭」：菜单按钮和菜单内容放在同一个外层里，打开时外层才是对话框。
 // 这样关闭按钮就是同一个按钮、在对话框里面，读屏用户也能点到；页面别的部分加 inert，读屏和键盘都进不去。
-// 只在手机上（767 以下）有：窗口拉宽到 768 以上时菜单跟着关（桌面的菜单按钮这一单不接）。
+// 桌面上每一屏右下角有自己的菜单按钮（MenuButton.astro，带 data-menu-opener），在外层外面：
+// 点了一样打开；外层里的那个按钮这时在菜单画布的右下角露出来当关闭的叉（不追着刚才点的那个按钮），
+// 关上以后焦点回到点的那一个。窗口在手机和桌面两种排法之间换时，菜单跟着关。
 // 这个文件不直接碰全局的 window，方便测试。
 
 export interface MenuLabels {
@@ -25,7 +29,7 @@ export interface MenuParts {
   shell: HTMLElement;
   /** 整屏的那一层（里面是标志、导航、联系方式、隐私说明）。关着时 hidden */
   sheet: HTMLElement;
-  /** 菜单按钮 */
+  /** 外层里的菜单按钮：手机上一直在，桌面上菜单开着时当关闭 */
   button: HTMLButtonElement;
 }
 
@@ -37,7 +41,7 @@ export interface MediaLike {
 
 export interface MenuOptions {
   labels: MenuLabels;
-  /** 手机的排法（767 以下）。不命中时菜单关上 */
+  /** 手机的排法（767 以下）。在手机和桌面之间换了时菜单关上 */
   phone: MediaLike;
   /** 「减少动态效果」：命中时开关不等过渡 */
   reducedMotion: MediaLike;
@@ -49,7 +53,8 @@ export interface MenuOptions {
 
 export interface Menu {
   readonly isOpen: boolean;
-  open(): void;
+  /** from：点的是哪个按钮，关上以后焦点回到它（默认外层里的菜单按钮） */
+  open(options?: { from?: HTMLElement }): void;
   /** focus：关上以后焦点要不要回到菜单按钮（默认要） */
   close(options?: { focus?: boolean }): void;
 }
@@ -57,8 +62,29 @@ export interface Menu {
 /** 打开时记在外层上：样式靠它淡入，圆点旁边的暂停键、声音开关也靠它藏起来 */
 export const MENU_OPEN_ATTRIBUTE = 'data-menu-open';
 
+/** 页面上别的菜单按钮（桌面每屏右下角那个，MenuButton.astro） */
+export const MENU_OPENER_SELECTOR = '[data-menu-opener]';
+
 /** 淡出的时长（design/motion.md） */
 export const MENU_CLOSE_MS = 150;
+
+/** 首页的地址：在首页点指到它的链接（「首页」那一行、标志），菜单关上、滚回首屏，不重新载入 */
+export const MENU_HOME_PATH = '/';
+
+/** 桌面的菜单是一张 1440×900 的画布（design/screens/menu.html） */
+export const MENU_CANVAS = { width: 1440, height: 900 } as const;
+
+/** 桌面菜单画布的缩放比例记在外层上的这个变量里（PhoneCorners.astro 的样式读它） */
+export const MENU_SCALE_PROPERTY = '--menu-scale';
+
+/**
+ * 桌面菜单画布的缩放比例：照 design/motion.md「屏幕不是 16:10 时」，按「放得下」的比例，
+ * 「宽 ÷ 1440」和「高 ÷ 900」里小的那个。和动效模式下每一屏的画布（src/scenes/boot.ts）同一个算法，
+ * 所以菜单里的标志和叉正好落在底下那一屏的标志和菜单按钮上。
+ */
+export function menuScale(width: number, height: number): number {
+  return Math.min(width / MENU_CANVAS.width, height / MENU_CANVAS.height);
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -92,10 +118,16 @@ export function createMenu(parts: MenuParts, options: MenuOptions): Menu {
   // 打开时加上 inert 的那些元素，关上时只拿掉这些（原来就 inert 的不动）
   let madeInert: HTMLElement[] = [];
   let overflow = '';
+  // 关上以后焦点回到哪个按钮
+  let returnTo: HTMLElement = button;
 
   const show = () => {
-    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const expanded = open ? 'true' : 'false';
+    button.setAttribute('aria-expanded', expanded);
     button.setAttribute('aria-label', open ? labels.close : labels.open);
+    for (const opener of document.querySelectorAll(MENU_OPENER_SELECTOR)) {
+      opener.setAttribute('aria-expanded', expanded);
+    }
     if (open) {
       shell.setAttribute('role', 'dialog');
       shell.setAttribute('aria-modal', 'true');
@@ -133,10 +165,11 @@ export function createMenu(parts: MenuParts, options: MenuOptions): Menu {
     get isOpen() {
       return open;
     },
-    open() {
-      if (open || !options.phone.matches) return;
+    open({ from } = {}) {
+      if (open) return;
       open = true;
       turn += 1;
+      returnTo = from ?? button;
       sheet.hidden = false;
       // 先排一遍再加打开的标记，淡入的过渡才会从头走
       void sheet.offsetHeight;
@@ -154,7 +187,7 @@ export function createMenu(parts: MenuParts, options: MenuOptions): Menu {
       shell.removeAttribute(MENU_OPEN_ATTRIBUTE);
       show();
       unlockPage();
-      if (focus) button.focus();
+      if (focus) returnTo.focus();
       const hide = () => {
         if (mine === turn) sheet.hidden = true;
       };
@@ -168,6 +201,13 @@ export function createMenu(parts: MenuParts, options: MenuOptions): Menu {
   button.addEventListener('click', () => {
     if (open) menu.close();
     else menu.open();
+  });
+
+  // 桌面每屏右下角的菜单按钮：在页面上听，首页四屏的按钮（和以后加的）都管得到
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    const opener = target?.closest?.<HTMLElement>(MENU_OPENER_SELECTOR);
+    if (opener) menu.open({ from: opener });
   });
 
   shell.addEventListener('keydown', (event) => {
@@ -196,15 +236,28 @@ export function createMenu(parts: MenuParts, options: MenuOptions): Menu {
     }
   });
 
-  // 点任何一个链接就跳过去，菜单跟着关（不拦跳转）
+  // 点任何一个链接就跳过去，菜单跟着关（不拦跳转）。
+  // 只有一种例外：已经在首页时点「首页」或标志，不重新载入，菜单关上、滚回首屏
   sheet.addEventListener('click', (event) => {
     const target = event.target as Element | null;
-    if (target?.closest('a[href]')) menu.close({ focus: false });
+    const link = target?.closest<HTMLAnchorElement>('a[href]');
+    if (!link) return;
+    const view = document.defaultView;
+    const home =
+      link.getAttribute('href') === MENU_HOME_PATH &&
+      view?.location.pathname === MENU_HOME_PATH;
+    if (!home) {
+      menu.close({ focus: false });
+      return;
+    }
+    event.preventDefault();
+    menu.close({ focus: false });
+    view.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   });
 
-  // 窗口拉宽到桌面：菜单按钮不在了，菜单跟着关
+  // 窗口在手机和桌面之间换了排法：按钮换了一个、菜单的版式也换了，菜单跟着关
   options.phone.addEventListener?.('change', () => {
-    if (!options.phone.matches) menu.close({ focus: false });
+    menu.close({ focus: false });
   });
 
   return menu;

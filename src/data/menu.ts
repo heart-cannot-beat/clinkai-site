@@ -1,9 +1,10 @@
-// 展开的菜单（D-12，P-02）。文字照抄 design/copy.md「展开的菜单（12-02 加，手机稿）」，不要改写。
-// 画面：design/screens-mobile/menu.html。手机上页头只有标志和「预约沟通」，导航都在这里。
-// 三行导航的地址和页头是同一份（src/data/site.ts 的 NAV_ITEMS），这里只写菜单里的字。
-// 桌面的菜单按钮这一单先不接（桌面的菜单还没有稿子，design/README.md 第 36 条）。
+// 展开的菜单（D-12，P-02；桌面 D-12b，#108）。文字照抄 design/copy.md「展开的菜单」，不要改写。
+// 画面：手机 design/screens-mobile/menu.html，桌面 design/screens/menu.html。手机上页头只有标志和「预约沟通」，
+// 导航都在这里；桌面每屏右下角的菜单按钮打开的也是这个菜单。
+// 第一行「首页」（用户 12-04 定），下面三行导航的地址和页头是同一份（src/data/site.ts 的 NAV_ITEMS），
+// 这里只写菜单里的字。桌面页头的导航不加「首页」。
 import { CONTACT_TODO, DETAIL_LABELS } from './contact';
-import { CONTACT_CTA, NAV_ITEMS, type NavKey } from './site';
+import { CONTACT_CTA, HOME_HREF, NAV_ITEMS, type NavKey } from './site';
 
 /** 导航的无障碍名称 */
 export const MENU_NAV_LABEL = '主导航';
@@ -17,8 +18,11 @@ export const MENU_BUTTON_LABELS = {
   close: '关闭菜单',
 } as const;
 
+/** 菜单里的一行：首页，或页头导航里的一项 */
+export type MenuKey = 'home' | NavKey;
+
 export interface MenuRow {
-  readonly key: NavKey;
+  readonly key: MenuKey;
   /** 编号，如 01 */
   readonly no: string;
   /** 菜单里的字，不带后面的 ↗（↗ 是装饰，读屏不念） */
@@ -29,13 +33,15 @@ export interface MenuRow {
 /** 每一行后面的箭头，装饰 */
 export const MENU_ROW_ARROW = '↗';
 
-const ROWS: readonly { key: NavKey; no: string; label: string }[] = [
-  { key: 'services', no: '01', label: '增长服务' },
-  { key: 'products', no: '02', label: '我们的产品' },
-  { key: 'about', no: '03', label: '关于我们' },
+const ROWS: readonly { key: MenuKey; no: string; label: string }[] = [
+  { key: 'home', no: '01', label: '首页' },
+  { key: 'services', no: '02', label: '增长服务' },
+  { key: 'products', no: '03', label: '我们的产品' },
+  { key: 'about', no: '04', label: '关于我们' },
 ];
 
-function hrefOf(key: NavKey): string {
+function hrefOf(key: MenuKey): string {
+  if (key === 'home') return HOME_HREF;
   const item = NAV_ITEMS.find((nav) => nav.key === key);
   if (!item) throw new Error(`导航里没有「${key}」`);
   return item.href;

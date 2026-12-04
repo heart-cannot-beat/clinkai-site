@@ -1,9 +1,14 @@
-// 展开的菜单（D-12）：design/motion.md「手机版 · 展开的菜单」逐条对照。
+// 展开的菜单（D-12；桌面 D-12b，#108）：design/motion.md「手机版 · 展开的菜单」「展开的菜单（桌面）」逐条对照。
 // 用 happy-dom 搭一个和 PhoneCorners.astro 同样结构的页面；样式、过渡在浏览器里看（PR 里的截图和录屏）。
 import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { MENU_BUTTON_LABELS, MENU_DIALOG_LABEL } from '../data/menu';
-import { createMenu, MENU_OPEN_ATTRIBUTE, type MediaLike } from './menu';
+import {
+  createMenu,
+  MENU_OPEN_ATTRIBUTE,
+  menuScale,
+  type MediaLike,
+} from './menu';
 
 function fakeMedia(matches: boolean) {
   const listeners: (() => void)[] = [];
@@ -20,18 +25,26 @@ function fakeMedia(matches: boolean) {
   return media satisfies MediaLike;
 }
 
-function setup({ reducedMotion = false } = {}) {
-  const window = new Window();
+function setup({
+  reducedMotion = false,
+  url = 'https://clinkai.example/products/',
+} = {}) {
+  const window = new Window({ url });
   const document = window.document;
   document.body.innerHTML = `
-    <main><a href="/x" id="page-link">页面上的链接</a></main>
+    <main>
+      <a href="/x" id="page-link">页面上的链接</a>
+      <button type="button" id="opener" aria-expanded="false" data-menu-opener>菜单</button>
+      <button type="button" id="repeated" aria-hidden="true" tabindex="-1" aria-expanded="false" data-menu-opener><svg></svg></button>
+    </main>
     <div data-phone-corners>
       <div data-menu-sheet hidden>
         <a href="/" id="logo">CLINKAI</a>
         <nav>
-          <a href="/services/" id="first" data-menu-first>增长服务</a>
-          <a href="/products/" id="second">我们的产品</a>
-          <a href="/about/" id="third">关于我们</a>
+          <a href="/" id="first" data-menu-first>首页</a>
+          <a href="/services/" id="second">增长服务</a>
+          <a href="/products/" id="third">我们的产品</a>
+          <a href="/about/" id="fourth">关于我们</a>
           <a href="/contact/" id="cta">预约沟通</a>
         </nav>
         <a href="/privacy/" id="privacy">隐私说明</a>
@@ -239,7 +252,7 @@ describe('展开的菜单', () => {
     expect(page.active()).not.toBe('menu');
   });
 
-  it('窗口拉宽到 768 以上：菜单关上；桌面上点不开', () => {
+  it('窗口在手机和桌面两种排法之间换：菜单关上；换过去以后照样能打开', () => {
     const page = setup();
     page.menu.open();
 
@@ -249,6 +262,136 @@ describe('展开的菜单', () => {
     expect(page.main.hasAttribute('inert')).toBe(false);
 
     page.menu.open();
+    expect(page.menu.isOpen).toBe(true);
+
+    page.phone.set(true);
     expect(page.menu.isOpen).toBe(false);
+  });
+});
+
+describe('桌面：每屏右下角的菜单按钮（design/motion.md「展开的菜单（桌面）」）', () => {
+  const byId = (page: ReturnType<typeof setup>, id: string) =>
+    page.document.querySelector(`#${id}`) as unknown as HTMLElement;
+
+  it('点了打开同一个菜单：焦点到第一行，被点的按钮 aria-expanded 变成 true', () => {
+    const page = setup();
+    page.phone.set(false);
+
+    byId(page, 'opener').click();
+
+    expect(page.menu.isOpen).toBe(true);
+    expect(page.shell.getAttribute('role')).toBe('dialog');
+    expect(page.active()).toBe('first');
+    expect(byId(page, 'opener').getAttribute('aria-expanded')).toBe('true');
+    expect(byId(page, 'repeated').getAttribute('aria-expanded')).toBe('true');
+    // 被点的按钮在页面里，页面别的部分加了 inert：菜单开着时它点不到、Tab 也走不到
+    expect(page.main.hasAttribute('inert')).toBe(true);
+  });
+
+  it('Esc 关上：焦点回到刚才点的那个按钮，aria-expanded 变回 false', () => {
+    const page = setup();
+    page.phone.set(false);
+    byId(page, 'opener').click();
+
+    page.press('Escape');
+
+    expect(page.menu.isOpen).toBe(false);
+    expect(page.active()).toBe('opener');
+    expect(byId(page, 'opener').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('点关闭的叉（菜单自己的按钮）关上：焦点回到刚才点的那个按钮，不是叉', () => {
+    const page = setup();
+    page.phone.set(false);
+    byId(page, 'opener').click();
+    expect(page.button.getAttribute('aria-label')).toBe('关闭菜单');
+
+    page.button.click();
+
+    expect(page.menu.isOpen).toBe(false);
+    expect(page.active()).toBe('opener');
+  });
+
+  it('同一页里重复的那几个（对读屏隐藏、不进 Tab 顺序）鼠标照样点得开，关上以后焦点回到它', () => {
+    const page = setup();
+    page.phone.set(false);
+
+    byId(page, 'repeated').click();
+    expect(page.menu.isOpen).toBe(true);
+
+    page.press('Escape');
+    expect(page.active()).toBe('repeated');
+  });
+
+  it('Tab 只在菜单里转，叉是最后一个', () => {
+    const page = setup();
+    page.phone.set(false);
+    byId(page, 'opener').click();
+    (page.document.querySelector('#pause') as unknown as HTMLElement).hidden =
+      true;
+
+    page.button.focus();
+    page.press('Tab');
+    expect(page.active()).toBe('logo');
+    page.press('Tab', true);
+    expect(page.active()).toBe('menu');
+  });
+});
+
+describe('「首页」和标志（design/motion.md「手机版 · 展开的菜单」）', () => {
+  const click = (page: ReturnType<typeof setup>, id: string) => {
+    const link = page.document.querySelector(
+      `#${id}`,
+    ) as unknown as HTMLElement;
+    let prevented: boolean | null = null;
+    page.document.addEventListener('click', (event) => {
+      prevented = event.defaultPrevented;
+    });
+    link.click();
+    return prevented;
+  };
+
+  it.each(['first', 'logo'])(
+    '在首页点（%s）：不重新载入，菜单关上、滚回首屏',
+    (id) => {
+      const page = setup({ url: 'https://clinkai.example/' });
+      const scrollTo = vi.spyOn(page.window, 'scrollTo');
+      page.menu.open();
+
+      const prevented = click(page, id);
+
+      expect(prevented).toBe(true);
+      expect(page.menu.isOpen).toBe(false);
+      expect(scrollTo).toHaveBeenCalledWith({
+        top: 0,
+        left: 0,
+        behavior: 'instant',
+      });
+      expect(page.main.hasAttribute('inert')).toBe(false);
+    },
+  );
+
+  it('在别的页点：照常回首页（不拦跳转），菜单跟着关', () => {
+    const page = setup({ url: 'https://clinkai.example/products/' });
+    const scrollTo = vi.spyOn(page.window, 'scrollTo');
+    page.menu.open();
+
+    const prevented = click(page, 'first');
+
+    expect(prevented).toBe(false);
+    expect(page.menu.isOpen).toBe(false);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('桌面菜单的缩放比例：当作一屏，按「放得下」的比例（design/motion.md「屏幕不是 16:10 时」）', () => {
+  it.each([
+    [1440, 900, 1],
+    [1920, 1080, 1.2],
+    [1280, 1024, 1280 / 1440],
+    [1024, 768, 1024 / 1440],
+    [1440, 700, 700 / 900],
+  ])('%i×%i：%f', (width, height, scale) => {
+    expect(menuScale(width, height)).toBeCloseTo(scale, 10);
   });
 });
