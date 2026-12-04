@@ -18,11 +18,14 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DIST = path.join(ROOT, 'dist');
 const DESIGN = path.join(ROOT, 'design');
 
-// 站点的字体：BaseLayout 里引的就是这个包的 400.css
-const FONT_CSS = createRequire(import.meta.url).resolve(
-  '@fontsource/inter-tight/400.css',
+// 站点的字体：BaseLayout 里引的就是这个包的 400.css、500.css、600.css（设计稿向谷歌字体要 wght@400;500;600）
+const FONT_WEIGHTS = [400, 500, 600] as const;
+const FONT_CSS = FONT_WEIGHTS.map((weight) =>
+  createRequire(import.meta.url).resolve(
+    `@fontsource/inter-tight/${weight}.css`,
+  ),
 );
-const FONT_DIR = path.dirname(FONT_CSS);
+const FONT_DIR = path.dirname(FONT_CSS[0]!);
 /** 字体文件挂在设计稿的域名下，和设计稿同源 */
 const FONT_PREFIX = '/__inter-tight/';
 
@@ -44,7 +47,9 @@ export interface Traffic {
  * 设计稿另外要的 Noto Sans SC 不提供：站点不自托管中文字体，两边的中文都落到这台机器的系统字体。
  */
 async function designFontCss(): Promise<string> {
-  const css = await readFile(FONT_CSS, 'utf8');
+  const css = (
+    await Promise.all(FONT_CSS.map((file) => readFile(file, 'utf8')))
+  ).join('\n');
   return css.replaceAll(
     'url(./files/',
     `url(${DESIGN_ORIGIN}${FONT_PREFIX}files/`,

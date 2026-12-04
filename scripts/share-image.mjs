@@ -2,7 +2,8 @@
 //
 //   node scripts/share-image.mjs
 //
-// 图上只有标志：纸色底，正中是页头那个标志（CLINKAI 加一个墨色圆点）放大后的样子。
+// 图上只有标志：白底，正中是页头那个标志（CLINKAI 加一个电光蓝圆点，字重 600）放大后的样子
+// （design/copy.md「分享图和首页标题」，12-04 起白底、标志的点电光蓝）。
 // 颜色读 src/styles/tokens.css，字体用站点自托管的 Inter Tight，尺寸读 src/seo/site.ts。
 // 用本机的 Chrome 无界面截图，不在构建和 CI 里跑：生成的 PNG 提交进仓库。
 // Chrome 不在默认位置时用环境变量 CHROME_PATH 指过去（Chromium 系的浏览器都行）。
@@ -37,11 +38,11 @@ function token(name) {
 const font = pathToFileURL(
   join(
     root,
-    'node_modules/@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff2',
+    'node_modules/@fontsource/inter-tight/files/inter-tight-latin-600-normal.woff2',
   ),
 ).href;
 
-// 标志照页头的比例放大（src/components/SiteHeader.astro：字号 24px 时圆点 9px、间距 3px、字距 -0.01em）。
+// 标志照页头的比例放大（src/components/SiteHeader.astro：字号 24px 时圆点 9px、间距 3px、字距 -0.02em、字重 600）。
 // 132px 时整个标志宽约 550px：平台把图裁成正方形（取中间 630×630）时标志还是完整的。
 const SIZE = 132;
 const { width, height } = SHARE_IMAGE;
@@ -52,7 +53,7 @@ const html = `<!doctype html>
 <style>
 @font-face {
   font-family: 'Inter Tight';
-  font-weight: 400;
+  font-weight: 600;
   src: url('${font}') format('woff2');
 }
 html, body { margin: 0; }
@@ -70,16 +71,16 @@ body {
   align-items: baseline;
   gap: ${(SIZE * 3) / 24}px;
   font-family: 'Inter Tight';
-  font-weight: 400;
+  font-weight: 600;
   font-size: ${SIZE}px;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .dot {
   width: ${(SIZE * 9) / 24}px;
   height: ${(SIZE * 9) / 24}px;
   border-radius: 50%;
-  background: ${token('--ink')};
+  background: ${token('--accent')};
 }
 </style>
 <div class="logo"><span>${LOGO_TEXT}</span><span class="dot"></span></div>

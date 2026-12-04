@@ -1,0 +1,32 @@
+{
+  "desktopFontsLoaded": [
+    "Inter Tight 400",
+    "Inter Tight 500",
+    "Inter Tight 600"
+  ],
+  "endingCtaFocus": {
+    "background": "rgb(42, 42, 255)",
+    "color": "rgb(255, 255, 255)",
+    "outline": "solid 2px rgb(42, 42, 255)",
+    "radius": "8px"
+  },
+  "submitFocus": {
+    "background": "rgb(42, 42, 255)",
+    "color": "rgb(255, 255, 255)",
+    "outline": "solid 2px rgb(42, 42, 255)",
+    "radius": "8px"
+  },
+  "phoneMenuCta": {
+    "background": "rgb(42, 42, 255)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px"
+  },
+  "motion": {
+    "heroScreenBackground": "rgb(255, 255, 255)",
+    "heroCanvasBackground": "none",
+    "soundToggleColor": "rgb(42, 42, 255)",
+    "slabBackground": "rgb(244, 242, 238)",
+    "heroWordWeight": "600"
+  },
+  "externalRequests": []
+}

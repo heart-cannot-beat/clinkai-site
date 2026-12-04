@@ -25,20 +25,22 @@ import TextPage from '../layouts/TextPage.astro';
 </TextPage>
 
 <style>
-  /* 实心按钮，和首页结尾屏的「预约沟通」是同一个样子 */
+  /* 实心黑底白字、8px 圆角。电光蓝只留给三个「最后一步」的按钮（design/README.md「配色和字重」第 3 条），
+     这个按钮照旧是墨色 */
   .home-link {
     display: inline-flex;
     gap: 8px;
     align-items: center;
     margin-top: 40px;
     padding: 16px 28px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
     background: var(--ink);
     color: var(--paper);
     font-size: var(--text-button);
+    font-weight: var(--weight-medium);
   }
 
-  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色底（Issue #49） */
+  /* 焦点框不跟白字走，用墨色；外移的缝露出白底（Issue #49） */
   .home-link:focus-visible {
     outline-color: var(--ink);
   }

@@ -124,8 +124,9 @@ const productsHref =
     top: 176px;
     font-family: var(--font-latin);
     font-size: var(--display-ending);
+    font-weight: var(--weight-display);
     line-height: 0.84;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.062em;
     white-space: nowrap;
   }
 
@@ -136,7 +137,7 @@ const productsHref =
     align-items: baseline;
   }
 
-  /* 句号：一个墨色的圆，下面一小片影子 */
+  /* 句号：一个电光蓝的圆，下面一小片影子 */
   .period {
     position: relative;
     width: 186px;
@@ -148,7 +149,7 @@ const productsHref =
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--dot);
   }
 
   .period-shadow {
@@ -158,8 +159,8 @@ const productsHref =
     bottom: -40px;
     height: 24px;
     border-radius: 50%;
-    background: rgba(28, 28, 27, 0.16);
-    filter: blur(12px);
+    background: rgba(11, 11, 15, 0.14);
+    filter: blur(5px);
   }
 
   .footer {
@@ -182,7 +183,7 @@ const productsHref =
     margin: 0;
     font-size: var(--text-card-title);
     line-height: 1.2;
-    font-weight: var(--weight);
+    font-weight: var(--weight-medium);
     letter-spacing: -0.01em;
   }
 
@@ -205,7 +206,7 @@ const productsHref =
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--dot);
   }
 
   .actions {
@@ -217,24 +218,28 @@ const productsHref =
     display: flex;
     gap: 8px;
     align-items: center;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
     font-size: var(--text-button);
+    font-weight: var(--weight-medium);
   }
 
+  /* 次按钮：和页头描边的「预约沟通」同一种（README「配色和字重」第 9 条） */
   .outline {
     padding: 16px 26px;
-    border: 1px solid var(--ink);
+    border: 1px solid var(--outline-button);
+    background: var(--paper);
   }
 
+  /* 三个「最后一步」的按钮之一：实心电光蓝、白字 */
   .solid {
     padding: 16px 28px;
-    background: var(--ink);
+    background: var(--accent);
     color: var(--paper);
   }
 
-  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色底（Issue #49） */
+  /* 焦点框不跟白字走，换成电光蓝；外移的缝露出白底，成了「蓝框、白缝、蓝按钮」（Issue #49 的做法） */
   .solid:focus-visible {
-    outline-color: var(--ink);
+    outline-color: var(--accent);
   }
 
   /* 动效模式下 GSAP 还没下载完、场景还没建好的那一小会儿：进度 0 时两行大字、句号和下面三样
@@ -278,8 +283,9 @@ const productsHref =
     top: calc(248px - 104px * var(--short-u) + var(--dy));
     font-family: var(--font-latin);
     font-size: min(var(--m-display-ending), calc(100vw * 90 / 390));
+    font-weight: var(--weight-display);
     line-height: 0.84;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.062em;
     white-space: nowrap;
   }
 
@@ -301,7 +307,7 @@ const productsHref =
     bottom: -13px;
     height: 8px;
     border-radius: 50%;
-    background: rgba(28, 28, 27, 0.16);
+    background: rgba(11, 11, 15, 0.16);
     filter: blur(5px);
   }
 
@@ -329,7 +335,7 @@ const productsHref =
     margin: 0;
     font-size: var(--m-text-intro);
     line-height: 1.25;
-    font-weight: var(--weight);
+    font-weight: var(--weight-medium);
     letter-spacing: -0.01em;
   }
 
@@ -356,7 +362,7 @@ const productsHref =
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--dot);
   }
 
   .p-actions {
@@ -376,21 +382,23 @@ const productsHref =
     gap: 8px;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
     font-size: var(--m-text-body);
+    font-weight: var(--weight-medium);
   }
 
   .p-outline {
-    border: 1px solid var(--ink);
+    border: 1px solid var(--outline-button);
+    background: var(--paper);
   }
 
   .p-solid {
-    background: var(--ink);
+    background: var(--accent);
     color: var(--paper);
   }
 
-  /* 墨色实心、纸色字：焦点框换成墨色（Issue #49） */
+  /* 电光蓝实心、白字：焦点框换成电光蓝（Issue #49 的做法） */
   .p-solid:focus-visible {
-    outline-color: var(--ink);
+    outline-color: var(--accent);
   }
 </style>

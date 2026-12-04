@@ -129,7 +129,8 @@ const firstWinner = renewingWall.winners[0]!;
     pointer-events: none;
   }
 
-  /* 「胜出」：赢的那张右上角的小标签。浅色底的赢家用墨色底（.ink） */
+  /* 「胜出」：赢的那张右上角的小标签。浅色底的赢家用墨色底（.ink）。
+     标签是示例广告的一部分，不跟站点换色，还是 A+ 之前的墨色（--art-ink） */
   .badge {
     position: absolute;
     z-index: var(--z-type);
@@ -139,7 +140,7 @@ const firstWinner = renewingWall.winners[0]!;
     padding: 6px 13px;
     border-radius: var(--radius-pill);
     background: var(--sample-card-cream);
-    color: var(--ink);
+    color: var(--art-ink);
     font-size: var(--text-small);
     line-height: 1.5;
     white-space: nowrap;
@@ -163,7 +164,7 @@ const firstWinner = renewingWall.winners[0]!;
   }
 
   .live-badge.ink {
-    background: var(--ink);
+    background: var(--art-ink);
     color: var(--sample-card-cream);
   }
 </style>

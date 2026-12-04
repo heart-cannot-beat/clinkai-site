@@ -1,5 +1,6 @@
 ---
-// 提交按钮：深色实心胶囊。文字放进 slot，照抄 design/copy.md（「提交，预约沟通 →」）。
+// 提交按钮：三个「最后一步」的按钮之一，实心电光蓝、白字、8px 圆角（design/README.md「配色和字重」第 3 条）。
+// 文字放进 slot，照抄 design/copy.md（「提交，预约沟通 →」）。
 interface Props {
   disabled?: boolean;
 }
@@ -16,12 +17,13 @@ const { disabled } = Astro.props;
     align-self: flex-start;
     min-height: 50px;
     padding: 0 30px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
     border: none;
-    background: var(--ink);
+    background: var(--accent);
     color: var(--paper);
     font: inherit;
     font-size: var(--text-button);
+    font-weight: var(--weight-medium);
     cursor: pointer;
   }
 
@@ -31,9 +33,9 @@ const { disabled } = Astro.props;
     cursor: default;
   }
 
-  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色底（Issue #49） */
+  /* 焦点框不跟白字走，换成电光蓝；外移的缝露出白底，成了「蓝框、白缝、蓝按钮」（Issue #49 的做法） */
   .submit-button:focus-visible {
-    outline-color: var(--ink);
+    outline-color: var(--accent);
   }
 
   /* 手机（P-02）：占满一行，52 高 */

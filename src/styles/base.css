@@ -17,9 +17,15 @@ a {
   text-decoration: none;
 }
 
+/* 圆点和句号（标志的点、标题后的大句号、左下角圆点、小节标签和列表前的小点）的颜色：
+   浅色屏电光蓝，深色屏白色（design/README.md「配色和字重」第 2 条）。深色屏在 Screen.astro 里换成 --paper */
+:root {
+  --dot: var(--accent);
+}
+
 /* 设计稿是静态帧，没有画键盘焦点。为了能用键盘操作，补一个跟随文字颜色的焦点框。
-   墨色实心、纸色文字的按钮上，框会是纸色、落在纸色底上看不见：这类按钮在自己的样式里
-   把框换成墨色，靠外移的缝露出底色（Issue #49，tests/focus-ring.test.ts 会检查）。 */
+   实心按钮配白字（墨色底或电光蓝底）时，框会是白色、落在白底上看不见：这类按钮在自己的样式里
+   把框换成和按钮一样的颜色，靠外移的缝露出底色（Issue #49，tests/focus-ring.test.ts 会检查）。 */
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;

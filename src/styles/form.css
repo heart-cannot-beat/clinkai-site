@@ -16,7 +16,7 @@
   min-height: 46px;
   padding: 0 14px;
   border-radius: var(--radius-field);
-  border: 1px solid rgba(28, 28, 27, 0.3);
+  border: 1px solid var(--field-border);
   background: var(--paper-light);
   font: inherit;
   font-size: var(--text-button);
@@ -29,7 +29,7 @@ textarea.field-control {
 }
 
 /* ---------- 出错状态 ----------
-   design/copy.md「表单的规则」：不加新颜色。出错的字段描边从三成墨色换成实色墨色，
+   design/copy.md「表单的规则」：不加新颜色。出错的字段描边从四成五的墨色（--field-border）换成实色墨色，
    下面一行小字（导航字号）。 */
 [data-invalid] > .field-control {
   border-color: var(--ink);

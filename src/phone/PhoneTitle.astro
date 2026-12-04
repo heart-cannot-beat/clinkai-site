@@ -42,8 +42,8 @@ const last = lines[lines.length - 1] ?? '';
     font-family: var(--font-latin);
     font-size: min(var(--m-display-page), calc(100vw * 88 / 390));
     line-height: 0.9;
-    font-weight: var(--weight);
-    letter-spacing: -0.04em;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.052em;
     white-space: nowrap;
   }
 
@@ -65,7 +65,7 @@ const last = lines[lines.length - 1] ?? '';
     height: calc(1em * 51 / 88);
     margin-left: calc(1em * 6 / 88);
     border-radius: 50%;
-    background: currentColor;
+    background: var(--dot);
     letter-spacing: 0;
   }
 </style>

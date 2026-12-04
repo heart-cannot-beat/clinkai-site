@@ -80,18 +80,21 @@ const tabindex = decorative ? -1 : undefined;
     display: flex;
     align-items: baseline;
     gap: 3px;
-    letter-spacing: -0.01em;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.02em;
   }
 
+  /* 标志的点：浅色屏电光蓝，深色屏白色（README「配色和字重」第 2 条） */
   .logo-dot {
     border-radius: 50%;
-    background: currentColor;
+    background: var(--accent);
   }
 
   .nav {
     display: flex;
     align-items: center;
     font-size: var(--text-nav);
+    font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
   }
 
@@ -104,7 +107,7 @@ const tabindex = decorative ? -1 : undefined;
     display: flex;
     gap: 8px;
     align-items: center;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
   }
 
   /* ---------- 普通 ---------- */
@@ -136,16 +139,20 @@ const tabindex = decorative ? -1 : undefined;
     color: var(--ink);
   }
 
-  /* 深色底（04 屏）：文字纸色，按钮描边是纸色的 40% */
+  /* 深色底（04 屏）：文字、标志的点白色，按钮描边是白色的 40% */
   .plain.paper {
     color: var(--paper);
   }
 
-  .plain.paper .cta {
-    border-color: rgba(230, 228, 223, 0.4);
+  .plain.paper .logo-dot {
+    background: currentColor;
   }
 
-  /* ---------- 浅色胶囊 ---------- */
+  .plain.paper .cta {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+
+  /* ---------- 白色块（12-04 之前是浅色胶囊，类名照旧叫 pill） ---------- */
   .pill {
     left: 20px;
     right: 20px;
@@ -157,7 +164,7 @@ const tabindex = decorative ? -1 : undefined;
     padding: 8px 16px;
     font-size: 22px;
     background: var(--paper);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
   }
 
   .pill .logo-dot {
@@ -169,7 +176,7 @@ const tabindex = decorative ? -1 : undefined;
     gap: 24px;
     padding: 6px 6px 6px 22px;
     background: var(--paper);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-button);
   }
 
   .pill .cta {
@@ -178,15 +185,15 @@ const tabindex = decorative ? -1 : undefined;
     color: var(--paper);
   }
 
-  /* 焦点框不跟纸色文字走，用墨色；外移的缝露出纸色胶囊底（Issue #49）。
-     胶囊右边留 6px，框外沿 5px，放得下 */
+  /* 焦点框不跟白字走，用墨色；外移的缝露出白色块的底（Issue #49）。
+     白色块右边留 6px，框外沿 5px，放得下 */
   .pill .cta:focus-visible {
     outline-color: var(--ink);
   }
 
   /* ---------- 手机（767 以下，P-02，design/screens-mobile/） ----------
      页头只有标志和「预约沟通」，导航只在展开的菜单里（README「手机上的通用规则」第 2 条）。
-     离顶 14、高 44，左右边距 20；跟着页面滚走。版本墙那一屏照旧是浅色胶囊，离边 12 */
+     离顶 14、高 44，左右边距 20；跟着页面滚走。版本墙那一屏照旧是白色块，离边 12 */
   @media (max-width: 767px) {
     .nav-link {
       display: none;
@@ -220,8 +227,9 @@ const tabindex = decorative ? -1 : undefined;
       top: 12px;
     }
 
-    /* 胶囊里的标志：一行字放在 44 高的胶囊正中，字和点照旧按基线对齐
-       （稿子是外面一层居中、里面一层按基线对齐；这里用一个换行的 flex 容器做同样的事） */
+    /* 白色块里的标志：一行字放在 44 高的白色块正中，字和点照旧按基线对齐
+       （稿子是外面一层居中、里面一层按基线对齐；这里用一个换行的 flex 容器做同样的事）。
+       字距照手机稿是 -0.01em，和别处的标志（-0.02em）不一样 */
     .pill .logo {
       box-sizing: border-box;
       min-height: var(--tap-min);
@@ -229,6 +237,7 @@ const tabindex = decorative ? -1 : undefined;
       flex-wrap: wrap;
       align-content: center;
       font-size: 19px;
+      letter-spacing: -0.01em;
     }
 
     .pill .logo-dot {
@@ -244,6 +253,7 @@ const tabindex = decorative ? -1 : undefined;
       box-sizing: border-box;
       min-height: 36px;
       padding: 0 14px;
+      border-radius: var(--radius-button-inner);
     }
   }
 </style>

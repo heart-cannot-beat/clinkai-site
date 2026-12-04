@@ -1,10 +1,12 @@
 import baseCss from '../src/styles/base.css?raw';
 import { describe, expect, it } from 'vitest';
 
-// 全站的键盘焦点框（src/styles/base.css）跟着文字颜色走。墨色实心、纸色文字的按钮上，框就是纸色，
-// 画在按钮外面、落在纸色底上，等于看不见（Issue #49）。这类按钮要在自己的样式里把框换成墨色：
-// 外移的那一圈缝露出纸色底，成了「墨色框、纸色缝、墨色按钮」。
-// 这里按规则找：凡是背景墨色、文字纸色的样式，同一个文件里都要有对应的 :focus-visible 把框换成墨色。
+// 全站的键盘焦点框（src/styles/base.css）跟着文字颜色走。实心按钮配白字（--paper）时，框就是白的，
+// 画在按钮外面、落在白底上，等于看不见（Issue #49）。这类按钮要在自己的样式里把框换成按钮的底色：
+// 外移的那一圈缝露出白底，成了「墨色框、白缝、墨色按钮」或「蓝框、白缝、蓝按钮」。
+// 12-04（A+，#105）起实心按钮有两种底色：墨色（版本墙页头、404），电光蓝（三个「最后一步」的按钮）。
+// 这里按规则找：凡是背景墨色或电光蓝、文字白色的样式，同一个文件里都要有对应的 :focus-visible，
+// 把框换成和背景一样的颜色。
 
 const sources = import.meta.glob<string>('../src/**/*.{astro,css}', {
   query: '?raw',
@@ -46,7 +48,10 @@ function declares(body: string, property: string, value: string): boolean {
   ).test(body);
 }
 
-/** 背景墨色、文字纸色，但不是按钮的：不用管焦点框 */
+/** 实心按钮能用的底色：框要换成同一个颜色 */
+const FILLS = ['var(--ink)', 'var(--accent)'] as const;
+
+/** 背景墨色、文字白色，但不是按钮的：不用管焦点框 */
 const NOT_BUTTONS = new Map([
   [
     '../src/pages/parts.astro .dark',
@@ -58,46 +63,63 @@ const rules = Object.entries(sources).flatMap(([file, source]) =>
   rulesOf(file, source),
 );
 
-const inkFilled = rules.filter(
-  (rule) =>
-    (declares(rule.body, 'background', 'var(--ink)') ||
-      declares(rule.body, 'background-color', 'var(--ink)')) &&
-    declares(rule.body, 'color', 'var(--paper)') &&
-    !NOT_BUTTONS.has(`${rule.file} ${rule.selector}`),
-);
+/** 这条规则的实心底色（墨色或电光蓝）；不是实心白字的返回 undefined */
+function fillOf(rule: Rule): (typeof FILLS)[number] | undefined {
+  if (!declares(rule.body, 'color', 'var(--paper)')) return undefined;
+  if (NOT_BUTTONS.has(`${rule.file} ${rule.selector}`)) return undefined;
+  return FILLS.find(
+    (fill) =>
+      declares(rule.body, 'background', fill) ||
+      declares(rule.body, 'background-color', fill),
+  );
+}
 
-describe('墨色实心按钮的焦点框', () => {
-  it('找得到现在的四个墨色实心按钮（防止读错文件导致空比空）', () => {
-    expect(inkFilled.map((rule) => `${rule.file} ${rule.selector}`)).toEqual(
+const filled = rules.flatMap((rule) => {
+  const fill = fillOf(rule);
+  return fill ? [{ rule, fill }] : [];
+});
+
+describe('实心白字按钮的焦点框', () => {
+  it('找得到现在的实心按钮（防止读错文件导致空比空）', () => {
+    expect(
+      filled.map(({ rule, fill }) => `${rule.file} ${rule.selector} ${fill}`),
+    ).toEqual(
       expect.arrayContaining([
-        '../src/home/EndingScreen.astro .solid',
-        '../src/components/form/SubmitButton.astro .submit-button',
-        '../src/pages/404.astro .home-link',
-        '../src/components/SiteHeader.astro .pill .cta',
+        // 三个「最后一步」的按钮：电光蓝（结尾在桌面、手机各一个）
+        '../src/home/EndingScreen.astro .solid var(--accent)',
+        '../src/home/EndingScreen.astro .p-solid var(--accent)',
+        '../src/phone/PhoneCorners.astro .menu-cta var(--accent)',
+        '../src/components/form/SubmitButton.astro .submit-button var(--accent)',
+        // 墨色的
+        '../src/pages/404.astro .home-link var(--ink)',
+        '../src/components/SiteHeader.astro .pill .cta var(--ink)',
       ]),
     );
   });
 
-  it.each(inkFilled.map((rule) => [`${rule.file} ${rule.selector}`, rule]))(
-    '%s 聚焦时框是墨色',
-    (_name, rule) => {
-      const focusRule = rules.find(
-        (other) =>
-          other.file === rule.file &&
-          other.selector
-            .split(',')
-            .map((part) => part.trim())
-            .includes(`${rule.selector}:focus-visible`) &&
-          declares(other.body, 'outline-color', 'var(--ink)'),
-      );
-      expect(
-        focusRule,
-        `${rule.file} 里缺「${rule.selector}:focus-visible { outline-color: var(--ink); }」`,
-      ).toBeDefined();
-    },
-  );
+  it.each(
+    filled.map(({ rule, fill }) => [
+      `${rule.file} ${rule.selector}`,
+      rule,
+      fill,
+    ]),
+  )('%s 聚焦时框和按钮同色', (_name, rule, fill) => {
+    const focusRule = rules.find(
+      (other) =>
+        other.file === rule.file &&
+        other.selector
+          .split(',')
+          .map((part) => part.trim())
+          .includes(`${rule.selector}:focus-visible`) &&
+        declares(other.body, 'outline-color', fill),
+    );
+    expect(
+      focusRule,
+      `${rule.file} 里缺「${rule.selector}:focus-visible { outline-color: ${fill}; }」`,
+    ).toBeDefined();
+  });
 
-  it('全站焦点框外移留缝：墨色框和墨色按钮之间要露出底色', () => {
+  it('全站焦点框外移留缝：实心按钮和同色的框之间要露出底色', () => {
     const global = rulesOf('base.css', baseCss).find(
       (rule) => rule.selector === ':focus-visible',
     );
