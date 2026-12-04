@@ -503,12 +503,13 @@ const contacts = menuContactRows(CONTACT_TODO);
       transform-origin: 50% 50%;
     }
 
-    /* 标志：和页头一样，离左 40、离顶 26 */
+    /* 页头那一行和每屏的页头是同一行：离左 40、离顶 26、高 40（每屏由「预约沟通」按钮撑开），
+       标志在行里垂直居中（离顶 31.5），打开菜单时标志不跳（design/motion.md「展开的菜单（桌面）」，#110） */
     .menu-head {
       left: var(--page-margin);
       right: var(--page-margin);
       top: var(--header-top);
-      height: auto;
+      height: 40px;
     }
 
     .menu-logo {

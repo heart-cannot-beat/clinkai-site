@@ -1,0 +1,161 @@
+{
+  "checks": {
+    "1440x900": {
+      "mode": "motion",
+      "scale": "1",
+      "screenLogo": {
+        "x": 40,
+        "y": 31.5,
+        "h": 29
+      },
+      "menuLogo": {
+        "x": 40,
+        "y": 31.5,
+        "h": 29
+      },
+      "menuHead": {
+        "y": 26,
+        "h": 40
+      },
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "closeVsScreenMenuButton": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "sheetScrolls": false
+    },
+    "1920x1080": {
+      "mode": "motion",
+      "scale": "1.2",
+      "screenLogo": {
+        "x": 144,
+        "y": 37.8,
+        "h": 34.8
+      },
+      "menuLogo": {
+        "x": 144,
+        "y": 37.8,
+        "h": 34.8
+      },
+      "menuHead": {
+        "y": 31.2,
+        "h": 48
+      },
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "closeVsScreenMenuButton": {
+        "dx": 0,
+        "dy": 0.01,
+        "dw": 0,
+        "dh": 0
+      },
+      "sheetScrolls": false
+    },
+    "1280x1024": {
+      "mode": "motion",
+      "scale": "0.8888888888888888",
+      "screenLogo": {
+        "x": 35.56,
+        "y": 140,
+        "h": 25.78
+      },
+      "menuLogo": {
+        "x": 35.56,
+        "y": 140,
+        "h": 25.78
+      },
+      "menuHead": {
+        "y": 135.11,
+        "h": 35.56
+      },
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "closeVsScreenMenuButton": {
+        "dx": 0.01,
+        "dy": 0.01,
+        "dw": 0,
+        "dh": 0
+      },
+      "sheetScrolls": false
+    },
+    "1024x768": {
+      "mode": "motion",
+      "scale": "0.7111111111111111",
+      "screenLogo": {
+        "x": 28.44,
+        "y": 86.4,
+        "h": 20.62
+      },
+      "menuLogo": {
+        "x": 28.44,
+        "y": 86.4,
+        "h": 20.62
+      },
+      "menuHead": {
+        "y": 82.49,
+        "h": 28.44
+      },
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "closeVsScreenMenuButton": {
+        "dx": 0.01,
+        "dy": 0.01,
+        "dw": 0,
+        "dh": 0
+      },
+      "sheetScrolls": false
+    },
+    "1440x900 减少动态效果": {
+      "mode": "static",
+      "scale": "1",
+      "screenLogo": {
+        "x": 40,
+        "y": 31.5,
+        "h": 29
+      },
+      "menuLogo": {
+        "x": 40,
+        "y": 31.5,
+        "h": 29
+      },
+      "menuHead": {
+        "y": 26,
+        "h": 40
+      },
+      "menuLogoVsScreenLogo": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "closeVsScreenMenuButton": {
+        "dx": 0,
+        "dy": 0,
+        "dw": 0,
+        "dh": 0
+      },
+      "sheetScrolls": false
+    }
+  },
+  "externalRequests": [],
+  "problems": []
+}
