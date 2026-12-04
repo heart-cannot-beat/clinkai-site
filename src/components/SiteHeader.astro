@@ -6,6 +6,7 @@
 // 位置照设计稿：贴着所在画面（最近的 position: relative 祖先）的顶部。
 // 首页静态版每一屏的画面里都有页头：只有第一屏的是真页头，其余几屏的加 decorative，
 // 对读屏软件隐藏、不进键盘的 Tab 顺序（鼠标照样能点），免得同一组导航被念七遍。
+// 首屏（01）的「预约沟通」是实心电光蓝（accentCta，W-07，#112）；别的屏、子页面照旧描边。
 import {
   CONTACT_CTA,
   HOME_HREF,
@@ -23,6 +24,8 @@ interface Props {
   current?: NavKey | 'contact';
   /** 同一页里重复出现的页头：对读屏软件隐藏，不进 Tab 顺序 */
   decorative?: boolean;
+  /** 只对浅色屏的 plain 有效：「预约沟通」用实心电光蓝、白字（只有首屏用，design/README「配色和字重」第 3 条） */
+  accentCta?: boolean;
 }
 
 const {
@@ -30,6 +33,7 @@ const {
   tone = 'ink',
   current,
   decorative = false,
+  accentCta = false,
 } = Astro.props;
 const pageCurrent = (key: string) => (current === key ? 'page' : undefined);
 const tabindex = decorative ? -1 : undefined;
@@ -56,7 +60,10 @@ const tabindex = decorative ? -1 : undefined;
       </a>
     ))}
     <a
-      class="cta"
+      class:list={[
+        'cta',
+        accentCta && variant === 'plain' && tone === 'ink' && 'accent',
+      ]}
       href={CONTACT_CTA.href}
       aria-current={pageCurrent('contact')}
       tabindex={tabindex}
@@ -137,6 +144,18 @@ const tabindex = decorative ? -1 : undefined;
 
   .plain.ink {
     color: var(--ink);
+  }
+
+  /* 首屏的「预约沟通」：实心电光蓝、白字，边框同色，尺寸和位置不变（W-07，#112） */
+  .plain .cta.accent {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  /* 焦点框不跟白字走，换成电光蓝；外移的缝露出白底，成了「蓝框、白缝、蓝按钮」（Issue #49 的做法） */
+  .plain .cta.accent:focus-visible {
+    outline-color: var(--accent);
   }
 
   /* 深色底（04 屏）：文字、标志的点白色，按钮描边是白色的 40% */
