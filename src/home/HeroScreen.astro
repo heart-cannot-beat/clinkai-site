@@ -8,7 +8,7 @@
 //
 // 手机（767 以下，P-02）：design/screens-mobile/01-hero.html。和桌面是同一份东西换个摆法（不另写一份，
 // 三张首屏图只下载一次）：影子和整摞包在 .stack-frame 里，整体缩到 0.6 倍放在正中；三行大字 64px，第三行靠左；
-// 图例是板下面两行三列；「做你的海外市场部。」在图例下面。
+// 图例是板下面两行三列；「做你的海外市场部」在图例下面。
 // 屏高 664 到 844 之间照 844、664（01-hero-664.html）两帧过渡（P-02b）；比 664 矮时页头以下、角落部件以上
 // 那一块照 664 那一帧排再整块缩小；比 844 高时离顶的不动，靠底的跟着底边走，中间的按 844 时的比例摆。
 import ScreenCorners from '../components/ScreenCorners.astro';
@@ -142,7 +142,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
       </span>
     </h1>
     <p class="intro" data-phone="both" data-hero-intro>
-      做你的海外市场部。
+      做你的海外市场部
     </p>
 
     <ScreenCorners scroll />
@@ -550,7 +550,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
       padding: 0;
     }
 
-    /* 「做你的海外市场部。」（动效版里也是这一层的说明）：离顶 720 [540]。比 664 矮时绕自己的左上角缩小 */
+    /* 「做你的海外市场部」（动效版里也是这一层的说明）：离顶 720 [540]。比 664 矮时绕自己的左上角缩小 */
     .intro {
       left: calc(50% + (var(--m-page-margin) - 50%) * var(--short-k));
       top: calc(
@@ -646,7 +646,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
   }
 
   /* 手机上的动效（P-02，design/motion.md「手机版 · 01 首屏」）：
-     当前那一层那一格名字后面的横线 12px；这一层的说明不在图例里，顶替「做你的海外市场部。」那一行（hero-stage.ts）；
+     当前那一层那一格名字后面的横线 12px；这一层的说明不在图例里，顶替「做你的海外市场部」那一行（hero-stage.ts）；
      计数出现在 SCROLL ↓ 的位置，SCROLL ↓ 先藏起来，合成以后换回来 */
   @media (max-width: 767px) {
     .legend li[data-state='on'] .legend-row::after {
@@ -1001,7 +1001,7 @@ const RESULT_TREND = '0,62 40,54 80,58 120,36 160,40 200,18 248,6';
     }
   }
 
-  /* 手机上这一层的说明不在图例里（顶替「做你的海外市场部。」那一行，hero-stage.ts）。
+  /* 手机上这一层的说明不在图例里（顶替「做你的海外市场部」那一行，hero-stage.ts）。
      放在最后：盖过上面「当前这一层显示说明」那一条 */
   @media (max-width: 767px) {
     .legend li[data-state='on'] .legend-note {

@@ -150,11 +150,13 @@ describe('标题和描述的文案', () => {
   }
 
   it('首页：标题是 ClinkAI，描述照抄 copy.md 首屏的中文说明', () => {
-    // 首屏的条目里只有这一句是中文整句（别的是编号、层名和英文大字）
-    const lines = copyItems('## 01 首屏').filter((item) => item.endsWith('。'));
+    // 中文说明紧跟在三行英文大字（ONE TEAM. / EVERY / LAYER.）后面；12-04 用户定不带句号
+    const items = copyItems('## 01 首屏');
+    expect(items).toContain('LAYER.');
+    const subtitle = items[items.indexOf('LAYER.') + 1]!;
 
-    expect(lines).toHaveLength(1);
-    expect(DEFAULT_DESCRIPTION).toBe(lines[0]);
+    expect(subtitle).toBe('做你的海外市场部');
+    expect(DEFAULT_DESCRIPTION).toBe(subtitle);
     expect(get('index.html').title).toBe('ClinkAI');
     expect(get('index.html').meta.description).toBe(DEFAULT_DESCRIPTION);
   });
