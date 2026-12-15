@@ -92,6 +92,8 @@ M-01 搭了骨架，带一个示例场景（`/parts/scene/`）。首页已经接
 
 `length` 是外层有几个屏高，滚完「`length` − 1」个屏高走完这一屏。`name` 对应下一步的文件名；没有这个文件，构建时就报错。
 
+进度默认跟手（ScrollTrigger 的 `scrub: true`）：滚到哪画到哪。要在桌面上加一点缓冲，给 `Scene` 写 `scrub`（秒数），比如 `<Scene name="04-creators" length={4} scrub={0.5}>`：窗口 768 以上时画面慢这么多秒追上滚动，767 以下照旧跟手（F-02，#114，`design/motion.md`「通用规则」的「进度跟不跟手」）。它记在外层的 `data-scene-scrub` 上，运行时的 `scrollBinding(外层, 排法)` 按排法取；窗口跨过 767/768 时运行时拆掉重建，绑法跟着换。现在写了的是第 4 屏和第 6 屏（`CREATORS_SCRUB`、`ENDING_SCRUB`，0.5）；首屏不写，它的板自己有跟随，再加一层会拖。按时间自己播的屏不绑滚动，写了 `scrub` 构建时报错。
+
 **2. 写场景模块。** 新建 `src/home/01-hero.scene.ts`（放在 `src/` 下哪里都行，文件名是 `<场景名>.scene.ts`）：
 
 ```ts

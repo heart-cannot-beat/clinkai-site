@@ -41,6 +41,13 @@ export const SCENE_PHONE_ATTRIBUTE = 'data-scene-phone';
 
 export type ScenePhone = 'same' | 'clock' | 'still';
 
+/**
+ * 窗口 768 以上时这一屏的画面慢几秒追上滚动，记在外层上（Scene.astro 的 scrub，F-02 加，#114）。
+ * 没写就是跟手。767 以下一律跟手：手指滑动本来就是连续的
+ * （design/motion.md「通用规则」的「进度跟不跟手」）
+ */
+export const SCENE_SCRUB_ATTRIBUTE = 'data-scene-scrub';
+
 export interface GsapBundle {
   gsap: Gsap;
   /** 只用来注册成插件 */
@@ -74,15 +81,32 @@ export interface SceneRuntime {
 }
 
 /**
- * 一屏的时间线怎么绑到滚动进度：外层的顶边到屏幕顶边时是 0，外层的底边到屏幕底边时是 1。
- * 只有 scrub，不传 ScrollTrigger 的固定选项。
+ * 这一屏在这一套排法下进度跟不跟手：true 是跟手，数是慢几秒追上（GSAP 的 scrub）。
+ * 桌面上看 Scene 的 scrub（04 达人、06 结尾是 0.5），手机上一律跟手
  */
-export function scrollBinding(scene: HTMLElement) {
+export function scrubOf(
+  scene: HTMLElement,
+  layout: SceneLayout,
+): true | number {
+  if (layout === 'phone') return true;
+  const seconds = Number(scene.getAttribute(SCENE_SCRUB_ATTRIBUTE));
+  return seconds > 0 ? seconds : true;
+}
+
+/**
+ * 一屏的时间线怎么绑到滚动进度：外层的顶边到屏幕顶边时是 0，外层的底边到屏幕底边时是 1。
+ * 只有 scrub，不传 ScrollTrigger 的固定选项。scrub 跟着排法换（scrubOf）：
+ * 窗口跨过 767/768 时运行时拆掉重建，绑法也就跟着换了
+ */
+export function scrollBinding(
+  scene: HTMLElement,
+  layout: SceneLayout = 'desktop',
+) {
   return {
     trigger: scene,
     start: 'top top',
     end: 'bottom bottom',
-    scrub: true,
+    scrub: scrubOf(scene, layout),
   } as const;
 }
 
@@ -181,7 +205,7 @@ function bindScene(
 
   const timeline = gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: scrollBinding(scene),
+    scrollTrigger: scrollBinding(scene, layout),
   });
 
   // 一段从 0 到 1 的空动画：把时间线的总长撑到 1，顺带把进度报给 onProgress 登记的函数

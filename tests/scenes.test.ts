@@ -1,4 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import IndexPage from '../src/pages/index.astro';
 import PartsPage from '../src/pages/parts.astro';
@@ -11,6 +12,7 @@ import {
   sceneLoaders,
   sceneNameFromPath,
 } from '../src/scenes/registry';
+import { SCENE_SELECTOR, scrollBinding } from '../src/scenes/runtime';
 
 // 滚动场景的骨架（M-01）：外壳渲染出来的结构、场景模块的清单、示例页，
 // 以及两条写在 CLAUDE.md 里的规则：GSAP 只按需加载；固定靠 sticky，不用 ScrollTrigger 的 pin。
@@ -23,7 +25,12 @@ beforeAll(async () => {
 });
 
 describe('场景外壳', () => {
-  const render = (props: { name: string; length: number; clock?: boolean }) =>
+  const render = (props: {
+    name: string;
+    length: number;
+    clock?: boolean;
+    scrub?: number;
+  }) =>
     container.renderToString(Scene, {
       props,
       slots: { default: '<p>这一屏的内容</p>' },
@@ -75,6 +82,30 @@ describe('场景外壳', () => {
         render({ name: 'products-ads', length, clock: true }),
       ).rejects.toThrow('length');
     }
+  });
+
+  it('scrub（F-02，#114）：桌面上慢几秒追上滚动，记在外层上；不写就不记', async () => {
+    expect(await render({ name: 'demo', length: 3, scrub: 0.5 })).toMatch(
+      /<div[^>]*data-scene="demo"[^>]*data-scene-scrub="0.5"/,
+    );
+    expect(await render({ name: 'demo', length: 3 })).not.toContain(
+      'data-scene-scrub',
+    );
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'scrub 是 %s：构建时就报错',
+    async (scrub) => {
+      await expect(render({ name: 'demo', length: 3, scrub })).rejects.toThrow(
+        'scrub',
+      );
+    },
+  );
+
+  it('按时间自己播的屏不绑滚动，写了 scrub 构建时就报错', async () => {
+    await expect(
+      render({ name: 'products-ads', length: 1, clock: true, scrub: 0.5 }),
+    ).rejects.toThrow('scrub');
   });
 });
 
@@ -223,6 +254,31 @@ describe('首页', () => {
   it('渲染出来的 HTML 是静态帧：不带动效的标记，要等脚本来定', () => {
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-mode=/);
     expect(home).not.toMatch(/<[a-z][^>]*\sdata-scene-ready/);
+  });
+
+  it('进度跟不跟手（F-02，#114）：04 达人、06 结尾桌面慢 0.5 秒追上、手机跟手；首屏两边都跟手', () => {
+    const document = new Window().document;
+    document.body.innerHTML = home;
+    const scrubs = (layout: 'desktop' | 'phone') =>
+      Object.fromEntries(
+        [...document.querySelectorAll(SCENE_SELECTOR)]
+          .filter((scene) => !scene.hasAttribute('data-scene-clock'))
+          .map((scene) => [
+            scene.getAttribute('data-scene'),
+            scrollBinding(scene as unknown as HTMLElement, layout).scrub,
+          ]),
+      );
+
+    expect(scrubs('desktop')).toEqual({
+      '01-hero': true,
+      '04-creators': 0.5,
+      '06-ending': 0.5,
+    });
+    expect(scrubs('phone')).toEqual({
+      '01-hero': true,
+      '04-creators': true,
+      '06-ending': true,
+    });
   });
 });
 

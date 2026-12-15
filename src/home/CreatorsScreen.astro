@@ -26,6 +26,7 @@ import Scene from '../scenes/Scene.astro';
 import {
   CENTER_FRAMES,
   CREATORS_SCENE_LENGTH,
+  CREATORS_SCRUB,
   MAIN_FRAME,
   MAIN_SIZE,
   PHONE_CENTER_FRAMES,
@@ -54,7 +55,7 @@ const PHONE_MAIN = {
 };
 ---
 
-<Scene name="04-creators" length={CREATORS_SCENE_LENGTH}>
+<Scene name="04-creators" length={CREATORS_SCENE_LENGTH} scrub={CREATORS_SCRUB}>
   <Screen name="04-creators" background="ink" text="paper">
     <SiteHeader tone="paper" decorative />
     {/* 两侧的四列：暗的、糊的。坐标是设计稿画布上的像素，上下伸到画布外面 */}

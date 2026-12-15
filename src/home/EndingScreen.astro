@@ -12,7 +12,7 @@ import SectionLabel from '../components/SectionLabel.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { CONTACT_CTA, NAV_ITEMS } from '../data/site';
 import Scene from '../scenes/Scene.astro';
-import { ENDING_SCENE_LENGTH } from './ending-motion';
+import { ENDING_SCENE_LENGTH, ENDING_SCRUB } from './ending-motion';
 import Screen from './Screen.astro';
 
 // 两个按钮的去处和页头导航里的同一项一致，地址集中在 src/data/site.ts
@@ -20,7 +20,7 @@ const productsHref =
   NAV_ITEMS.find((item) => item.key === 'products')?.href ?? '#products';
 ---
 
-<Scene name="06-ending" length={ENDING_SCENE_LENGTH}>
+<Scene name="06-ending" length={ENDING_SCENE_LENGTH} scrub={ENDING_SCRUB}>
   <Screen name="06-ending">
     <SiteHeader decorative />
 

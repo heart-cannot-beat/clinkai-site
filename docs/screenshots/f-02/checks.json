@@ -1,0 +1,221 @@
+{
+  "ticket": "F-02 #114",
+  "builds": {
+    "before": "main 9035b5d",
+    "after": "claude/issue-114-scroll-feel"
+  },
+  "heroSteps": {
+    "how": "1440x900, Playwright Chromium (GPU). Pause key pressed so sway/float stand still. Scroll 93 px at a time from the top of the hero to its end, wait until the plates stop moving, read the centre of each of the six plates (getBoundingClientRect). Per step: the largest move of any plate, in screen px.",
+    "before": {
+      "stepPx": 93,
+      "span": 5580,
+      "steps": 60,
+      "biggestStepPx": 139.8,
+      "biggestStepInsidePx": 139.8,
+      "stepsInside": 48,
+      "stillStepsInside": 42,
+      "smallestStepInsidePx": 0
+    },
+    "after": {
+      "stepPx": 93,
+      "span": 5580,
+      "steps": 60,
+      "biggestStepPx": 117.9,
+      "biggestStepInsidePx": 45.2,
+      "stepsInside": 48,
+      "stillStepsInside": 0,
+      "smallestStepInsidePx": 0.7
+    },
+    "layerSwitchesIdentical": true,
+    "perStepPx": {
+      "before": [
+        50.2, 34.3, 21.1, 10.9, 4, 138.9, 0, 0, 0, 0, 0, 0, 0, 0, 138.7, 0, 0,
+        0, 0, 0, 0, 138.9, 0, 0, 0, 0, 0, 0, 0, 139.1, 0, 0, 0, 0, 0, 0, 0, 0,
+        139.4, 0, 0, 0, 0, 0, 0, 139.8, 0, 0, 0, 0, 0, 0, 0, 139.8, 101.8, 45.8,
+        17.4, 5.2, 1.5, 0.2
+      ],
+      "after": [
+        50.2, 34.3, 21.1, 10.9, 24.6, 37.9, 38.6, 24.7, 6.8, 7.1, 7.1, 2.5,
+        29.8, 45.2, 43.2, 26.1, 6.5, 6.8, 6.8, 2.4, 29, 43.8, 41.7, 25.2, 6.3,
+        6.5, 6.5, 2.3, 28, 42.3, 40.1, 24.2, 6, 6.2, 6.2, 2.2, 27, 40.5, 38.3,
+        23, 5.6, 5.9, 5.8, 2, 25.8, 38.5, 36.3, 21.8, 5.2, 5.5, 5.4, 0.7, 24.4,
+        36.3, 117.9, 45.7, 18, 5, 1.4, 0.2
+      ]
+    }
+  },
+  "fps": {
+    "how": "Headed Playwright Chromium on this Mac (120 Hz display), 1440x900, auto-scroll the whole home page at 1500 px/s, frame gaps per screen (screen under the viewport centre). Two runs each.",
+    "runs": [
+      {
+        "before": {
+          "01-hero": {
+            "frames": 481,
+            "fps": 120,
+            "worstMs": 9.4,
+            "over25ms": 0
+          },
+          "02-wall-renew": {
+            "frames": 108,
+            "fps": 120,
+            "worstMs": 9.3,
+            "over25ms": 0
+          },
+          "04-creators": {
+            "frames": 237,
+            "fps": 99.8,
+            "worstMs": 34.4,
+            "over25ms": 16
+          },
+          "06-ending": {
+            "frames": 124,
+            "fps": 100.5,
+            "worstMs": 33.7,
+            "over25ms": 8
+          }
+        },
+        "after": {
+          "01-hero": {
+            "frames": 481,
+            "fps": 120,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "02-wall-renew": {
+            "frames": 108,
+            "fps": 120.1,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "04-creators": {
+            "frames": 246,
+            "fps": 102.4,
+            "worstMs": 34.8,
+            "over25ms": 14
+          },
+          "06-ending": {
+            "frames": 124,
+            "fps": 102.6,
+            "worstMs": 34.2,
+            "over25ms": 7
+          }
+        }
+      },
+      {
+        "before": {
+          "01-hero": {
+            "frames": 482,
+            "fps": 120,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "02-wall-renew": {
+            "frames": 107,
+            "fps": 119.7,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "04-creators": {
+            "frames": 240,
+            "fps": 100,
+            "worstMs": 34.9,
+            "over25ms": 16
+          },
+          "06-ending": {
+            "frames": 124,
+            "fps": 102.6,
+            "worstMs": 33.6,
+            "over25ms": 7
+          }
+        },
+        "after": {
+          "01-hero": {
+            "frames": 482,
+            "fps": 120,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "02-wall-renew": {
+            "frames": 108,
+            "fps": 120.2,
+            "worstMs": 10.4,
+            "over25ms": 0
+          },
+          "04-creators": {
+            "frames": 244,
+            "fps": 102.4,
+            "worstMs": 35.4,
+            "over25ms": 14
+          },
+          "06-ending": {
+            "frames": 126,
+            "fps": 102.8,
+            "worstMs": 35.2,
+            "over25ms": 7
+          }
+        }
+      }
+    ]
+  },
+  "wheel": {
+    "how": "1440x900. Scroll to 04 at p=0.12 / 06 at p=0.12, then 3 wheel notches (3 x 100 px). Track one progress-driven element each frame (04: the centre video frame; 06: the COUNT line). ms are from the first frame the page scrolled.",
+    "before": {
+      "04-creators": {
+        "scrolledPx": 300,
+        "scrollSettledMs": 67,
+        "pictureMovedPx": -850,
+        "msTo50": 34,
+        "msTo95": 67,
+        "biggestFrameJumpShare": 0.39
+      },
+      "06-ending": {
+        "scrolledPx": 300,
+        "scrollSettledMs": 50,
+        "pictureMovedPx": -249.8,
+        "msTo50": 0,
+        "msTo95": 50,
+        "biggestFrameJumpShare": 0.61
+      }
+    },
+    "after": {
+      "04-creators": {
+        "scrolledPx": 300,
+        "scrollSettledMs": 67,
+        "pictureMovedPx": -850,
+        "msTo50": 100,
+        "msTo95": 250,
+        "biggestFrameJumpShare": 0.16
+      },
+      "06-ending": {
+        "scrolledPx": 300,
+        "scrollSettledMs": 34,
+        "pictureMovedPx": -249.8,
+        "msTo50": 50,
+        "msTo95": 134,
+        "biggestFrameJumpShare": 0.3
+      }
+    }
+  },
+  "phone": {
+    "how": "390x844, touch, Chromium. Scroll 120 px instantly inside 04 / 06; frames until the progress-driven element is where it ends up.",
+    "before": {
+      "04-creators": {
+        "pictureMovedPx": -273.2,
+        "framesToSettle": 1
+      },
+      "06-ending": {
+        "pictureMovedPx": -53.7,
+        "framesToSettle": 1
+      }
+    },
+    "after": {
+      "04-creators": {
+        "pictureMovedPx": -273.2,
+        "framesToSettle": 1
+      },
+      "06-ending": {
+        "pictureMovedPx": -53.7,
+        "framesToSettle": 1
+      }
+    }
+  }
+}

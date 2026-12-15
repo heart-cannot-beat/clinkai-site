@@ -18,6 +18,9 @@ import {
   LAYER_COUNT,
   phonePlateXs,
   phoneReach,
+  pullAt,
+  smooth,
+  stackTurn,
 } from './hero-motion';
 
 // 首屏动效的数和公式（M-02）。画面上的效果在 hero-stage.test.ts，录屏在 PR 里。
@@ -107,6 +110,88 @@ describe('一摞的几个状态', () => {
 
     expect(corner.rotateX - still.rotateX).toBe(MOTION.tilt.x);
     expect(corner.rotateZ - still.rotateZ).toBe(MOTION.tilt.z);
+  });
+});
+
+describe('抽板跟着滚动（F-02，#114）', () => {
+  const SEGMENT = (COLLAPSE_START - EXPLODE_END) / LAYER_COUNT;
+  /** 第 layer 段里走到 u（0 是开头的分界线，1 是结尾的分界线）时的进度 */
+  const at = (layer: number, u: number) => EXPLODE_END + (layer + u) * SEGMENT;
+  const pulls = (progress: number) =>
+    Array.from({ length: LAYER_COUNT }, (_, index) => pullAt(progress, index));
+
+  it('smooth(t) = 3t² − 2t³，t 先夹到 0 到 1', () => {
+    expect(smooth(-1)).toBe(0);
+    expect(smooth(0.5)).toBe(0.5);
+    expect(smooth(0.25)).toBeCloseTo(3 * 0.0625 - 2 * 0.015625, 12);
+    expect(smooth(2)).toBe(1);
+  });
+
+  it('每一层的分界线上：前一块推回、后一块抽出同时进行；前一块正好一半，后一块是一半 × 0.85（motion.md 的公式）', () => {
+    for (let layer = 1; layer < LAYER_COUNT; layer++) {
+      const boundary = at(layer, 0);
+      expect(pullAt(boundary, layer - 1), `第 ${layer} 条分界线`).toBeCloseTo(
+        0.5,
+        9,
+      );
+      expect(pullAt(boundary, layer), `第 ${layer} 条分界线`).toBeCloseTo(
+        0.425,
+        9,
+      );
+      // 两块都在动：再往下滚一点，前一块更回去、后一块更出来
+      const next = boundary + SEGMENT / 20;
+      expect(pullAt(next, layer - 1)).toBeLessThan(0.5);
+      expect(pullAt(next, layer)).toBeGreaterThan(0.425);
+    }
+  });
+
+  it('一段里：抽满以后先到 0.85，正中间是 0.925，u = 0.7 时到 1；别的板都收着', () => {
+    for (let layer = 0; layer < LAYER_COUNT; layer++) {
+      expect(pullAt(at(layer, 0.3), layer)).toBeCloseTo(0.85, 9);
+      expect(pullAt(at(layer, 0.5), layer)).toBeCloseTo(0.925, 9);
+      expect(pullAt(at(layer, 0.7), layer)).toBeCloseTo(1, 9);
+      // 点图例滚到的就是这一段的正中间
+      expect(pullAt(legendProgress(layer), layer)).toBeCloseTo(0.925, 9);
+      pulls(at(layer, 0.5)).forEach((pull, index) => {
+        if (index !== layer) expect(pull, `第 ${index} 块`).toBe(0);
+      });
+    }
+  });
+
+  it('炸开之前、合成以后是 0：第一块从 u = −0.3（进度约 0.06）开始抽，最后一块推回到 u = 1.3（约 0.94）', () => {
+    for (const p of [0, 0.03, at(0, -0.3), at(5, 1.3), 0.97, 1]) {
+      expect(pulls(p), String(p)).toEqual([0, 0, 0, 0, 0, 0]);
+    }
+    expect(pullAt(EXPLODE_END, 0)).toBeCloseTo(0.425, 9);
+    expect(pullAt(COLLAPSE_START, 5)).toBeCloseTo(0.5, 9);
+  });
+
+  it('0.1 到 0.9 之间每滚一小步（一段的 1/8，1440×900 上约 93 像素）都有板在动，单步最多挪 0.3 块，原来一步要跳一整块', () => {
+    let biggest = 0;
+    for (let step = 0; step < LAYER_COUNT * 8; step++) {
+      const from = pulls(at(0, step / 8));
+      const to = pulls(at(0, (step + 1) / 8));
+      const moves = from.map((pull, index) => Math.abs(to[index]! - pull));
+      // 最少的一步在最后一段 u 从 0.625 到 0.75（最远那一点前后），也还挪 0.008
+      expect(Math.max(...moves), `第 ${step} 步`).toBeGreaterThan(0.005);
+      biggest = Math.max(biggest, ...moves);
+    }
+    expect(biggest).toBeLessThan(0.3);
+  });
+
+  it('往回滚原样倒回去：同一个进度永远是同一个程度', () => {
+    for (const p of [0.05, 0.13, 0.42, 0.77, 0.91]) {
+      expect(pulls(p)).toEqual(pulls(p));
+    }
+  });
+
+  it('整摞随滚动多转：0.1 是 −8 度，0.9 是 +8 度，中间匀速；之前、之后不变', () => {
+    expect(stackTurn(0)).toBe(-8);
+    expect(stackTurn(EXPLODE_END)).toBe(-8);
+    expect(stackTurn(0.5)).toBeCloseTo(0, 9);
+    expect(stackTurn(COLLAPSE_START)).toBeCloseTo(8, 9);
+    expect(stackTurn(1)).toBe(8);
+    expect(stackTurn(0.3) - stackTurn(0.2)).toBeCloseTo(2, 9);
   });
 });
 
