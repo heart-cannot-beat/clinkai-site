@@ -33,6 +33,11 @@ interface Props {
    * 首屏是 100svh（比 664 矮时那一块整体缩小，不往下滚）
    */
   phoneHeight?: string;
+  /**
+   * 窗口 768 以上时，画面慢几秒追上滚动（GSAP 的 scrub 数，F-02，#114）。不写就是跟手。
+   * 767 以下一律跟手（design/motion.md「通用规则」的「进度跟不跟手」）。按时间自己播的屏没有这一项
+   */
+  scrub?: number;
 }
 
 const {
@@ -41,6 +46,7 @@ const {
   clock = false,
   phone = 'same',
   phoneHeight,
+  scrub,
 } = Astro.props;
 
 if (!sceneLoaders.has(name)) {
@@ -53,6 +59,13 @@ if (clock ? !(length >= 1) : !(length > 1)) {
       : `场景「${name}」的 length 是 ${length}：要大于 1，外层比一屏高才有滚动的余地`,
   );
 }
+if (scrub !== undefined && (clock || !(scrub > 0 && Number.isFinite(scrub)))) {
+  throw new Error(
+    clock
+      ? `场景「${name}」按时间自己播，不绑滚动，不能写 scrub`
+      : `场景「${name}」的 scrub 是 ${scrub}：要大于 0（秒）`,
+  );
+}
 ---
 
 {/* 赶在这一屏画出来之前定下动效还是静态帧，页面不会先按静态的高度排一遍再跳 */}
@@ -62,6 +75,7 @@ if (clock ? !(length >= 1) : !(length > 1)) {
   data-scene={name}
   data-scene-clock={clock ? '' : undefined}
   data-scene-phone={phone === 'same' ? undefined : phone}
+  data-scene-scrub={scrub}
   style={
     `--scene-length: ${length}` +
     (phoneHeight ? `; --phone-screen: ${phoneHeight}` : '')

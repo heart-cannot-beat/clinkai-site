@@ -2,6 +2,8 @@
 // 时间安排和算法照小样 design/motion/hero-prototype/index.html（frame() 里那一段），
 // 尺寸换算到静态帧 design/screens/01-hero.html 上：静态帧就是「炸开」那一刻，炸开后的样子要和它对上
 // （动效版多一层透视，静态帧没有）。
+// F-02（#114，12-15 用户定）：板跟着滚动连续抽出、推回（pullAt），整摞随滚动慢慢转（stackTurn），
+// 照 design/motion.md「01 首屏：一摞」的「抽板跟着滚动」；小样里是到分界线才抽出下一块。
 // 画面怎么用这些数在 hero-stage.ts，排程在 01-hero.scene.ts。
 import { HERO_BOARD } from '../media/hero';
 import { between, heroFit, shortness } from '../phone/short';
@@ -47,7 +49,7 @@ const DEPTH = STILL.gap / PROTOTYPE.gapExploded;
 export const MOTION = {
   /** 叠好时的层间距 */
   gapStacked: PROTOTYPE.gapStacked * DEPTH,
-  /** 当前这一层被抽出来：往板面的左下挪、往上抬，放大 14% */
+  /** 抽到最多（1）时：往板面的左下挪、往上抬，放大 14%。抽多少按进度算（pullAt，F-02） */
   pull: {
     x: PROTOTYPE.pull.x * PLANE,
     y: PROTOTYPE.pull.y * PLANE,
@@ -96,6 +98,24 @@ export const MOTION = {
   live: { tick: 2, brandSwap: 0.3, reelSlide: 0.6 },
 } as const;
 
+/**
+ * 抽板跟着滚动（F-02，#114；design/motion.md「01 首屏：一摞」里「抽板跟着滚动」）。
+ * u 是进度在第 i 块板自己那一段里走到哪：0 是这一段开头的分界线，1 是结尾的分界线。
+ * u 从 −0.3 到 0.3 抽出来，0.7 到 1.3 推回去：前一块推回和后一块抽出同时进行；
+ * 抽出来以后先到 0.85，u 从 0.3 到 0.7 再挪到 1，中间那一截也不完全停。pullAt 照这几个数算
+ */
+export const SLIDE = {
+  /** 抽出 = smooth((u + 0.3) ÷ 0.6) */
+  out: { from: -0.3, span: 0.6 },
+  /** 推回 = 1 − smooth((u − 0.7) ÷ 0.6) */
+  back: { from: 0.7, span: 0.6 },
+  /** 再乘 0.85 + 0.15 × clamp((u − 0.3) ÷ 0.4) */
+  creep: { base: 0.85, from: 0.3, span: 0.4 },
+} as const;
+
+/** 整摞随滚动慢慢转（F-02）：0.1 到 0.9 之间一共多转 16 度，前后不变。stackTurn 算 */
+export const STACK_TURN = 16;
+
 /** 每一层「叮」的音高（倍数），从下往上依次升高 */
 export const LAYER_PITCHES = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2] as const;
 
@@ -139,6 +159,12 @@ const lerp = (from: number, to: number, t: number): number =>
 
 export const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
+/** motion.md 的 smooth(t) = 3t² − 2t³，t 先夹到 0 到 1 */
+export const smooth = (t: number): number => {
+  const x = clamp01(t);
+  return x * x * (3 - 2 * x);
+};
+
 /** 进度 p 时被抽出来的是哪一层（0 是 01 策略）；还没炸开或已经合成一块时是 -1 */
 export function layerAt(progress: number): number {
   if (progress < EXPLODE_END || progress >= COLLAPSE_START) return -1;
@@ -167,8 +193,38 @@ export function appearAt(seconds: number): number {
 }
 
 /**
+ * 进度 p 时第 index 块板想抽出多少（0 到 1，还没算跟随），F-02 照 motion.md「抽板跟着滚动」：
+ * u = (p − 0.1) ÷ (0.8 ÷ 6) − i；程度 = min(抽出, 推回) × (0.85 + 0.15 × clamp((u − 0.3) ÷ 0.4))。
+ * 图例、大字、计数、声音、变灰、黑点停在哪一层还是按 layerAt 在分界线上换
+ */
+export function pullAt(progress: number, index: number): number {
+  const u =
+    ((progress - EXPLODE_END) / (COLLAPSE_START - EXPLODE_END)) * LAYER_COUNT -
+    index;
+  const out = smooth((u - SLIDE.out.from) / SLIDE.out.span);
+  const back = 1 - smooth((u - SLIDE.back.from) / SLIDE.back.span);
+  const { creep } = SLIDE;
+  return (
+    Math.min(out, back) *
+    (creep.base + (1 - creep.base) * clamp01((u - creep.from) / creep.span))
+  );
+}
+
+/**
+ * 整摞随滚动多转的角度（度，F-02）：(clamp((p − 0.1) ÷ 0.8) − 0.5) × 16，
+ * 0.1 时 −8、0.9 时 +8，之前、之后不变。加在 stackTarget 的 rotateZ 上（hero-stage.ts）
+ */
+export function stackTurn(progress: number): number {
+  const along = clamp01(
+    (progress - EXPLODE_END) / (COLLAPSE_START - EXPLODE_END),
+  );
+  return (along - 0.5) * STACK_TURN;
+}
+
+/**
  * 整摞这一刻该在的姿态（还没算跟随）。
  * pointer 是鼠标在窗口里的位置（-1 到 1），seconds 是场景建好以后过了多久。
+ * 不含随滚动多转的那一点（stackTurn，F-02）：hero-stage.ts 加在结果上
  */
 export function stackTarget(
   progress: number,

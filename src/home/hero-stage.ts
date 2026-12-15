@@ -4,6 +4,8 @@
 // 拆下来时一样不剩地还原成静态帧，HTML 和挂上去之前一字不差。
 // 静态帧（HeroScreen.astro）因此和设计稿一样：没有这几样东西，手机和「减少动态效果」下也就没有。
 // 公式在 hero-motion.ts，板上的内容在 hero-live.ts；什么时候画下一帧、滚动和鼠标怎么接进来在 01-hero.scene.ts。
+// F-02（#114）：板跟着滚动连续抽出、推回（pullAt），整摞随滚动慢慢转（stackTurn）；
+// 图例、大字、计数、声音、其余几块变灰、黑点停在哪一层照旧按 layerAt 在分界线上换。
 //
 // 手机上（P-02，design/motion.md「手机版 · 01 首屏」）全部照桌面，只换几处：声音开关、暂停键放在整页一个的圆点旁边；
 // 抽出来的板不超出屏幕左右两边（超出就按比例缩小抽出的距离，hero-motion.ts 的 phoneReach）；
@@ -37,8 +39,10 @@ import {
   platePose,
   plateTransform,
   type Point,
+  pullAt,
   stackTarget,
   stackTransform,
+  stackTurn,
   type StackPose,
 } from './hero-motion';
 
@@ -314,7 +318,12 @@ export function mountHero(
     lastFrame = now;
     if (!paused) liveSeconds += elapsed;
     const sinceMount = (now - mountedAt) / 1000;
-    const target = stackTarget(progress, pointer, liveSeconds);
+    const base = stackTarget(progress, pointer, liveSeconds);
+    // 整摞随滚动慢慢转（F-02）：加在 stackTarget 的结果上，鼠标视差、摆动照旧叠在里面
+    const target: StackPose = {
+      ...base,
+      rotateZ: base.rotateZ + stackTurn(progress),
+    };
     const first = pose === undefined;
     const current: StackPose = first
       ? { ...target }
@@ -352,7 +361,8 @@ export function mountHero(
     const reachOf = (index: number) =>
       phone ? phoneReach(index, current, pulls[index]!, width, stackScale) : 1;
     slabs.forEach((slab, index) => {
-      const wanted = index === layer ? 1 : 0;
+      // 跟着滚动连续抽出、推回（F-02），再交给跟随
+      const wanted = pullAt(progress, index);
       pulls[index] = first
         ? wanted
         : approach(pulls[index]!, wanted, MOTION.follow.pull, elapsed);

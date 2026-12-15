@@ -92,6 +92,12 @@ export const FEED_IMAGES = [
 /** 场景的外层有几个屏高（工单：约 4 个） */
 export const CREATORS_SCENE_LENGTH = 4;
 
+/**
+ * 窗口 768 以上时画面慢 0.5 秒追上滚动（F-02，#114，design/motion.md「通用规则」的「进度跟不跟手」）：
+ * 鼠标滚轮一格是一大步，没有缓冲时画面跟着一格一格跳。767 以下照旧跟手
+ */
+export const CREATORS_SCRUB = 0.5;
+
 /** 表格里的几个进度点，和表格没写、实现时定的几处先后 */
 export const CREATORS_TIMING = {
   /** 0 → 0.6：五列往上快刷，越来越慢，到这里每一列停在静态帧的位置 */

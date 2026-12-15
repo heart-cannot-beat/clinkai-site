@@ -4,7 +4,14 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HERO_PAUSE_LABEL, HERO_RESUME_LABEL } from '../data/hero';
 import type { Sound } from '../scenes/sound';
 import HeroScreen from './HeroScreen.astro';
-import { legendProgress, STILL_POSE, stackTransform } from './hero-motion';
+import {
+  legendProgress,
+  platePose,
+  plateTransform,
+  pullAt,
+  STILL_POSE,
+  stackTransform,
+} from './hero-motion';
 import { type HeroStage, mountHero } from './hero-stage';
 
 // 首屏动效的画面（M-02）：把真的 HeroScreen 放进假的页面，拨进度、画帧，看画面上的东西。
@@ -234,23 +241,56 @@ describe('逐帧画', () => {
     expect(ball.style.transform).toBe(dot);
   });
 
-  it('炸开时，整摞的样子和静态帧一样（没有鼠标、还没开始摆）', () => {
+  it('炸开时，整摞是静态帧的样子再多转 −8 度（F-02 随滚动慢慢转的起点；没有鼠标、还没开始摆）', () => {
     stage.setProgress(0.0999);
     stage.frame(0);
 
     expect($('[data-hero-stack]').style.transform).toBe(
-      stackTransform(STILL_POSE),
+      stackTransform({ ...STILL_POSE, rotateZ: STILL_POSE.rotateZ - 8 }),
     );
   });
 
-  it('被抽出来的那一块往外挪、放大；其余几块变灰一点', () => {
+  it('当前这一层往外挪、放大，到哪按 F-02 的公式（一段正中间是 0.925）；其余几块收着、变灰一点', () => {
     stage.setProgress(legendProgress(2));
     stage.frame(5000);
 
     const pulled = slabs()[2]!;
-    expect(pulled.style.transform).toMatch(/scale\(1\.14\)$/);
+    expect(pulled.style.transform).toBe(
+      plateTransform(
+        platePose(2, STILL_POSE.gap, pullAt(legendProgress(2), 2)),
+      ),
+    );
+    expect(pulled.style.transform).toMatch(/scale\(1\.13\)$/);
     expect(pulled.style.filter).toBe('');
+    expect(slabs()[1]!.style.transform).toBe(
+      plateTransform(platePose(1, STILL_POSE.gap, 0)),
+    );
     expect(slabs()[0]!.style.filter).toContain('saturate');
+  });
+
+  it('板跟着滚动走（F-02）：同一层里往下滚，当前那块也在挪；分界线前后，前一块推回、后一块抽出同时进行', () => {
+    const settle = (progress: number, from: number) => {
+      stage.setProgress(progress);
+      for (let now = from; now <= from + 3000; now += 1000 / 60) {
+        stage.frame(now);
+      }
+      return slabs().map((slab) => slab.style.transform);
+    };
+    const segment = legendProgress(1) - legendProgress(0);
+
+    // 同一层（第 3 层）里滚一小步：大字、计数不变，板在挪
+    const before = settle(legendProgress(2) - segment / 8, 0);
+    const word = $('.hero-word-roll').textContent;
+    const after = settle(legendProgress(2), 4000);
+    expect($('.hero-word-roll').textContent).toBe(word);
+    expect(after[2]).not.toBe(before[2]);
+
+    // 跨过第 3、4 层的分界线：两块都在动
+    const boundary = legendProgress(2) + segment / 2;
+    const early = settle(boundary - segment / 8, 8000);
+    const late = settle(boundary + segment / 8, 12_000);
+    expect(late[2]).not.toBe(early[2]);
+    expect(late[3]).not.toBe(early[3]);
   });
 
   it('跟随：进度跳了以后一帧走一点，不是一下子到位', () => {

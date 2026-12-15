@@ -12,6 +12,8 @@ import {
   createSceneRuntime,
   type GsapBundle,
   SCENE_READY_ATTRIBUTE,
+  SCENE_SCRUB_ATTRIBUTE,
+  scrollBinding,
   STICKY_SELECTOR,
 } from './runtime';
 import { fakeClockEnvironment } from './test-helpers';
@@ -384,6 +386,8 @@ describe('手机（767 以下，P-02）', () => {
       name: string;
       clock?: boolean;
       phone?: 'clock' | 'still';
+      /** Scene 的 scrub（F-02） */
+      scrub?: number;
       module: SceneModule;
     }[];
     clockEnvironment?: ClockEnvironment;
@@ -394,6 +398,10 @@ describe('手机（767 以下，P-02）', () => {
         (scene) =>
           `<div data-scene="${scene.name}"${scene.clock ? ' data-scene-clock' : ''}${
             scene.phone ? ` data-scene-phone="${scene.phone}"` : ''
+          }${
+            scene.scrub === undefined
+              ? ''
+              : ` ${SCENE_SCRUB_ATTRIBUTE}="${scene.scrub}"`
           }><div data-scene-sticky></div></div>`,
       )
       .join('');
@@ -547,6 +555,53 @@ describe('手机（767 以下，P-02）', () => {
     expect(wallDesktop).not.toHaveBeenCalled();
     expect(page.loadGsap).toHaveBeenCalledTimes(1);
     expect(bindings).toHaveLength(1);
+  });
+
+  it('进度跟不跟手（F-02，#114）：桌面按 Scene 的 scrub 慢 0.5 秒追上，手机上跟手；没写的两边都跟手；窗口跨过 767/768 时跟着换', async () => {
+    const page = phonePage({
+      layout: 'desktop',
+      scenes: [
+        { name: 'hero', module: { default: vi.fn<SceneBuild>() } },
+        {
+          name: 'creators',
+          scrub: 0.5,
+          module: { default: vi.fn<SceneBuild>() },
+        },
+      ],
+    });
+    const scrubs = () => bindings.map((binding) => binding.vars.scrub);
+
+    await page.runtime.apply();
+    expect(page.report).not.toHaveBeenCalled();
+    expect(scrubs()).toEqual([true, 0.5]);
+
+    // 窗口拉窄到 767：拆掉重建，两屏都跟手
+    bindings.length = 0;
+    await page.switchLayout('phone');
+    expect(page.report).not.toHaveBeenCalled();
+    expect(scrubs()).toEqual([true, true]);
+
+    // 再拉宽回来：又是 0.5
+    bindings.length = 0;
+    await page.switchLayout('desktop');
+    expect(scrubs()).toEqual([true, 0.5]);
+  });
+
+  it('scrollBinding：只认大于 0 的秒数，别的（没写、0、写错）都当跟手；不给排法就当桌面', () => {
+    const document = new Window().document;
+    const scene = (scrub?: string) => {
+      const element = document.createElement('div');
+      if (scrub !== undefined)
+        element.setAttribute(SCENE_SCRUB_ATTRIBUTE, scrub);
+      return element as unknown as HTMLElement;
+    };
+
+    expect(scrollBinding(scene('0.5')).scrub).toBe(0.5);
+    expect(scrollBinding(scene('0.5'), 'desktop').scrub).toBe(0.5);
+    expect(scrollBinding(scene('0.5'), 'phone').scrub).toBe(true);
+    for (const value of [undefined, '', '0', '-1', 'soft']) {
+      expect(scrollBinding(scene(value), 'desktop').scrub, value).toBe(true);
+    }
   });
 
   it('phone="still" 的屏在桌面上照常动', async () => {

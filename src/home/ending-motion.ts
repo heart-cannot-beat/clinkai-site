@@ -7,6 +7,12 @@
 /** 场景外层几个屏高（工单 #36：约 2.5 个屏高） */
 export const ENDING_SCENE_LENGTH = 2.5;
 
+/**
+ * 窗口 768 以上时画面慢 0.5 秒追上滚动（F-02，#114，design/motion.md「通用规则」的「进度跟不跟手」）：
+ * 鼠标滚轮一格是一大步，没有缓冲时画面跟着一格一格跳。767 以下照旧跟手
+ */
+export const ENDING_SCRUB = 0.5;
+
 export interface Span {
   start: number;
   end: number;
